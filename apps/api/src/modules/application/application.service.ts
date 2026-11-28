@@ -15,6 +15,7 @@ import { DatabaseService } from '../../database/database.service.js';
 import { FileStorageService } from '../../file-storage/file-storage.service.js';
 import { resolveUserProfileSeed } from '../user/user-profile.seed.js';
 import { BackupsService } from './backups/backups.service.js';
+import type { BackupRecordRow } from './backups/backups.types.js';
 import type {
   ResetApplicationDto,
   ResetApplicationResponseDto,
@@ -44,7 +45,8 @@ export interface ApplicationResetOptions extends ResetApplicationDto {
  *    occurs, the transaction rolls back cleanly, leaving the database state completely intact.
  * 5. **Consistent File Storage Cleanup**: Gathers stored file references before deletion and
  *    unlinks them after transaction commit. Sweeps user storage buckets (`pictures`,
- *    `project-images`, `artifacts`) to eliminate orphans. Preserves `backups/` by default.
+ *    `project-images`, `artifacts`) to eliminate orphans. When `keepBackups` is false, also
+ *    deletes the backup archives themselves from the configured backup target directory.
  * 6. **Preservation of Backups & Encryption Key**: Physical backup archives and `master.key`
  *    are preserved to ensure existing backups remain restorable.
  * 7. **Prominent Logging**: Logs warnings before destruction begins and upon completion.
@@ -127,8 +129,12 @@ export class ApplicationService {
       // 2. Count existing rows for summary reporting
       const counts = this.gatherEntityCounts(keepProviders);
 
-      // 3. Gather stored file references before clearing rows
-      const fileReferences = this.gatherStoredFileReferences(keepBackups);
+      // 3. Gather stored file references and the backup archive paths before the
+      //    transaction clears the rows that point at them
+      const fileReferences = this.gatherStoredFileReferences();
+      const backupArchivePaths = keepBackups
+        ? []
+        : this.gatherBackupArchivePaths();
 
       // 4. Transactionally clear tables and re-seed singletons
       this.executeDatabaseClearing(keepProviders, keepBackups);
@@ -136,7 +142,7 @@ export class ApplicationService {
       // 5. Clean up files from storage after database transaction commit
       const filesDeleted = await this.cleanupStoredFiles(
         fileReferences,
-        keepBackups,
+        backupArchivePaths,
       );
 
       this.logger.warn(
@@ -231,7 +237,7 @@ export class ApplicationService {
   /**
    * Collects all stored file references stored across application tables before deletion.
    */
-  private gatherStoredFileReferences(keepBackups: boolean): string[] {
+  private gatherStoredFileReferences(): string[] {
     const references = new Set<string>();
 
     const collectFromQuery = (sql: string) => {
@@ -253,11 +259,39 @@ export class ApplicationService {
     collectFromQuery('SELECT file_path AS ref FROM artifacts WHERE file_path IS NOT NULL');
     collectFromQuery('SELECT file_path AS ref FROM artifact_versions WHERE file_path IS NOT NULL');
 
-    if (!keepBackups) {
-      collectFromQuery('SELECT file_path AS ref FROM backups WHERE file_path IS NOT NULL');
+    return Array.from(references);
+  }
+
+  /**
+   * Resolves the absolute path of every stored backup archive before the reset clears
+   * the `backups` table, through `BackupsService`'s own containment check.
+   *
+   * Archives live in the configured backup target directory, not under the file storage
+   * root, so a bare `file_path` cannot be resolved as a storage reference. A row the
+   * backup service itself would refuse to serve is skipped rather than aborting the reset.
+   */
+  private gatherBackupArchivePaths(): string[] {
+    if (!this.backupsService) {
+      return [];
     }
 
-    return Array.from(references);
+    try {
+      const rows = this.databaseService.all<BackupRecordRow>(
+        'SELECT * FROM backups',
+      );
+      const paths: string[] = [];
+      for (const row of rows) {
+        try {
+          paths.push(this.backupsService.resolveAndValidateArchivePath(row));
+        } catch {
+          // Invalid or escaping path: leave the file where it is.
+        }
+      }
+      return paths;
+    } catch {
+      // Table might not exist in specialized test fixtures
+      return [];
+    }
   }
 
   /**
@@ -358,7 +392,7 @@ export class ApplicationService {
    */
   private async cleanupStoredFiles(
     references: string[],
-    keepBackups: boolean,
+    backupArchivePaths: string[],
   ): Promise<number> {
     let deletedCount = 0;
     const deletedPaths = new Set<string>();
@@ -379,12 +413,27 @@ export class ApplicationService {
       }
     }
 
-    // 2. Clean up any unreferenced orphan files in user storage buckets
+    // 2. Delete the backup archives, which live outside the file storage root
+    for (const archivePath of backupArchivePaths) {
+      if (deletedPaths.has(archivePath)) {
+        continue;
+      }
+      try {
+        if (fs.existsSync(archivePath) && fs.statSync(archivePath).isFile()) {
+          await fs.promises.unlink(archivePath);
+          deletedCount++;
+          deletedPaths.add(archivePath);
+        }
+      } catch (err) {
+        this.logger.warn(
+          `Could not delete backup archive during reset: "${archivePath}": ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    }
+
+    // 3. Clean up any unreferenced orphan files in user storage buckets
     const storageRoot = this.fileStorageService.storageRoot;
     const bucketsToSweep = ['pictures', 'project-images', 'artifacts'];
-    if (!keepBackups) {
-      bucketsToSweep.push('backups');
-    }
 
     for (const bucket of bucketsToSweep) {
       const bucketDir = path.join(storageRoot, bucket);
