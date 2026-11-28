@@ -105,14 +105,30 @@ function page(items: unknown[]) {
  * The catalogue asks for a full page, which is what tells it apart from the
  * capability probe against the same URL.
  */
-/** Answers the single-row probes the capability service fires for projects, artifacts and analytics. */
+/** Answers the capability probes for projects, artifacts and analytics. */
 function answerSurfaceProbes(httpMock: HttpTestingController) {
-  for (const path of ['/projects', '/artifacts', '/analytics/usage']) {
+  const probes = [
+    {
+      path: '/projects',
+      limit: '1',
+      body: { items: [], total: 0, limit: 1, offset: 0 },
+    },
+    {
+      path: '/artifacts',
+      limit: '1',
+      body: { items: [], total: 0, limit: 1, offset: 0 },
+    },
+    { path: '/analytics/usage', limit: null, body: {} },
+  ] as const;
+
+  for (const probe of probes) {
     httpMock
       .expectOne(
-        (req) => req.url === `${environment.apiBaseUrl}${path}` && req.params.get('limit') === '1',
+        (req) =>
+          req.url === `${environment.apiBaseUrl}${probe.path}` &&
+          req.params.get('limit') === probe.limit,
       )
-      .flush({ items: [], total: 0, limit: 1, offset: 0 });
+      .flush(probe.body);
   }
 }
 

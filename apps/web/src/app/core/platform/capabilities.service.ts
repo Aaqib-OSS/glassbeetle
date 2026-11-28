@@ -23,10 +23,10 @@ export type ProbedSurface = 'projects' | 'artifacts' | 'analytics';
 /** `unknown` covers "not probed yet" and any failure that is not a definitive 404. */
 export type SurfaceState = 'unknown' | 'available' | 'missing';
 
-const SURFACE_PATHS: Record<ProbedSurface, string> = {
-  projects: '/projects',
-  artifacts: '/artifacts',
-  analytics: '/analytics/usage',
+const SURFACE_PROBES: Record<ProbedSurface, { path: string; params?: Record<string, string> }> = {
+  projects: { path: '/projects', params: { limit: '1' } },
+  artifacts: { path: '/artifacts', params: { limit: '1' } },
+  analytics: { path: '/analytics/usage' },
 };
 
 @Injectable({ providedIn: 'root' })
@@ -56,7 +56,7 @@ export class CapabilitiesService extends ApiClient {
    * missing feature.
    */
   probe(): void {
-    for (const surface of Object.keys(SURFACE_PATHS) as ProbedSurface[]) {
+    for (const surface of Object.keys(SURFACE_PROBES) as ProbedSurface[]) {
       this.probeSurface(surface);
     }
 
@@ -77,7 +77,9 @@ export class CapabilitiesService extends ApiClient {
   }
 
   private probeSurface(surface: ProbedSurface): void {
-    this.http.get(this.url(SURFACE_PATHS[surface]), { params: { limit: 1 } }).subscribe({
+    const probe = SURFACE_PROBES[surface];
+    const options = probe.params ? { params: probe.params } : {};
+    this.http.get(this.url(probe.path), options).subscribe({
       next: () => this.setSurface(surface, 'available'),
       error: (error: unknown) => {
         const status = error instanceof HttpErrorResponse ? error.status : undefined;
