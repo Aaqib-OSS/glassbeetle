@@ -327,6 +327,71 @@ describe('ApplicationService', () => {
       expect(count('agents')).toBe(0);
     });
 
+    it('deletes backup archives from the default target directory when keepBackups is false', async () => {
+      const backupId = newId();
+      const backupFileName = `backup-${backupId}.tar.gz`;
+      const backupDir = path.join(testDataDir, 'backups');
+      fs.mkdirSync(backupDir, { recursive: true });
+      const archivePath = path.join(backupDir, backupFileName);
+      fs.writeFileSync(archivePath, 'mock backup content');
+      dbService.run(
+        'INSERT INTO backups (id, file_path, size_bytes, trigger, created_at) VALUES (?, ?, ?, ?, ?)',
+        [backupId, backupFileName, 19, 'manual', nowIso()],
+      );
+      expect(fs.existsSync(archivePath)).toBe(true);
+
+      const response = await applicationService.reset({
+        confirm: 'RESET',
+        keepBackups: false,
+      });
+
+      expect(response.cleared.backupsPreserved).toBe(false);
+      expect(
+        dbService.get<{ count: number }>(
+          'SELECT COUNT(*) AS count FROM backups',
+        )?.count,
+      ).toBe(0);
+      expect(fs.existsSync(archivePath)).toBe(false);
+      expect(
+        response.nextSteps.some((step) =>
+          step.includes('physical backup archives have been removed from disk'),
+        ),
+      ).toBe(true);
+    });
+
+    it('deletes backup archives from a configured custom target directory', async () => {
+      const customDir = path.join(tempBaseDir, 'external-backups');
+      fs.mkdirSync(customDir, { recursive: true });
+      dbService.run(
+        'UPDATE backup_policy SET target_directory = ? WHERE id = 1',
+        [customDir],
+      );
+
+      const backupId = newId();
+      const backupFileName = `backup-${backupId}.tar.gz`;
+      const archivePath = path.join(customDir, backupFileName);
+      fs.writeFileSync(archivePath, 'mock backup content');
+      dbService.run(
+        'INSERT INTO backups (id, file_path, size_bytes, trigger, created_at) VALUES (?, ?, ?, ?, ?)',
+        [backupId, backupFileName, 19, 'manual', nowIso()],
+      );
+
+      const response = await applicationService.reset({
+        confirm: 'RESET',
+        keepBackups: false,
+      });
+
+      expect(response.cleared.backupsPreserved).toBe(false);
+      expect(fs.existsSync(archivePath)).toBe(false);
+
+      // The reset also clears the policy, so the archive has to be gone before
+      // the directory is forgotten.
+      const policy = dbService.get<{ target_directory: string | null }>(
+        'SELECT target_directory FROM backup_policy WHERE id = 1',
+      );
+      expect(policy?.target_directory).toBeNull();
+    });
+
     it('creates an automatic safety backup before reset when createBackup: true', async () => {
       fixtures.createAgent({ name: 'Pre-Backup Agent' });
 
