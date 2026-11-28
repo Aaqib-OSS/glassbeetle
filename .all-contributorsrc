@@ -240,6 +240,15 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "haseemajaz",
+      "name": "Haseem Ajaz",
+      "avatar_url": "https://avatars.githubusercontent.com/u/41672065?v=4",
+      "profile": "https://haseemajaz.com",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs",
