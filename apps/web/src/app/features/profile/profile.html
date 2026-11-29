@@ -125,7 +125,10 @@
             ></textarea>
             <mat-hint i18n>
               Prepended to every completion, so it counts against the context window.
-              {aboutLength(), plural, =1 {1 / {{ maxAbout }} character} other {{{aboutLength()}} / {{ maxAbout }} characters}}
+              {aboutLength(), plural,
+                =1 {1 / {{ maxAbout }} character}
+                other {{{aboutLength()}} / {{ maxAbout }} characters}
+              }
             </mat-hint>
             @if (form.controls.about.hasError('maxlength')) {
               <mat-error i18n>About may be at most {{ maxAbout }} characters.</mat-error>
@@ -223,7 +226,13 @@
           }
         </span>
 
-        <button matButton type="button" [disabled]="saving() || form.pristine" (click)="reset()" i18n>
+        <button
+          matButton
+          type="button"
+          [disabled]="saving() || form.pristine"
+          (click)="reset()"
+          i18n
+        >
           Discard
         </button>
         <button matButton="filled" type="submit" [disabled]="saving() || form.invalid">

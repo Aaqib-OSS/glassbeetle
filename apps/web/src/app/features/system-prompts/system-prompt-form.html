@@ -32,7 +32,10 @@
         i18n-placeholder
         (input)="onContentInput($any($event.target).value)"
       ></textarea>
-      <mat-hint i18n>{contentLength(), plural, =1 {1 character} other {{{contentLength()}} characters}}</mat-hint>
+      <mat-hint i18n>{contentLength(), plural,
+        =1 {1 character}
+        other {{{contentLength()}} characters}
+      }</mat-hint>
       @if (form.controls.content.hasError('required')) {
         <mat-error i18n>Instructions are required.</mat-error>
       }

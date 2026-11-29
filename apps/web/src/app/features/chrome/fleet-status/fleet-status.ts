@@ -37,21 +37,24 @@ const RING = 2 * Math.PI * 7;
         (click)="openRoster()"
       >
         @if (!roster.truncated()) {
-        <svg class="ring" viewBox="0 0 18 18" aria-hidden="true">
-          <circle class="ring__track" cx="9" cy="9" r="7" />
-          <circle
-            class="ring__value"
-            cx="9"
-            cy="9"
-            r="7"
-            [style.stroke-dasharray]="circumference"
-            [style.stroke-dashoffset]="dashOffset()"
-          />
-        </svg>
+          <svg class="ring" viewBox="0 0 18 18" aria-hidden="true">
+            <circle class="ring__track" cx="9" cy="9" r="7" />
+            <circle
+              class="ring__value"
+              cx="9"
+              cy="9"
+              r="7"
+              [style.stroke-dasharray]="circumference"
+              [style.stroke-dashoffset]="dashOffset()"
+            />
+          </svg>
         }
         <span class="fleet__count mono">
           @if (roster.truncated()) {
-            <ng-container i18n>{roster.total(), plural, =1 {1 agent} other {{{ roster.total() }} agents}}</ng-container>
+            <ng-container i18n>{roster.total(), plural,
+              =1 {1 agent}
+              other {{{ roster.total() }} agents}
+            }</ng-container>
           } @else {
             {{ roster.readyCount() }}<span class="fleet__of">/{{ roster.total() }}</span>
           }
@@ -71,11 +74,7 @@ const RING = 2 * Math.PI * 7;
               matTooltipPosition="below"
               (click)="open(entry.agent.id)"
             >
-              <app-agent-avatar
-                [name]="entry.agent.name"
-                [agent]="entry.agent"
-                size="small"
-              />
+              <app-agent-avatar [name]="entry.agent.name" [agent]="entry.agent" size="small" />
             </button>
           }
 

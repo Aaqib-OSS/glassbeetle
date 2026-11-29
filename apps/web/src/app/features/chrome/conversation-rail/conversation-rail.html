@@ -137,7 +137,9 @@
                       </span>
                       <span class="chat__meta">
                         @if (entry.team) {
-                          <mat-icon class="chat__kind" aria-label="Team" i18n-aria-label>groups</mat-icon>
+                          <mat-icon class="chat__kind" aria-label="Team" i18n-aria-label
+                            >groups</mat-icon
+                          >
                         }
                         @if (entry.owner) {
                           <span class="chat__owner">{{ entry.owner }}</span>
@@ -173,7 +175,10 @@
 
       @if (conversations.truncated() && !filtering()) {
         <a class="chats__all" routerLink="/chats" (click)="navigated.emit()" i18n>
-          {conversations.total(), plural, =1 {All 1 chat} other {All {{ conversations.total() }} chats}}
+          {conversations.total(), plural,
+            =1 {All 1 chat}
+            other {All {{ conversations.total() }} chats}
+          }
           <mat-icon>arrow_forward</mat-icon>
         </a>
       }

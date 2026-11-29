@@ -1,5 +1,11 @@
 <form class="config" [formGroup]="form" (ngSubmit)="save()">
-  <gb-panel icon="badge" title="Identity" i18n-title subtitle="How the agent presents itself" i18n-subtitle>
+  <gb-panel
+    icon="badge"
+    title="Identity"
+    i18n-title
+    subtitle="How the agent presents itself"
+    i18n-subtitle
+  >
     <div class="fields">
       <mat-form-field>
         <mat-label i18n>Name</mat-label>
@@ -56,7 +62,13 @@
     </div>
   </gb-panel>
 
-  <gb-panel icon="memory" title="Model" i18n-title subtitle="How completions are requested from the provider" i18n-subtitle>
+  <gb-panel
+    icon="memory"
+    title="Model"
+    i18n-title
+    subtitle="How completions are requested from the provider"
+    i18n-subtitle
+  >
     <div class="fields">
       @if (!capabilities.modelsAvailable()) {
         <div class="unavailable">

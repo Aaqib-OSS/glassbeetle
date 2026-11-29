@@ -59,7 +59,10 @@
         <dd class="mono">~{{ held.tokenEstimate.systemTokens | number }}</dd>
         <dt i18n>
           Messages
-          <span class="pairs__note">{held.messageDetails.length, plural, =1 {1 sent} other {{{held.messageDetails.length}} sent}}</span>
+          <span class="pairs__note">{held.messageDetails.length, plural,
+            =1 {1 sent}
+            other {{{held.messageDetails.length}} sent}
+          }</span>
         </dt>
         <dd class="mono">~{{ held.tokenEstimate.messagesTokens | number }}</dd>
         @if (held.excludedMessages.length) {

@@ -59,7 +59,13 @@ export class WorkspaceMenu implements OnInit {
   protected readonly workspaceLabel = $localize`Workspace`;
 
   protected readonly createActions = [
-    { path: '/chats/new', label: $localize`Chat`, icon: 'edit_square', key: `${this.cmd}N`, direct: true },
+    {
+      path: '/chats/new',
+      label: $localize`Chat`,
+      icon: 'edit_square',
+      key: `${this.cmd}N`,
+      direct: true,
+    },
     {
       path: '/agents',
       label: $localize`Agent`,

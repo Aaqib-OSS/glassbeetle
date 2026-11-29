@@ -18,9 +18,7 @@
         {{ failure.status === 404 ? projectNotFoundTitle : loadProjectErrorTitle }}
       </p>
       <p class="blank__text">
-        {{
-          failure.status === 404 ? projectNotFoundText : describe(failure)
-        }}
+        {{ failure.status === 404 ? projectNotFoundText : describe(failure) }}
       </p>
       <div class="blank__actions">
         <a matButton routerLink="/projects" i18n>All projects</a>
@@ -63,7 +61,12 @@
           {{ current.hasImage ? replaceImageLabel : addImageLabel }}
         </button>
 
-        <a matButton="filled" routerLink="/chats/new" [queryParams]="{ projectId: current.id }" i18n>
+        <a
+          matButton="filled"
+          routerLink="/chats/new"
+          [queryParams]="{ projectId: current.id }"
+          i18n
+        >
           <mat-icon>edit_square</mat-icon>
           New chat
         </a>

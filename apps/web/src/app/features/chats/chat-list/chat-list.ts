@@ -45,7 +45,12 @@ interface SortOption {
 }
 
 const SORT_OPTIONS: readonly SortOption[] = [
-  { key: 'recent', label: $localize`:Sort option:Recently updated`, sort: 'updatedAt', order: 'desc' },
+  {
+    key: 'recent',
+    label: $localize`:Sort option:Recently updated`,
+    sort: 'updatedAt',
+    order: 'desc',
+  },
   { key: 'created', label: $localize`:Sort option:Newest first`, sort: 'createdAt', order: 'desc' },
   { key: 'title', label: $localize`:Sort option:Title`, sort: 'title', order: 'asc' },
 ];
@@ -298,7 +303,9 @@ export class ChatList {
 
   /** How a kind of owner is named at the start of a line. */
   protected ownerLabel(kind: ChatOwnerKind): string {
-    return kind === 'agent' ? $localize`:Owner kind label:Agent` : $localize`:Owner kind label:Team`;
+    return kind === 'agent'
+      ? $localize`:Owner kind label:Agent`
+      : $localize`:Owner kind label:Team`;
   }
 
   /** The same word mid-sentence, as in "Open agent". */

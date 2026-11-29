@@ -198,9 +198,14 @@
                 <p class="opening__title" i18n>Nothing has been said yet</p>
                 <p class="opening__text">
                   @if (participant(); as who) {
-                    <ng-container i18n>Say what you want done and {{ who.name }} takes it from there.</ng-container>
+                    <ng-container i18n
+                      >Say what you want done and {{ who.name }} takes it from there.</ng-container
+                    >
                   } @else {
-                    <ng-container i18n>The agent or team this chat belonged to is gone, so nobody can reply here.</ng-container>
+                    <ng-container i18n
+                      >The agent or team this chat belonged to is gone, so nobody can reply
+                      here.</ng-container
+                    >
                   }
                 </p>
               </div>
@@ -214,7 +219,10 @@
                   } @else {
                     <ng-container>
                       <mat-icon>expand_less</mat-icon>
-                      <span i18n>{messageTotal() - messages().length, plural, =1 {1 earlier message} other {{{messageTotal() - messages().length}} earlier messages}}</span>
+                      <span i18n>{messageTotal() - messages().length, plural,
+                        =1 {1 earlier message}
+                        other {{{messageTotal() - messages().length}} earlier messages}
+                      }</span>
                     </ng-container>
                   }
                 </button>
@@ -275,7 +283,11 @@
                       {{ turn.message.createdAt | relativeTime }}
                     </time>
                     @if (turn.message.tokenCount !== null) {
-                      <span class="mono" matTooltip="Tokens counted for this message" i18n-matTooltip>
+                      <span
+                        class="mono"
+                        matTooltip="Tokens counted for this message"
+                        i18n-matTooltip
+                      >
                         {{ turn.message.tokenCount }} tok
                       </span>
                     }

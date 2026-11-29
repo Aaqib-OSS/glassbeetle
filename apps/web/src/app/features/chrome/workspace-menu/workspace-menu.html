@@ -105,11 +105,17 @@
       </button>
       <button class="tile" type="button" (click)="go('/memory')">
         <span class="tile__value mono">{{ memoryCount() ?? '—' }}</span>
-        <span class="tile__label" i18n>{memoryCount() ?? 0, plural, =1 {memory} other {memories}}</span>
+        <span class="tile__label" i18n>{memoryCount() ?? 0, plural,
+          =1 {memory}
+          other {memories}
+        }</span>
       </button>
       <button class="tile" type="button" (click)="go('/prompts')">
         <span class="tile__value mono">{{ promptCount() ?? '—' }}</span>
-        <span class="tile__label" i18n>{promptCount() ?? 0, plural, =1 {prompt} other {prompts}}</span>
+        <span class="tile__label" i18n>{promptCount() ?? 0, plural,
+          =1 {prompt}
+          other {prompts}
+        }</span>
       </button>
 
       <!-- Spanning the row rather than crowding in as a fourth column: it is

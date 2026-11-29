@@ -1,11 +1,5 @@
 <div class="memory">
-  <gb-panel
-    icon="encrypted"
-    i18n-title
-    title="Private memory"
-    [subtitle]="memorySubtitle()"
-    flush
-  >
+  <gb-panel icon="encrypted" i18n-title title="Private memory" [subtitle]="memorySubtitle()" flush>
     <button matButton="filled" panel-actions (click)="openEditor(null)" i18n>
       <mat-icon>add</mat-icon>
       Add

@@ -101,7 +101,10 @@
               </span>
 
               <span class="row__size mono" i18n>
-                {prompt.content.length, plural, =1 {1 char} other {{{prompt.content.length | number}} chars}}
+                {prompt.content.length, plural,
+                  =1 {1 char}
+                  other {{{prompt.content.length | number}} chars}
+                }
               </span>
 
               <time class="row__time" [attr.datetime]="prompt.updatedAt" [title]="prompt.updatedAt">

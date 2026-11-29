@@ -81,7 +81,9 @@
         <div
           class="bar"
           role="img"
-          [attr.aria-label]="barAriaLabel(spend.money(current.spentUsd), spend.money(current.limitUsd))"
+          [attr.aria-label]="
+            barAriaLabel(spend.money(current.spentUsd), spend.money(current.limitUsd))
+          "
         >
           <div
             class="bar__fill"
@@ -156,7 +158,13 @@
           </button>
         }
 
-        <button matButton type="button" [disabled]="saving() || form.pristine" (click)="reset()" i18n>
+        <button
+          matButton
+          type="button"
+          [disabled]="saving() || form.pristine"
+          (click)="reset()"
+          i18n
+        >
           Discard
         </button>
         <button matButton="filled" type="submit" [disabled]="saving() || form.invalid">

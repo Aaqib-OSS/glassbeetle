@@ -107,7 +107,10 @@
               </span>
               <span class="row__counts mono" i18n>
                 {project.chatCount, plural, =1 {1 chat} other {{{project.chatCount}} chats}} ·
-                {project.artifactCount, plural, =1 {1 artifact} other {{{project.artifactCount}} artifacts}}
+                {project.artifactCount, plural,
+                  =1 {1 artifact}
+                  other {{{project.artifactCount}} artifacts}
+                }
               </span>
               <time
                 class="row__time"

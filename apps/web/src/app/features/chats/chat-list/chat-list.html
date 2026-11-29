@@ -7,7 +7,12 @@
       </p>
     </div>
 
-    <button matButton="filled" [disabled]="!hasOwners() && list.loadedOnce()" (click)="create()" i18n>
+    <button
+      matButton="filled"
+      [disabled]="!hasOwners() && list.loadedOnce()"
+      (click)="create()"
+      i18n
+    >
       <mat-icon>add</mat-icon>
       New chat
     </button>
@@ -105,7 +110,9 @@
           <p class="blank__title" i18n>No matching chats</p>
           <p class="blank__text">
             @if (filtered()) {
-              <ng-container i18n>No chat title contains “{{ list.search() }}” under this owner.</ng-container>
+              <ng-container i18n
+                >No chat title contains “{{ list.search() }}” under this owner.</ng-container
+              >
             } @else {
               <ng-container i18n>No chat title contains “{{ list.search() }}”.</ng-container>
             }
@@ -118,7 +125,9 @@
           <p class="blank__title" i18n>No chats here</p>
           <p class="blank__text">
             @if (ownerFilter() === orphaned) {
-              <ng-container i18n>Every chat still belongs to the agent or team it was started under.</ng-container>
+              <ng-container i18n
+                >Every chat still belongs to the agent or team it was started under.</ng-container
+              >
             } @else {
               <ng-container i18n>Nothing has been started under this owner yet.</ng-container>
             }

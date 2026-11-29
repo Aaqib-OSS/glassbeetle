@@ -41,9 +41,7 @@ function setVisibility(state: 'visible' | 'hidden'): void {
 }
 
 function dropConnection(httpMock: HttpTestingController): void {
-  httpMock
-    .expectOne(HEALTH_URL)
-    .error(new ProgressEvent('error'), { status: 0, statusText: '' });
+  httpMock.expectOne(HEALTH_URL).error(new ProgressEvent('error'), { status: 0, statusText: '' });
 }
 
 describe('ApiStatusService', () => {

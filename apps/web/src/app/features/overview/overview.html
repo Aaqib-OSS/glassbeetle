@@ -4,11 +4,24 @@
       <h1 class="view__title" i18n>Workspace</h1>
       <p class="view__subtitle">
         @if (roster.loaded()) {
-          <ng-container i18n>{roster.total(), plural, =1 {1 agent} other {{{roster.total()}} agents}}</ng-container>
+          <ng-container i18n>{roster.total(), plural,
+            =1 {1 agent}
+            other {{{roster.total()}} agents}
+          }</ng-container>
           @if (roster.truncated()) {
-            <ng-container i18n> · showing {{ roster.agents().length }} · {needsAttention(), plural, =1 {1 loaded agent needs attention} other {{{needsAttention()}} loaded agents need attention}}</ng-container>
+            <ng-container i18n>
+              · showing {{ roster.agents().length }} ·
+              {needsAttention(), plural,
+                =1 {1 loaded agent needs attention}
+                other {{{needsAttention()}} loaded agents need attention}
+              }</ng-container
+            >
           } @else if (needsAttention()) {
-            · <span class="attention" i18n>{needsAttention(), plural, =1 {1 needs attention} other {{{needsAttention()}} need attention}}</span>
+            ·
+            <span class="attention" i18n>{needsAttention(), plural,
+              =1 {1 needs attention}
+              other {{{needsAttention()}} need attention}
+            }</span>
           } @else if (roster.total()) {
             <ng-container i18n> · all configured</ng-container>
           }

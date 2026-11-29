@@ -2,11 +2,17 @@
   <div class="context__summary">
     <div class="summary__item">
       <span class="summary__value mono">{{ layerCount() }}</span>
-      <span class="summary__label" i18n>{layerCount(), plural, =1 {context layer} other {context layers}}</span>
+      <span class="summary__label" i18n>{layerCount(), plural,
+        =1 {context layer}
+        other {context layers}
+      }</span>
     </div>
     <div class="summary__item">
       <span class="summary__value mono">{{ instructionChars() | number }}</span>
-      <span class="summary__label" i18n>{instructionChars(), plural, =1 {instruction character} other {instruction characters}}</span>
+      <span class="summary__label" i18n>{instructionChars(), plural,
+        =1 {instruction character}
+        other {instruction characters}
+      }</span>
     </div>
     <div class="summary__item">
       <span class="summary__value mono">
@@ -170,7 +176,9 @@
     </ul>
 
     @if (layer.total > previewSize) {
-      <p class="more" i18n>{remaining(layer.total), plural, =1 {+ 1 more} other {+ {{remaining(layer.total)}} more}}</p>
+      <p class="more" i18n>
+        {remaining(layer.total), plural, =1 {+ 1 more} other {+ {{remaining(layer.total)}} more}}
+      </p>
     }
   }
 </ng-template>

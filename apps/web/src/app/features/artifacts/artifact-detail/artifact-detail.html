@@ -16,9 +16,7 @@
         {{ failure.status === 404 ? artifactNotFoundTitle : loadArtifactErrorTitle }}
       </p>
       <p class="blank__text">
-        {{
-          failure.status === 404 ? artifactNotFoundText : describe(failure)
-        }}
+        {{ failure.status === 404 ? artifactNotFoundText : describe(failure) }}
       </p>
       <div class="blank__actions">
         <a matButton routerLink="/artifacts" i18n>All artifacts</a>

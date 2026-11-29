@@ -163,7 +163,10 @@ export class AgentDetail {
     }
 
     if (!ACCEPTED_PICTURE_TYPES.includes(file.type)) {
-      this.notify.error(null, $localize`Pictures must be JPEG, PNG, WebP or GIF. SVG is not accepted.`);
+      this.notify.error(
+        null,
+        $localize`Pictures must be JPEG, PNG, WebP or GIF. SVG is not accepted.`,
+      );
       return;
     }
 

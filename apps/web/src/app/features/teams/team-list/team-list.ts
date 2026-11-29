@@ -93,10 +93,13 @@ export class TeamList {
   }
 
   protected async remove(team: Team): Promise<void> {
-    const memberCount = team.memberCount;
+    const message =
+      team.memberCount === 1
+        ? $localize`:Delete team dialog message singular:“${team.name}” will be deleted, along with its roster. The agent on it is not affected.`
+        : $localize`:Delete team dialog message plural:“${team.name}” will be deleted, along with its roster. The agents on it are not affected.`;
     const confirmed = await confirm(this.dialog, {
       title: $localize`:Delete team dialog title:Delete team?`,
-      message: $localize`:Delete team dialog message:“${team.name}” will be deleted, along with its roster. The {memberCount, plural, =1 {agent} other {agents}} on it are not affected.`,
+      message,
       confirmLabel: $localize`:Delete team dialog confirm button:Delete`,
     });
 

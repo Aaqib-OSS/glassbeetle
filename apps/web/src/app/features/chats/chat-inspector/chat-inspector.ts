@@ -150,7 +150,10 @@ export class ChatInspector {
       },
       error: (error: unknown) => {
         this.compacting.set(false);
-        this.notify.error(error, $localize`:Error notification:Could not compact the conversation.`);
+        this.notify.error(
+          error,
+          $localize`:Error notification:Could not compact the conversation.`,
+        );
       },
     });
   }

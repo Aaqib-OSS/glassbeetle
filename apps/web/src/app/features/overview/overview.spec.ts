@@ -314,7 +314,13 @@ describe('Overview', () => {
         agents: [
           createAgent({ id: 'a1', name: 'Ready Agent', modelId: 'm1', instructions: 'Help' }),
           createAgent({ id: 'a2', name: 'Blocked Agent', modelId: null }), // blocked
-          createAgent({ id: 'a3', name: 'Unguided Agent', modelId: 'm1', instructions: null, personality: null }), // unguided
+          createAgent({
+            id: 'a3',
+            name: 'Unguided Agent',
+            modelId: 'm1',
+            instructions: null,
+            personality: null,
+          }), // unguided
         ],
         total: 3,
       });
@@ -372,7 +378,9 @@ describe('Overview', () => {
     it('displays ready ratio in the panel subtitle', () => {
       const { root } = setup({ total: 4, readyCount: 3 });
 
-      const panelSubtitle = root.querySelector('.grid__roster .panel__subtitle')?.textContent?.trim();
+      const panelSubtitle = root
+        .querySelector('.grid__roster .panel__subtitle')
+        ?.textContent?.trim();
       expect(panelSubtitle).toBe('3 of 4 ready to run');
     });
 
@@ -380,7 +388,13 @@ describe('Overview', () => {
       const agents = [
         createAgent({ id: 'a1', name: 'Zack Ready', modelId: 'm1', instructions: 'Help' }),
         createAgent({ id: 'a2', name: 'Adam Ready', modelId: 'm1', instructions: 'Help' }),
-        createAgent({ id: 'a3', name: 'Uma Unguided', modelId: 'm1', instructions: null, personality: null }),
+        createAgent({
+          id: 'a3',
+          name: 'Uma Unguided',
+          modelId: 'm1',
+          instructions: null,
+          personality: null,
+        }),
         createAgent({ id: 'a4', name: 'Zeta Blocked', modelId: null }),
         createAgent({ id: 'a5', name: 'Beta Blocked', modelId: null }),
       ];
@@ -414,12 +428,16 @@ describe('Overview', () => {
 
       const card = root.querySelector<HTMLAnchorElement>('.grid__roster .card');
       expect(card).toBeDefined();
-      expect(card?.getAttribute('href') ?? card?.getAttribute('ng-reflect-router-link')).toContain('a42');
+      expect(card?.getAttribute('href') ?? card?.getAttribute('ng-reflect-router-link')).toContain(
+        'a42',
+      );
 
       expect(card?.querySelector('app-agent-avatar')).not.toBeNull();
       expect(card?.querySelector('gb-readiness-badge')).not.toBeNull();
       expect(card?.querySelector('.card__name')?.textContent?.trim()).toBe('Research Lead');
-      expect(card?.querySelector('.card__desc')?.textContent?.trim()).toBe('Analytical and rigorous');
+      expect(card?.querySelector('.card__desc')?.textContent?.trim()).toBe(
+        'Analytical and rigorous',
+      );
 
       const meter = card?.querySelector('.card__meter');
       expect(meter?.getAttribute('aria-label')).toContain('% configured');
@@ -444,10 +462,14 @@ describe('Overview', () => {
       });
 
       const withModels = setup({ agents: [agent], modelsAvailable: true, total: 1 });
-      expect(withModels.root.querySelector('gb-readiness-badge')?.textContent).toContain('No model');
+      expect(withModels.root.querySelector('gb-readiness-badge')?.textContent).toContain(
+        'No model',
+      );
 
       const withoutModels = setup({ agents: [agent], modelsAvailable: false, total: 1 });
-      expect(withoutModels.root.querySelector('gb-readiness-badge')?.textContent).toContain('Configured');
+      expect(withoutModels.root.querySelector('gb-readiness-badge')?.textContent).toContain(
+        'Configured',
+      );
     });
   });
 
@@ -650,9 +672,9 @@ describe('Overview', () => {
       );
       expect(statValues).toEqual(['14', '8']);
 
-      const links = Array.from(root.querySelectorAll<HTMLAnchorElement>('.grid__context .stat__link')).map(
-        (el) => el.getAttribute('routerlink'),
-      );
+      const links = Array.from(
+        root.querySelectorAll<HTMLAnchorElement>('.grid__context .stat__link'),
+      ).map((el) => el.getAttribute('routerlink'));
       expect(links).toEqual(['/memory', '/prompts']);
     });
 
@@ -693,12 +715,16 @@ describe('Overview', () => {
 
     it('shows model catalogue as available or no endpoint based on platform capability', () => {
       const withModels = setup({ modelsAvailable: true });
-      const modelPillWith = withModels.root.querySelectorAll('.capability')[1]?.querySelector('.pill');
+      const modelPillWith = withModels.root
+        .querySelectorAll('.capability')[1]
+        ?.querySelector('.pill');
       expect(modelPillWith?.classList.contains('pill--ok')).toBe(true);
       expect(modelPillWith?.textContent?.trim()).toBe('available');
 
       const withoutModels = setup({ modelsAvailable: false });
-      const modelPillWithout = withoutModels.root.querySelectorAll('.capability')[1]?.querySelector('.pill');
+      const modelPillWithout = withoutModels.root
+        .querySelectorAll('.capability')[1]
+        ?.querySelector('.pill');
       expect(modelPillWithout?.classList.contains('pill--idle')).toBe(true);
       expect(modelPillWithout?.textContent?.trim()).toBe('no endpoint');
     });

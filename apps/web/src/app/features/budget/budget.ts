@@ -189,9 +189,7 @@ export class Budget {
         this.spend.set(budget);
         this.form.markAsPristine();
         this.reset();
-        this.notify.success(
-          $localize`:Notification:Budget removed. Spending is still reported.`,
-        );
+        this.notify.success($localize`:Notification:Budget removed. Spending is still reported.`);
       },
       error: (error: unknown) => {
         this.saving.set(false);

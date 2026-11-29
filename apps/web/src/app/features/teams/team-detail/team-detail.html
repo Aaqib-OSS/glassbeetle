@@ -22,7 +22,8 @@
       <div>
         <h1 class="view__title">{{ current.name }}</h1>
         <p class="view__subtitle" i18n>
-          {current.memberCount, plural, =1 {1 agent} other {{{current.memberCount}} agents}} · updated
+          {current.memberCount, plural, =1 {1 agent} other {{{current.memberCount}} agents}} ·
+          updated
           {{ current.updatedAt | relativeTime }}
         </p>
       </div>
@@ -75,11 +76,7 @@
             <li class="member">
               <span class="member__rank mono" aria-hidden="true">{{ index + 1 }}</span>
 
-              <app-agent-avatar
-                [name]="entry.name"
-                [agent]="entry.agent"
-                size="small"
-              />
+              <app-agent-avatar [name]="entry.name" [agent]="entry.agent" size="small" />
 
               <span class="member__name">
                 @if (entry.agent) {
@@ -222,7 +219,13 @@
           }
         </span>
 
-        <button matButton type="button" [disabled]="saving() || form.pristine" (click)="reset()" i18n>
+        <button
+          matButton
+          type="button"
+          [disabled]="saving() || form.pristine"
+          (click)="reset()"
+          i18n
+        >
           Discard
         </button>
         <button matButton="filled" type="submit" [disabled]="saving() || form.invalid">

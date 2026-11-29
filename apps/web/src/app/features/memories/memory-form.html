@@ -19,17 +19,16 @@
         cdkFocusInitial
         (input)="onContentInput($any($event.target).value)"
       ></textarea>
-      <mat-hint i18n>{contentLength(), plural, =1 {1 / {{ maxLength }} character} other {{{contentLength()}} / {{ maxLength }} characters}}</mat-hint>
+      <mat-hint i18n>{contentLength(), plural,
+        =1 {1 / {{ maxLength }} character}
+        other {{{contentLength()}} / {{ maxLength }} characters}
+      }</mat-hint>
       @if (form.controls.content.hasError('required')) {
         <mat-error i18n>A memory needs some content.</mat-error>
       }
     </mat-form-field>
 
-    <app-tag-input
-      [tags]="tags()"
-      (tagsChange)="tags.set($event)"
-      [hint]="tagHint"
-    />
+    <app-tag-input [tags]="tags()" (tagsChange)="tags.set($event)" [hint]="tagHint" />
   </form>
 </mat-dialog-content>
 

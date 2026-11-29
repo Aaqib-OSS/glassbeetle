@@ -182,8 +182,7 @@ export class ApiStatusService implements OnDestroy {
       return;
     }
 
-    const delay =
-      this._state() === 'offline' ? this.offlineDelay() : POLL_INTERVAL_MS;
+    const delay = this._state() === 'offline' ? this.offlineDelay() : POLL_INTERVAL_MS;
 
     this.timer = setTimeout(() => {
       this.timer = null;

@@ -34,11 +34,7 @@
 
     <!-- Centred on the window, as a search field is on the Mac: reads as a
          field but is a button that opens the palette. -->
-    <button
-      class="command"
-      [attr.aria-label]="searchAriaLabel()"
-      (click)="openPalette()"
-    >
+    <button class="command" [attr.aria-label]="searchAriaLabel()" (click)="openPalette()">
       <mat-icon class="command__icon">search</mat-icon>
       <span class="command__label" i18n>Search</span>
       <kbd class="command__key">{{ commandKey }}K</kbd>
@@ -85,7 +81,13 @@
 
 <div class="workspace" [class.workspace--rail-open]="railOpen()">
   @if (railOpen() && !wideLayout()) {
-    <button class="scrim" type="button" aria-label="Close the rail" i18n-aria-label (click)="toggleRail()"></button>
+    <button
+      class="scrim"
+      type="button"
+      aria-label="Close the rail"
+      i18n-aria-label
+      (click)="toggleRail()"
+    ></button>
   }
 
   <nav class="rail" [class.rail--overlay]="!wideLayout()" aria-label="Workspace" i18n-aria-label>
