@@ -66,9 +66,12 @@ export function mapCreateTeamDtoToRow(
     id: options?.id ?? newId(),
     name: dto.name,
     description: dto.description ?? null,
-    // The same defaults the `teams` table gives an insert that omits them.
-    strategy: 'sequential',
-    max_turns_per_interaction: 5,
+    // Falling back to the same defaults the `teams` table gives an insert
+    // that omits them, so a create that says nothing still matches the
+    // schema. An explicit null for the cap means "no ceiling" and is kept.
+    strategy: dto.strategy ?? 'sequential',
+    max_turns_per_interaction:
+      dto.maxTurnsPerInteraction === undefined ? 5 : dto.maxTurnsPerInteraction,
     created_at: timestamp,
     updated_at: timestamp,
   };

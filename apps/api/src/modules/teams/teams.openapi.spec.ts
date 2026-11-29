@@ -245,8 +245,10 @@ describe('Teams OpenAPI specification', () => {
       ).toBe(true);
     });
 
-    it('CreateTeamDto takes name and description, and UpdateTeamDto adds the orchestration fields', () => {
-      expect(fields('CreateTeamDto')).toEqual(['description', 'name']);
+    it('both team payloads take the orchestration fields, and only name is required', () => {
+      expect(fields('CreateTeamDto')).toEqual(
+        ['description', 'maxTurnsPerInteraction', 'name', 'strategy'].sort(),
+      );
       expect(fields('UpdateTeamDto')).toEqual(
         ['description', 'maxTurnsPerInteraction', 'name', 'strategy'].sort(),
       );
@@ -256,17 +258,29 @@ describe('Teams OpenAPI specification', () => {
 
     it('TeamMemberResponseDto names every field a membership is returned with', () => {
       expect(fields('TeamMemberResponseDto')).toEqual(
-        ['teamId', 'agentId', 'role', 'position', 'createdAt'].sort(),
+        [
+          'teamId',
+          'agentId',
+          'role',
+          'position',
+          'isCoordinator',
+          'createdAt',
+        ].sort(),
       );
     });
 
     it('membership payloads match their DTOs, and PATCH takes no position', () => {
-      expect(fields('AddTeamMemberDto')).toEqual(['agentId', 'role']);
+      expect(fields('AddTeamMemberDto')).toEqual(
+        ['agentId', 'isCoordinator', 'role'].sort(),
+      );
       expect(doc.components.schemas.AddTeamMemberDto.required).toEqual([
         'agentId',
       ]);
       expect(fields('ReorderTeamMembersDto')).toEqual(['agentIds']);
-      expect(fields('UpdateTeamMemberDto')).toEqual(['role']);
+      expect(fields('UpdateTeamMemberDto')).toEqual(
+        ['isCoordinator', 'role'].sort(),
+      );
+      expect(fields('UpdateTeamMemberDto')).not.toContain('position');
     });
 
     it('both page schemas carry items, total, limit and offset', () => {

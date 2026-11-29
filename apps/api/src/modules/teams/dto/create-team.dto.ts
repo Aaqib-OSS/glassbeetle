@@ -1,6 +1,16 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  ValidateIf,
+} from 'class-validator';
 
 /**
  * Trims a string field, leaving anything else for the type check to reject.
@@ -56,4 +66,34 @@ export class CreateTeamDto {
     message: `description must not exceed ${MAX_TEAM_DESCRIPTION_LENGTH} characters`,
   })
   description?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      'How the agents on the roster take turns in a multi-agent chat. Defaults to sequential.',
+    enum: ['sequential', 'coordinator', 'broadcast', 'autonomous'],
+    example: 'broadcast',
+  })
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsIn(['sequential', 'coordinator', 'broadcast', 'autonomous'], {
+    message:
+      'strategy must be one of: sequential, coordinator, broadcast, autonomous',
+  })
+  strategy?: 'sequential' | 'coordinator' | 'broadcast' | 'autonomous';
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    description:
+      'Most turns a multi-agent exchange may take (1 to 10). Defaults to 5; null creates the team with no cap.',
+    example: 5,
+    minimum: 1,
+    maximum: 10,
+    nullable: true,
+  })
+  // Null is accepted here for the same reason PATCH accepts it: a client that
+  // round-trips a GET response back into a create must pass validation.
+  @ValidateIf((_object, value) => value !== undefined && value !== null)
+  @IsInt({ message: 'maxTurnsPerInteraction must be an integer' })
+  @Min(1, { message: 'maxTurnsPerInteraction must be at least 1' })
+  @Max(10, { message: 'maxTurnsPerInteraction must not exceed 10' })
+  maxTurnsPerInteraction?: number | null;
 }

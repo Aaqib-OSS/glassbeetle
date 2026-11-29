@@ -55,6 +55,32 @@ describe('AddTeamMemberDto', () => {
   });
 });
 
+describe('AddTeamMemberDto coordinator appointment', () => {
+  it('accepts a boolean and omits to false at the service', async () => {
+    expect(
+      await validateDto(AddTeamMemberDto, {
+        agentId: 'a1',
+        isCoordinator: true,
+      }),
+    ).toHaveLength(0);
+    expect(
+      await validateDto(AddTeamMemberDto, {
+        agentId: 'a1',
+        isCoordinator: false,
+      }),
+    ).toHaveLength(0);
+  });
+
+  it('rejects anything that is not a boolean', async () => {
+    const errors = await validateDto(AddTeamMemberDto, {
+      agentId: 'a1',
+      isCoordinator: 'yes',
+    });
+    expect(errors).toHaveLength(1);
+    expect(JSON.stringify(errors)).toContain('isCoordinator must be a boolean');
+  });
+});
+
 describe('UpdateTeamMemberDto', () => {
   it('accepts an empty payload and an explicit null', async () => {
     expect(await validateDto(UpdateTeamMemberDto, {})).toHaveLength(0);
@@ -91,6 +117,23 @@ describe('ReorderTeamMembersDto', () => {
   });
 });
 
+describe('UpdateTeamMemberDto coordinator appointment', () => {
+  it('accepts a boolean either way', async () => {
+    expect(
+      await validateDto(UpdateTeamMemberDto, { isCoordinator: true }),
+    ).toHaveLength(0);
+    expect(
+      await validateDto(UpdateTeamMemberDto, { isCoordinator: false }),
+    ).toHaveLength(0);
+  });
+
+  it('rejects a non-boolean', async () => {
+    expect(
+      await validateDto(UpdateTeamMemberDto, { isCoordinator: 1 }),
+    ).toHaveLength(1);
+  });
+});
+
 describe('mapTeamMemberRowToResponse', () => {
   const ROW = {
     team_id: 't1',
@@ -106,8 +149,22 @@ describe('mapTeamMemberRowToResponse', () => {
       agentId: 'a1',
       role: 'Supervisor',
       position: 2,
+      isCoordinator: false,
       createdAt: ROW.created_at,
     });
+  });
+
+  it('reads the coordinator flag as a boolean', () => {
+    expect(
+      mapTeamMemberRowToResponse({ ...ROW, is_coordinator: 1 }).isCoordinator,
+    ).toBe(true);
+    expect(
+      mapTeamMemberRowToResponse({ ...ROW, is_coordinator: 0 }).isCoordinator,
+    ).toBe(false);
+  });
+
+  it('treats a row written before the flag existed as not the coordinator', () => {
+    expect(mapTeamMemberRowToResponse(ROW).isCoordinator).toBe(false);
   });
 
   it('exposes no id, because the pair is the key', () => {
