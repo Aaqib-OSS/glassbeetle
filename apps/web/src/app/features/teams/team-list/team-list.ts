@@ -88,13 +88,16 @@ export class TeamList {
     });
   }
 
+  protected moreActionsAriaLabel(name: string): string {
+    return $localize`:Aria label for more actions:More actions for ${name}`;
+  }
+
   protected async remove(team: Team): Promise<void> {
+    const memberCount = team.memberCount;
     const confirmed = await confirm(this.dialog, {
-      title: 'Delete team?',
-      message:
-        `“${team.name}” will be deleted, along with its roster. ` +
-        `The ${team.memberCount === 1 ? 'agent' : 'agents'} on it are not affected.`,
-      confirmLabel: 'Delete',
+      title: $localize`:Delete team dialog title:Delete team?`,
+      message: $localize`:Delete team dialog message:“${team.name}” will be deleted, along with its roster. The {memberCount, plural, =1 {agent} other {agents}} on it are not affected.`,
+      confirmLabel: $localize`:Delete team dialog confirm button:Delete`,
     });
 
     if (!confirmed) {
@@ -103,10 +106,10 @@ export class TeamList {
 
     try {
       await firstValueFrom(this.teams.remove(team.id));
-      this.notify.success('Team deleted.');
+      this.notify.success($localize`:Success message:Team deleted.`);
       this.list.reloadAfterRemoval();
     } catch (error) {
-      this.notify.error(error, 'Could not delete the team.');
+      this.notify.error(error, $localize`:Error message:Could not delete the team.`);
     }
   }
 }

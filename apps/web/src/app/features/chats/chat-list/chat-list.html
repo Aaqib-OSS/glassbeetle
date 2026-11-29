@@ -1,13 +1,13 @@
 <div class="view">
   <header class="view__head">
     <div>
-      <h1 class="view__title">Chats</h1>
-      <p class="view__subtitle">
+      <h1 class="view__title" i18n>Chats</h1>
+      <p class="view__subtitle" i18n>
         Every conversation in the workspace, each held with a single agent or team.
       </p>
     </div>
 
-    <button matButton="filled" [disabled]="!hasOwners() && list.loadedOnce()" (click)="create()">
+    <button matButton="filled" [disabled]="!hasOwners() && list.loadedOnce()" (click)="create()" i18n>
       <mat-icon>add</mat-icon>
       New chat
     </button>
@@ -21,7 +21,9 @@
           class="search__input"
           type="search"
           placeholder="Filter by title"
+          i18n-placeholder
           aria-label="Filter chats by title"
+          i18n-aria-label
           [value]="list.searchTerm()"
           (input)="list.setSearch($any($event.target).value)"
         />
@@ -30,6 +32,7 @@
             matIconButton
             class="search__clear"
             aria-label="Clear the filter"
+            i18n-aria-label
             (click)="list.clearSearch()"
           >
             <mat-icon>close</mat-icon>
@@ -38,29 +41,29 @@
       </div>
 
       <mat-form-field class="toolbar__select" subscriptSizing="fixed">
-        <mat-label>Owner</mat-label>
+        <mat-label i18n>Owner</mat-label>
         <mat-select [value]="ownerFilter()" (valueChange)="setOwnerFilter($event)">
-          <mat-option value="">Everyone</mat-option>
+          <mat-option value="" i18n>Everyone</mat-option>
           @if (agents().length) {
-            <mat-optgroup label="Agents">
+            <mat-optgroup label="Agents" i18n-label>
               @for (agent of agents(); track agent.id) {
                 <mat-option [value]="'agent:' + agent.id">{{ agent.name }}</mat-option>
               }
             </mat-optgroup>
           }
           @if (teams().length) {
-            <mat-optgroup label="Teams">
+            <mat-optgroup label="Teams" i18n-label>
               @for (team of teams(); track team.id) {
                 <mat-option [value]="'team:' + team.id">{{ team.name }}</mat-option>
               }
             </mat-optgroup>
           }
-          <mat-option [value]="orphaned">Owner deleted</mat-option>
+          <mat-option [value]="orphaned" i18n>Owner deleted</mat-option>
         </mat-select>
       </mat-form-field>
 
       <mat-form-field class="toolbar__select" subscriptSizing="fixed">
-        <mat-label>Sort</mat-label>
+        <mat-label i18n>Sort</mat-label>
         <mat-select [value]="sortKey()" (valueChange)="setSort($event)">
           @for (option of sortOptions; track option.key) {
             <mat-option [value]="option.key">{{ option.label }}</mat-option>
@@ -68,8 +71,8 @@
         </mat-select>
       </mat-form-field>
 
-      <span class="toolbar__count mono">
-        {{ list.total() }} {{ list.total() === 1 ? 'chat' : 'chats' }}
+      <span class="toolbar__count mono" i18n>
+        {list.total(), plural, =1 {1 chat} other {{{list.total()}} chats}}
       </span>
     </div>
 
@@ -88,9 +91,9 @@
     } @else if (list.error(); as error) {
       <div class="blank">
         <mat-icon class="blank__icon">cloud_off</mat-icon>
-        <p class="blank__title">Could not load chats</p>
+        <p class="blank__title" i18n>Could not load chats</p>
         <p class="blank__text">{{ error.message }}</p>
-        <button matButton="filled" (click)="list.reload()">
+        <button matButton="filled" (click)="list.reload()" i18n>
           <mat-icon>refresh</mat-icon>
           Try again
         </button>
@@ -99,27 +102,31 @@
       @if (searching()) {
         <div class="blank">
           <mat-icon class="blank__icon">search_off</mat-icon>
-          <p class="blank__title">No matching chats</p>
+          <p class="blank__title" i18n>No matching chats</p>
           <p class="blank__text">
-            No chat title contains “{{ list.search() }}”{{ filtered() ? ' under this owner' : '' }}.
+            @if (filtered()) {
+              <ng-container i18n>No chat title contains “{{ list.search() }}” under this owner.</ng-container>
+            } @else {
+              <ng-container i18n>No chat title contains “{{ list.search() }}”.</ng-container>
+            }
           </p>
-          <button matButton (click)="clearFilters()">Clear filters</button>
+          <button matButton (click)="clearFilters()" i18n>Clear filters</button>
         </div>
       } @else if (filtered()) {
         <div class="blank">
           <mat-icon class="blank__icon">filter_alt_off</mat-icon>
-          <p class="blank__title">No chats here</p>
+          <p class="blank__title" i18n>No chats here</p>
           <p class="blank__text">
             @if (ownerFilter() === orphaned) {
-              Every chat still belongs to the agent or team it was started under.
+              <ng-container i18n>Every chat still belongs to the agent or team it was started under.</ng-container>
             } @else {
-              Nothing has been started under this owner yet.
+              <ng-container i18n>Nothing has been started under this owner yet.</ng-container>
             }
           </p>
           <div class="blank__actions">
-            <button matButton (click)="clearFilter()">Show every chat</button>
+            <button matButton (click)="clearFilter()" i18n>Show every chat</button>
             @if (ownerFilter() !== orphaned) {
-              <button matButton="filled" (click)="create()">
+              <button matButton="filled" (click)="create()" i18n>
                 <mat-icon>add</mat-icon>
                 New chat
               </button>
@@ -129,12 +136,12 @@
       } @else if (!hasOwners()) {
         <div class="blank">
           <mat-icon class="blank__icon">forum</mat-icon>
-          <p class="blank__title">Nothing to chat with yet</p>
-          <p class="blank__text">
+          <p class="blank__title" i18n>Nothing to chat with yet</p>
+          <p class="blank__text" i18n>
             A chat belongs to one agent or one team, and this workspace has neither. Create an agent
             first; a chat can be started under it straight away.
           </p>
-          <a matButton="filled" routerLink="/agents" [queryParams]="{ new: 1 }">
+          <a matButton="filled" routerLink="/agents" [queryParams]="{ new: 1 }" i18n>
             <mat-icon>add</mat-icon>
             New agent
           </a>
@@ -142,12 +149,12 @@
       } @else {
         <div class="blank">
           <mat-icon class="blank__icon">forum</mat-icon>
-          <p class="blank__title">No chats yet</p>
-          <p class="blank__text">
+          <p class="blank__title" i18n>No chats yet</p>
+          <p class="blank__text" i18n>
             A chat is one conversation with an agent or a team. Start one by saying what you want
             done.
           </p>
-          <button matButton="filled" (click)="create()">
+          <button matButton="filled" (click)="create()" i18n>
             <mat-icon>add</mat-icon>
             New chat
           </button>
@@ -167,7 +174,7 @@
                   @if (entry.owner) {
                     {{ ownerLabel(entry.owner.kind) }} · {{ entry.ownerName }}
                   } @else {
-                    <span class="unset">Owner deleted</span>
+                    <span class="unset" i18n>Owner deleted</span>
                   }
                 </span>
               </span>
@@ -176,7 +183,9 @@
                 <mat-icon
                   class="row__flag"
                   matTooltip="This conversation has a compacted summary"
+                  i18n-matTooltip
                   aria-label="Has a compacted summary"
+                  i18n-aria-label
                 >
                   compress
                 </mat-icon>
@@ -194,7 +203,7 @@
             <button
               matIconButton
               [matMenuTriggerFor]="menu"
-              [attr.aria-label]="'More actions for ' + entry.title"
+              [attr.aria-label]="moreActionsAriaLabel(entry.title)"
             >
               <mat-icon>more_vert</mat-icon>
             </button>
@@ -202,21 +211,21 @@
             <mat-menu #menu>
               <a mat-menu-item [routerLink]="['/chats', entry.chat.id]">
                 <mat-icon>open_in_new</mat-icon>
-                <span>Open</span>
+                <span i18n>Open</span>
               </a>
               <button mat-menu-item (click)="rename(entry.chat)">
                 <mat-icon>edit</mat-icon>
-                <span>Rename</span>
+                <span i18n>Rename</span>
               </button>
               @if (entry.owner && entry.ownerLink) {
                 <a mat-menu-item [routerLink]="entry.ownerLink">
                   <mat-icon>{{ entry.owner.kind === 'agent' ? 'graph_3' : 'groups' }}</mat-icon>
-                  <span>Open {{ ownerNoun(entry.owner.kind) }}</span>
+                  <span i18n>Open {{ ownerNoun(entry.owner.kind) }}</span>
                 </a>
               }
               <button mat-menu-item class="danger" (click)="remove(entry.chat)">
                 <mat-icon>delete</mat-icon>
-                <span>Delete</span>
+                <span i18n>Delete</span>
               </button>
             </mat-menu>
           </li>

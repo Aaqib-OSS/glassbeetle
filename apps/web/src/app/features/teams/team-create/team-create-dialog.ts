@@ -30,7 +30,7 @@ import { NotificationService } from '../../../core/notifications/notification.se
     ReactiveFormsModule,
   ],
   template: `
-    <h2 mat-dialog-title>New team</h2>
+    <h2 mat-dialog-title i18n>New team</h2>
 
     @if (saving()) {
       <mat-progress-bar mode="indeterminate" />
@@ -39,22 +39,28 @@ import { NotificationService } from '../../../core/notifications/notification.se
     <mat-dialog-content>
       <form class="form" [formGroup]="form" (ngSubmit)="create()">
         <mat-form-field class="form__field">
-          <mat-label>Name</mat-label>
-          <input matInput formControlName="name" placeholder="Research Desk" cdkFocusInitial />
-          <mat-hint>You can add agents and set their order next.</mat-hint>
+          <mat-label i18n>Name</mat-label>
+          <input
+            matInput
+            formControlName="name"
+            placeholder="Research Desk"
+            i18n-placeholder
+            cdkFocusInitial
+          />
+          <mat-hint i18n>You can add agents and set their order next.</mat-hint>
           @if (form.controls.name.hasError('required')) {
-            <mat-error>A name is required.</mat-error>
+            <mat-error i18n>A name is required.</mat-error>
           }
           @if (form.controls.name.hasError('maxlength')) {
-            <mat-error>A name may be at most {{ maxNameLength }} characters.</mat-error>
+            <mat-error i18n>A name may be at most {{ maxNameLength }} characters.</mat-error>
           }
         </mat-form-field>
       </form>
     </mat-dialog-content>
 
     <mat-dialog-actions align="end">
-      <button matButton [disabled]="saving()" (click)="dialogRef.close()">Cancel</button>
-      <button matButton="filled" [disabled]="saving() || form.invalid" (click)="create()">
+      <button matButton [disabled]="saving()" (click)="dialogRef.close()" i18n>Cancel</button>
+      <button matButton="filled" [disabled]="saving() || form.invalid" (click)="create()" i18n>
         <mat-icon>add</mat-icon>
         Create
       </button>
@@ -96,12 +102,12 @@ export class TeamCreateDialog {
     this.teams.create({ name: this.form.getRawValue().name.trim() }).subscribe({
       next: (team) => {
         this.saving.set(false);
-        this.notify.success(`“${team.name}” created.`);
+        this.notify.success($localize`:Team created notification:“${team.name}” created.`);
         this.dialogRef.close(team);
       },
       error: (error: unknown) => {
         this.saving.set(false);
-        this.notify.error(error, 'Could not create the team.');
+        this.notify.error(error, $localize`:Error creating team:Could not create the team.`);
       },
     });
   }

@@ -34,7 +34,7 @@ export interface ChatRenameData {
     ReactiveFormsModule,
   ],
   template: `
-    <h2 mat-dialog-title>Rename chat</h2>
+    <h2 mat-dialog-title i18n>Rename chat</h2>
 
     @if (saving()) {
       <mat-progress-bar mode="indeterminate" />
@@ -43,19 +43,25 @@ export interface ChatRenameData {
     <mat-dialog-content>
       <form class="form" [formGroup]="form" (ngSubmit)="save()">
         <mat-form-field class="form__field">
-          <mat-label>Title</mat-label>
-          <input matInput formControlName="title" placeholder="Untitled chat" cdkFocusInitial />
-          <mat-hint>Clear the field to leave the chat untitled.</mat-hint>
+          <mat-label i18n>Title</mat-label>
+          <input
+            matInput
+            formControlName="title"
+            placeholder="Untitled chat"
+            i18n-placeholder
+            cdkFocusInitial
+          />
+          <mat-hint i18n>Clear the field to leave the chat untitled.</mat-hint>
           @if (form.controls.title.hasError('maxlength')) {
-            <mat-error>A title may be at most {{ maxTitleLength }} characters.</mat-error>
+            <mat-error i18n>A title may be at most {{ maxTitleLength }} characters.</mat-error>
           }
         </mat-form-field>
       </form>
     </mat-dialog-content>
 
     <mat-dialog-actions align="end">
-      <button matButton [disabled]="saving()" (click)="dialogRef.close()">Cancel</button>
-      <button matButton="filled" [disabled]="saving() || form.invalid" (click)="save()">
+      <button matButton [disabled]="saving()" (click)="dialogRef.close()" i18n>Cancel</button>
+      <button matButton="filled" [disabled]="saving() || form.invalid" (click)="save()" i18n>
         Save
       </button>
     </mat-dialog-actions>
@@ -107,12 +113,16 @@ export class ChatRenameDialog {
     this.chats.update(this.data.chat.id, { title }).subscribe({
       next: (chat) => {
         this.saving.set(false);
-        this.notify.success(title ? 'Chat renamed.' : 'Title cleared.');
+        this.notify.success(
+          title
+            ? $localize`:Success notification:Chat renamed.`
+            : $localize`:Success notification:Title cleared.`,
+        );
         this.dialogRef.close(chat);
       },
       error: (error: unknown) => {
         this.saving.set(false);
-        this.notify.error(error, 'Could not rename the chat.');
+        this.notify.error(error, $localize`:Error notification:Could not rename the chat.`);
       },
     });
   }

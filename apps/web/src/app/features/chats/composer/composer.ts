@@ -57,7 +57,9 @@ import { MatTooltipModule } from '@angular/material/tooltip';
             class="composer__send composer__send--stop"
             type="button"
             aria-label="Stop"
+            i18n-aria-label
             matTooltip="Stop"
+            i18n-matTooltip
             (click)="stopped.emit()"
           >
             <mat-icon>stop</mat-icon>
@@ -67,7 +69,8 @@ import { MatTooltipModule } from '@angular/material/tooltip';
             class="composer__send"
             type="button"
             aria-label="Send"
-            [matTooltip]="canSend() ? 'Send  ↵' : ''"
+            i18n-aria-label
+            [matTooltip]="canSend() ? sendTooltip : ''"
             [disabled]="!canSend()"
             (click)="send()"
           >
@@ -83,10 +86,12 @@ export class Composer {
   /** What is typed. Two-way, so the owner can restore a turn that failed to send. */
   readonly text = model('');
 
-  readonly placeholder = input('Message');
-  readonly label = input('Message');
+  readonly placeholder = input($localize`:Composer placeholder:Message`);
+  readonly label = input($localize`:Composer label:Message`);
   readonly minRows = input(1);
   readonly maxRows = input(12);
+
+  protected readonly sendTooltip = $localize`:Send button tooltip:Send  ↵`;
 
   /** True while a run is in flight: the send button becomes the stop button. */
   readonly busy = input(false, { transform: booleanAttribute });

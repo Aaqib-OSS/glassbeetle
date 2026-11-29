@@ -23,19 +23,17 @@
       {{ failure.status === 404 ? 'speaker_notes_off' : 'cloud_off' }}
     </mat-icon>
     <p class="blank__title">
-      {{ failure.status === 404 ? 'Chat not found' : 'Could not load this chat' }}
+      {{ failure.status === 404 ? chatNotFoundTitle : loadChatErrorTitle }}
     </p>
     <p class="blank__text">
-      {{
-        failure.status === 404 ? 'It may have been deleted in another window.' : describe(failure)
-      }}
+      {{ failure.status === 404 ? chatNotFoundText : describe(failure) }}
     </p>
     @if (failure.status === 404) {
-      <a matButton="filled" routerLink="/chats/new">Start a new chat</a>
+      <a matButton="filled" routerLink="/chats/new" i18n>Start a new chat</a>
     } @else {
       <div class="blank__actions">
-        <a matButton routerLink="/chats">All chats</a>
-        <button matButton="filled" (click)="load(chatId())">
+        <a matButton routerLink="/chats" i18n>All chats</a>
+        <button matButton="filled" (click)="load(chatId())" i18n>
           <mat-icon>refresh</mat-icon>
           Try again
         </button>
@@ -54,6 +52,7 @@
               type="button"
               [class.unset]="untitled()"
               matTooltip="Rename"
+              i18n-matTooltip
               (click)="rename()"
             >
               {{ heading() }}
@@ -62,21 +61,25 @@
 
           <div class="bar__facts">
             @if (participant(); as who) {
-              <a class="who" [routerLink]="who.link" [matTooltip]="'Open ' + who.name">
+              <a class="who" [routerLink]="who.link" [matTooltip]="openWhoTooltip(who.name)">
                 @if (who.kind === 'agent') {
                   <app-agent-avatar [name]="who.name" [agent]="who.agent" size="small" />
                 } @else {
                   <mat-icon class="who__icon">groups</mat-icon>
                 }
                 <span class="who__name">{{ who.name }}</span>
-                @if (who.detail) {
+                @if (who.kind === 'team') {
+                  <span class="who__detail" i18n>
+                    {who.memberCount, plural, =1 {1 agent} other {{{who.memberCount}} agents}}
+                  </span>
+                } @else if (who.detail) {
                   <span class="who__detail" [class.mono]="who.kind === 'agent'">
                     {{ who.detail }}
                   </span>
                 }
               </a>
             } @else {
-              <span class="who who--gone unset">Owner deleted</span>
+              <span class="who who--gone unset" i18n>Owner deleted</span>
             }
 
             <button
@@ -84,9 +87,10 @@
               type="button"
               [matMenuTriggerFor]="projectMenu"
               aria-label="Change the project"
+              i18n-aria-label
             >
               <mat-icon class="fact__icon">folder</mat-icon>
-              <span class="fact__label">{{ project()?.name ?? 'No project' }}</span>
+              <span class="fact__label">{{ project()?.name ?? noProjectLabel }}</span>
             </button>
           </div>
         </div>
@@ -100,21 +104,26 @@
             [class.gauge--on]="inspectorOpen()"
             [class.gauge--high]="(contextPercent() ?? 0) >= 80"
             [attr.aria-expanded]="inspectorOpen()"
-            [attr.aria-label]="inspectorOpen() ? 'Hide the details' : 'Show the details'"
-            [matTooltip]="inspectorOpen() ? 'Hide the details' : 'Context, summary and artifacts'"
+            [attr.aria-label]="inspectorOpen() ? hideDetailsLabel : showDetailsLabel"
+            [matTooltip]="inspectorOpen() ? hideDetailsLabel : detailsTooltip"
             (click)="toggleInspector()"
           >
             @if (contextPercent(); as percent) {
               <span class="gauge__value mono">{{ percent }}%</span>
-              <span class="gauge__label">context</span>
+              <span class="gauge__label" i18n>context</span>
             } @else if (context(); as held) {
               <span class="gauge__value mono">~{{ held.tokenEstimate.totalTokens }}</span>
-              <span class="gauge__label">tokens</span>
+              <span class="gauge__label" i18n>tokens</span>
             }
             <mat-icon class="gauge__icon">right_panel_open</mat-icon>
           </button>
 
-          <button matIconButton [matMenuTriggerFor]="menu" aria-label="More actions for this chat">
+          <button
+            matIconButton
+            [matMenuTriggerFor]="menu"
+            aria-label="More actions for this chat"
+            i18n-aria-label
+          >
             <mat-icon>more_vert</mat-icon>
           </button>
         </div>
@@ -122,28 +131,28 @@
         <mat-menu #menu>
           <button mat-menu-item (click)="rename()">
             <mat-icon>edit</mat-icon>
-            <span>Rename</span>
+            <span i18n>Rename</span>
           </button>
           @if (participant(); as who) {
             <a mat-menu-item [routerLink]="who.link">
               <mat-icon>{{ who.kind === 'agent' ? 'graph_3' : 'groups' }}</mat-icon>
-              <span>Open {{ who.kind }}</span>
+              <span i18n>Open {{ who.kind }}</span>
             </a>
           }
           <button mat-menu-item (click)="load(chatId())">
             <mat-icon>refresh</mat-icon>
-            <span>Reload</span>
+            <span i18n>Reload</span>
           </button>
           <button mat-menu-item class="danger" (click)="remove()">
             <mat-icon>delete</mat-icon>
-            <span>Delete chat</span>
+            <span i18n>Delete chat</span>
           </button>
         </mat-menu>
 
         <mat-menu #projectMenu>
           <button mat-menu-item (click)="moveToProject(null)">
             <mat-icon>{{ current.projectId ? 'folder_off' : 'check' }}</mat-icon>
-            <span>No project</span>
+            <span i18n>No project</span>
           </button>
           @for (entry of conversations.projects(); track entry.id) {
             <button mat-menu-item (click)="moveToProject(entry.id)">
@@ -154,7 +163,7 @@
           @if (!conversations.projects().length) {
             <a mat-menu-item routerLink="/projects" [queryParams]="{ new: 1 }">
               <mat-icon>add</mat-icon>
-              <span>New project…</span>
+              <span i18n>New project…</span>
             </a>
           }
         </mat-menu>
@@ -175,9 +184,9 @@
         } @else if (messagesError(); as failure) {
           <div class="blank blank--compact">
             <mat-icon class="blank__icon">cloud_off</mat-icon>
-            <p class="blank__title">Could not load the conversation</p>
+            <p class="blank__title" i18n>Could not load the conversation</p>
             <p class="blank__text">{{ describe(failure) }}</p>
-            <button matButton="filled" (click)="load(chatId())">
+            <button matButton="filled" (click)="load(chatId())" i18n>
               <mat-icon>refresh</mat-icon>
               Try again
             </button>
@@ -186,12 +195,12 @@
           <div class="column">
             @if (!turns().length && !liveTurns().length && !run()) {
               <div class="opening">
-                <p class="opening__title">Nothing has been said yet</p>
+                <p class="opening__title" i18n>Nothing has been said yet</p>
                 <p class="opening__text">
                   @if (participant(); as who) {
-                    Say what you want done and {{ who.name }} takes it from there.
+                    <ng-container i18n>Say what you want done and {{ who.name }} takes it from there.</ng-container>
                   } @else {
-                    The agent or team this chat belonged to is gone, so nobody can reply here.
+                    <ng-container i18n>The agent or team this chat belonged to is gone, so nobody can reply here.</ng-container>
                   }
                 </p>
               </div>
@@ -201,12 +210,11 @@
               <div class="earlier">
                 <button matButton [disabled]="loadingOlder()" (click)="loadOlder()">
                   @if (loadingOlder()) {
-                    Loading…
+                    <ng-container i18n>Loading…</ng-container>
                   } @else {
                     <ng-container>
                       <mat-icon>expand_less</mat-icon>
-                      {{ messageTotal() - messages().length }} earlier
-                      {{ messageTotal() - messages().length === 1 ? 'message' : 'messages' }}
+                      <span i18n>{messageTotal() - messages().length, plural, =1 {1 earlier message} other {{{messageTotal() - messages().length}} earlier messages}}</span>
                     </ng-container>
                   }
                 </button>
@@ -218,7 +226,7 @@
                 <!-- The person's own turn: set apart as a block, so the eye
                      finds where each exchange begins. -->
                 <article class="turn turn--own">
-                  <p class="sr-only">{{ turn.author }} said</p>
+                  <p class="sr-only" i18n>{{ turn.author }} said</p>
                   <div class="request">{{ turn.message.content }}</div>
                   <p class="turn__foot">
                     <time [attr.datetime]="turn.message.createdAt" [title]="turn.message.createdAt">
@@ -259,7 +267,7 @@
                   } @else {
                     <!-- A run that failed before its first token leaves a turn
                          with nothing in it; said, rather than left blank. -->
-                    <p class="turn__body turn__nothing">Nothing was generated.</p>
+                    <p class="turn__body turn__nothing" i18n>Nothing was generated.</p>
                   }
 
                   <footer class="turn__foot">
@@ -267,7 +275,7 @@
                       {{ turn.message.createdAt | relativeTime }}
                     </time>
                     @if (turn.message.tokenCount !== null) {
-                      <span class="mono" matTooltip="Tokens counted for this message">
+                      <span class="mono" matTooltip="Tokens counted for this message" i18n-matTooltip>
                         {{ turn.message.tokenCount }} tok
                       </span>
                     }
@@ -275,7 +283,9 @@
                       class="turn__copy"
                       type="button"
                       aria-label="Copy this message"
+                      i18n-aria-label
                       matTooltip="Copy"
+                      i18n-matTooltip
                       (click)="copy(turn.message.content)"
                     >
                       <mat-icon>content_copy</mat-icon>
@@ -327,7 +337,7 @@
                   <details class="reasoning" [open]="!live.draft.text">
                     <summary class="reasoning__summary">
                       <mat-icon class="reasoning__icon">psychology</mat-icon>
-                      Reasoning
+                      <ng-container i18n>Reasoning</ng-container>
                     </summary>
                     <p class="reasoning__text">{{ live.draft.thought }}</p>
                   </details>
@@ -347,26 +357,26 @@
               <div class="failure" role="alert">
                 <mat-icon class="failure__icon">error</mat-icon>
                 <div class="failure__text">
-                  <p class="failure__title">The reply could not be generated</p>
+                  <p class="failure__title" i18n>The reply could not be generated</p>
                   <p class="failure__detail">{{ describe(problem) }}</p>
                 </div>
                 <div class="failure__actions">
                   @if (needsConfiguring(problem) && participant(); as who) {
-                    <a matButton [routerLink]="who.link">Open {{ who.kind }}</a>
+                    <a matButton [routerLink]="who.link" i18n>Open {{ who.kind }}</a>
                   }
-                  <button matButton (click)="dismissFailure()">Dismiss</button>
+                  <button matButton (click)="dismissFailure()" i18n>Dismiss</button>
                   <button matButton="outlined" (click)="requestReply()">
                     <mat-icon>refresh</mat-icon>
-                    Retry
+                    <ng-container i18n>Retry</ng-container>
                   </button>
                 </div>
               </div>
             } @else if (awaitingReply() && participant()) {
               <div class="pending">
-                <span class="pending__text">This message has no reply.</span>
+                <span class="pending__text" i18n>This message has no reply.</span>
                 <button matButton (click)="requestReply()">
                   <mat-icon>play_arrow</mat-icon>
-                  Ask for one
+                  <ng-container i18n>Ask for one</ng-container>
                 </button>
               </div>
             }
@@ -380,7 +390,7 @@
           @if (!pinned() && (turns().length || liveTurns().length)) {
             <button class="latest" type="button" (click)="jumpToLatest()">
               <mat-icon>arrow_downward</mat-icon>
-              Latest
+              <ng-container i18n>Latest</ng-container>
             </button>
           }
 
@@ -391,7 +401,7 @@
               <span class="activity__pulse" aria-hidden="true"></span>
               <span class="activity__text">{{ doing.text }}</span>
               @if (doing.turn) {
-                <span class="activity__meta">turn {{ doing.turn }}</span>
+                <span class="activity__meta" i18n>turn {{ doing.turn }}</span>
               }
               <span class="activity__meta mono" aria-hidden="true">{{ doing.elapsed }}</span>
             }
@@ -403,13 +413,8 @@
             [blocked]="sending()"
             [disabled]="!participant()"
             label="Message"
-            [placeholder]="
-              participant()
-                ? running()
-                  ? 'Reply in progress — type ahead, or stop it to send now'
-                  : 'Message ' + participant()!.name
-                : 'Nobody can reply in this chat'
-            "
+            i18n-label
+            [placeholder]="composerPlaceholder()"
             (submitted)="send($event)"
             (stopped)="stop()"
           />
@@ -418,7 +423,7 @@
     </div>
 
     @if (inspectorOpen()) {
-      <aside class="chat__side" aria-label="Chat details">
+      <aside class="chat__side" aria-label="Chat details" i18n-aria-label>
         <app-chat-inspector
           [chat]="current"
           [context]="context()"
