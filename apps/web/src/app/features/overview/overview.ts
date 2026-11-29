@@ -21,12 +21,18 @@ import { RelativeTimePipe } from '../../shared/relative-time/relative-time.pipe'
 /** Icon per activity entity, so the feed is scannable without reading it. */
 const ENTITY_ICON: Record<ActivityEvent['entity'], string> = {
   agent: 'graph_3',
+  team: 'groups',
+  project: 'folder',
+  artifact: 'inventory_2',
   memory: 'database',
   prompt: 'article',
 };
 
 const ENTITY_LABEL: Record<ActivityEvent['entity'], string> = {
   agent: 'Agent',
+  team: 'Team',
+  project: 'Project',
+  artifact: 'Artifact',
   memory: 'Memory',
   prompt: 'Prompt',
 };
