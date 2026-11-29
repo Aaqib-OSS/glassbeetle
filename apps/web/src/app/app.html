@@ -1,6 +1,6 @@
 <!-- Before the chrome: a keyboard user should be able to step over the whole
      rail, which grows one entry per conversation, and land in the content. -->
-<a class="skip-link" href="#main-content" (click)="skipToContent()">Skip to main content</a>
+<a class="skip-link" href="#main-content" (click)="skipToContent()" i18n>Skip to main content</a>
 
 <!-- The deck: this app's window chrome, clear glass along the top of the
      window. The window is undecorated, so the title bar, the controls and the
@@ -21,8 +21,9 @@
           class="glyph"
           type="button"
           aria-label="Show the rail"
+          i18n-aria-label
           aria-expanded="false"
-          [matTooltip]="'Show the rail  ' + commandKey + 'B'"
+          [matTooltip]="showRailTooltip()"
           matTooltipPosition="below"
           (click)="toggleRail()"
         >
@@ -33,13 +34,9 @@
 
     <!-- Centred on the window, as a search field is on the Mac: reads as a
          field but is a button that opens the palette. -->
-    <button
-      class="command"
-      [attr.aria-label]="'Search chats, agents and memory, ' + commandKey + 'K'"
-      (click)="openPalette()"
-    >
+    <button class="command" [attr.aria-label]="searchAriaLabel()" (click)="openPalette()">
       <mat-icon class="command__icon">search</mat-icon>
-      <span class="command__label">Search</span>
+      <span class="command__label" i18n>Search</span>
       <kbd class="command__key">{{ commandKey }}K</kbd>
     </button>
 
@@ -54,9 +51,9 @@
         class="identity"
         routerLink="/profile"
         routerLinkActive="identity--active"
-        [matTooltip]="user.displayName() + ' · Profile'"
+        [matTooltip]="profileTooltip()"
         matTooltipPosition="below"
-        [attr.aria-label]="'Profile of ' + user.displayName()"
+        [attr.aria-label]="profileAriaLabel()"
       >
         <gb-avatar [name]="user.displayName()" [imageUrl]="user.pictureUrl()" size="small" />
       </a>
@@ -84,10 +81,16 @@
 
 <div class="workspace" [class.workspace--rail-open]="railOpen()">
   @if (railOpen() && !wideLayout()) {
-    <button class="scrim" type="button" aria-label="Close the rail" (click)="toggleRail()"></button>
+    <button
+      class="scrim"
+      type="button"
+      aria-label="Close the rail"
+      i18n-aria-label
+      (click)="toggleRail()"
+    ></button>
   }
 
-  <nav class="rail" [class.rail--overlay]="!wideLayout()" aria-label="Workspace">
+  <nav class="rail" [class.rail--overlay]="!wideLayout()" aria-label="Workspace" i18n-aria-label>
     <app-conversation-rail
       [commandKey]="commandKey"
       (navigated)="closeRailOnNarrow()"

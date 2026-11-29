@@ -37,7 +37,7 @@ export interface ProjectDialogData {
     ReactiveFormsModule,
   ],
   template: `
-    <h2 mat-dialog-title>{{ editing ? 'Edit project' : 'New project' }}</h2>
+    <h2 mat-dialog-title>{{ editing ? editProjectTitle : newProjectTitle }}</h2>
 
     @if (saving()) {
       <mat-progress-bar mode="indeterminate" />
@@ -46,28 +46,28 @@ export interface ProjectDialogData {
     <mat-dialog-content>
       <form class="form" [formGroup]="form" (ngSubmit)="save()">
         <mat-form-field class="form__field">
-          <mat-label>Name</mat-label>
+          <mat-label i18n>Name</mat-label>
           <input matInput formControlName="name" cdkFocusInitial />
           @if (form.controls.name.hasError('required')) {
-            <mat-error>A project needs a name.</mat-error>
+            <mat-error i18n>A project needs a name.</mat-error>
           }
           @if (form.controls.name.hasError('maxlength')) {
-            <mat-error>A name may be at most {{ maxNameLength }} characters.</mat-error>
+            <mat-error i18n>A name may be at most {{ maxNameLength }} characters.</mat-error>
           }
         </mat-form-field>
 
         <mat-form-field class="form__field">
-          <mat-label>Description</mat-label>
+          <mat-label i18n>Description</mat-label>
           <textarea matInput formControlName="description" rows="3"></textarea>
-          <mat-hint>Optional. What the work in this project is for.</mat-hint>
+          <mat-hint i18n>Optional. What the work in this project is for.</mat-hint>
         </mat-form-field>
       </form>
     </mat-dialog-content>
 
     <mat-dialog-actions align="end">
-      <button matButton [disabled]="saving()" (click)="dialogRef.close()">Cancel</button>
+      <button matButton [disabled]="saving()" (click)="dialogRef.close()" i18n>Cancel</button>
       <button matButton="filled" [disabled]="saving() || form.invalid" (click)="save()">
-        {{ editing ? 'Save' : 'Create' }}
+        {{ editing ? saveLabel : createLabel }}
       </button>
     </mat-dialog-actions>
   `,
@@ -98,6 +98,11 @@ export class ProjectDialog {
   protected readonly editing = this.project !== null;
   protected readonly saving = signal(false);
   protected readonly maxNameLength = MAX_PROJECT_NAME_LENGTH;
+
+  protected readonly editProjectTitle = $localize`:Dialog title:Edit project`;
+  protected readonly newProjectTitle = $localize`:Dialog title:New project`;
+  protected readonly saveLabel = $localize`:Button label:Save`;
+  protected readonly createLabel = $localize`:Button label:Create`;
 
   protected readonly form = this.formBuilder.nonNullable.group({
     name: [
@@ -149,14 +154,20 @@ export class ProjectDialog {
       next: (saved) => {
         this.saving.set(false);
         this.conversations.refreshProjects();
-        this.notify.success(project ? 'Project saved.' : 'Project created.');
+        this.notify.success(
+          project
+            ? $localize`:Success notification:Project saved.`
+            : $localize`:Success notification:Project created.`,
+        );
         this.dialogRef.close(saved);
       },
       error: (error: unknown) => {
         this.saving.set(false);
         this.notify.error(
           error,
-          project ? 'Could not save the project.' : 'Could not create the project.',
+          project
+            ? $localize`:Error notification:Could not save the project.`
+            : $localize`:Error notification:Could not create the project.`,
         );
       },
     });

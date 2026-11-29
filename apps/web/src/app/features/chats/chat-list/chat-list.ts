@@ -45,9 +45,14 @@ interface SortOption {
 }
 
 const SORT_OPTIONS: readonly SortOption[] = [
-  { key: 'recent', label: 'Recently updated', sort: 'updatedAt', order: 'desc' },
-  { key: 'created', label: 'Newest first', sort: 'createdAt', order: 'desc' },
-  { key: 'title', label: 'Title', sort: 'title', order: 'asc' },
+  {
+    key: 'recent',
+    label: $localize`:Sort option:Recently updated`,
+    sort: 'updatedAt',
+    order: 'desc',
+  },
+  { key: 'created', label: $localize`:Sort option:Newest first`, sort: 'createdAt', order: 'desc' },
+  { key: 'title', label: $localize`:Sort option:Title`, sort: 'title', order: 'asc' },
 ];
 
 /** The owner filters the API's `agentId` / `teamId` parameters can express. */
@@ -264,14 +269,16 @@ export class ChatList {
     });
   }
 
+  protected moreActionsAriaLabel(title: string): string {
+    return $localize`:Aria label for more actions:More actions for ${title}`;
+  }
+
   protected async remove(chat: Chat): Promise<void> {
+    const chatTitle = titleOf(chat);
     const confirmed = await confirm(this.dialog, {
-      title: 'Delete chat?',
-      message:
-        `“${titleOf(chat)}” and its message history will be deleted. ` +
-        `Artifacts produced in it are kept, without their link to the chat. ` +
-        `This cannot be undone.`,
-      confirmLabel: 'Delete',
+      title: $localize`:Delete chat dialog title:Delete chat?`,
+      message: $localize`:Delete chat dialog message:“${chatTitle}” and its message history will be deleted. Artifacts produced in it are kept, without their link to the chat. This cannot be undone.`,
+      confirmLabel: $localize`:Delete chat dialog confirm button:Delete`,
     });
 
     if (!confirmed) {
@@ -280,11 +287,11 @@ export class ChatList {
 
     try {
       await firstValueFrom(this.chats.remove(chat.id));
-      this.notify.success('Chat deleted.');
+      this.notify.success($localize`:Success message:Chat deleted.`);
       this.list.reloadAfterRemoval();
       this.conversations.drop(chat.id);
     } catch (error) {
-      this.notify.error(error, 'Could not delete the chat.');
+      this.notify.error(error, $localize`:Error message:Could not delete the chat.`);
     }
   }
 
@@ -296,12 +303,14 @@ export class ChatList {
 
   /** How a kind of owner is named at the start of a line. */
   protected ownerLabel(kind: ChatOwnerKind): string {
-    return kind === 'agent' ? 'Agent' : 'Team';
+    return kind === 'agent'
+      ? $localize`:Owner kind label:Agent`
+      : $localize`:Owner kind label:Team`;
   }
 
   /** The same word mid-sentence, as in "Open agent". */
   protected ownerNoun(kind: ChatOwnerKind): string {
-    return kind === 'agent' ? 'agent' : 'team';
+    return kind === 'agent' ? $localize`:Owner kind noun:agent` : $localize`:Owner kind noun:team`;
   }
 
   /** The owner the filter names, or `null` for "every chat" and "orphaned". */

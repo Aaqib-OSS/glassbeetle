@@ -70,6 +70,8 @@ export class ChatInspector {
   protected readonly artifactTotal = signal(0);
   protected readonly compacting = signal(false);
 
+  protected readonly notEnoughConversationTooltip = $localize`:Tooltip when conversation too short to compact:There is not enough conversation to summarise yet`;
+
   /** How full the model's window is, when the model says how large it is. */
   protected readonly usedFraction = computed(() => {
     const estimate = this.context()?.tokenEstimate;
@@ -84,11 +86,14 @@ export class ChatInspector {
     const details = this.context()?.systemDetails;
 
     return [
-      { label: 'System prompt', present: !!details?.promptTemplate },
-      { label: 'Personality', present: !!details?.personality },
-      { label: 'Instructions', present: !!details?.instructions },
-      { label: 'Memory', present: !!details?.memorySeam },
-      { label: 'Conversation summary', present: !!details?.contextSummary },
+      { label: $localize`:Context layer label:System prompt`, present: !!details?.promptTemplate },
+      { label: $localize`:Context layer label:Personality`, present: !!details?.personality },
+      { label: $localize`:Context layer label:Instructions`, present: !!details?.instructions },
+      { label: $localize`:Context layer label:Memory`, present: !!details?.memorySeam },
+      {
+        label: $localize`:Context layer label:Conversation summary`,
+        present: !!details?.contextSummary,
+      },
     ];
   });
 
@@ -137,15 +142,18 @@ export class ChatInspector {
     this.completions.compact(this.chat().id).subscribe({
       next: (chat) => {
         this.compacting.set(false);
+        const count = chat.compactedMessagesCount;
         this.notify.success(
-          `Compacted ${chat.compactedMessagesCount} ` +
-            `${chat.compactedMessagesCount === 1 ? 'message' : 'messages'} into the summary.`,
+          $localize`:Compacted messages count:{count, plural, =1 {Compacted 1 message into the summary.} other {Compacted ${count} messages into the summary.}}`,
         );
         this.compacted.emit(chat);
       },
       error: (error: unknown) => {
         this.compacting.set(false);
-        this.notify.error(error, 'Could not compact the conversation.');
+        this.notify.error(
+          error,
+          $localize`:Error notification:Could not compact the conversation.`,
+        );
       },
     });
   }
@@ -153,9 +161,9 @@ export class ChatInspector {
   protected async copyId(): Promise<void> {
     try {
       await navigator.clipboard.writeText(this.chat().id);
-      this.notify.success('Identifier copied.');
+      this.notify.success($localize`:Success notification:Identifier copied.`);
     } catch (error) {
-      this.notify.error(error, 'Could not copy to the clipboard.');
+      this.notify.error(error, $localize`:Error notification:Could not copy to the clipboard.`);
     }
   }
 }

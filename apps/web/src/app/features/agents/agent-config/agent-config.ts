@@ -61,7 +61,7 @@ export class AgentConfig {
   protected readonly saving = signal(false);
 
   protected readonly modelPlaceholder = computed(() =>
-    this.capabilities.modelsAvailable() ? 'claude-sonnet-5' : 'Unavailable',
+    this.capabilities.modelsAvailable() ? 'claude-sonnet-5' : $localize`Unavailable`,
   );
 
   protected readonly form = this.formBuilder.nonNullable.group({
@@ -129,7 +129,7 @@ export class AgentConfig {
     const patch = this.buildPatch();
 
     if (Object.keys(patch).length === 0) {
-      this.notify.success('Nothing to save.');
+      this.notify.success($localize`Nothing to save.`);
       return;
     }
 
@@ -139,7 +139,7 @@ export class AgentConfig {
     this.agents.update(agentId, patch).subscribe({
       next: (updated) => {
         this.saving.set(false);
-        this.notify.success('Agent saved.');
+        this.notify.success($localize`Agent saved.`);
 
         // Marked pristine before emitting so the effect above recognises that
         // there is nothing left to lose and re-seeds the form from the server's
@@ -149,7 +149,7 @@ export class AgentConfig {
       },
       error: (error: unknown) => {
         this.saving.set(false);
-        this.notify.error(error, 'Could not save the agent.');
+        this.notify.error(error, $localize`Could not save the agent.`);
       },
     });
   }

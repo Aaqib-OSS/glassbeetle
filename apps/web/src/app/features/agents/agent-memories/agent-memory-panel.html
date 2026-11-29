@@ -1,15 +1,6 @@
 <div class="memory">
-  <gb-panel
-    icon="encrypted"
-    title="Private memory"
-    [subtitle]="
-      list.loadedOnce()
-        ? list.total() + (list.total() === 1 ? ' entry · ' : ' entries · ') + agent().name + ' only'
-        : 'Loading…'
-    "
-    flush
-  >
-    <button matButton="filled" panel-actions (click)="openEditor(null)">
+  <gb-panel icon="encrypted" i18n-title title="Private memory" [subtitle]="memorySubtitle()" flush>
+    <button matButton="filled" panel-actions (click)="openEditor(null)" i18n>
       <mat-icon>add</mat-icon>
       Add
     </button>
@@ -21,7 +12,9 @@
           class="search__input"
           type="search"
           placeholder="Search this agent's memory"
+          i18n-placeholder
           aria-label="Search memory content"
+          i18n-aria-label
           [value]="list.searchTerm()"
           (input)="list.setSearch($any($event.target).value)"
         />
@@ -30,6 +23,7 @@
             matIconButton
             class="search__clear"
             aria-label="Clear the search"
+            i18n-aria-label
             (click)="list.clearSearch()"
           >
             <mat-icon>close</mat-icon>
@@ -60,9 +54,9 @@
     } @else if (list.error(); as error) {
       <div class="blank">
         <mat-icon class="blank__icon">cloud_off</mat-icon>
-        <p class="blank__title">Could not load this agent's memory</p>
+        <p class="blank__title" i18n>Could not load this agent's memory</p>
         <p class="blank__text">{{ error.message }}</p>
-        <button matButton="filled" (click)="list.reload()">
+        <button matButton="filled" (click)="list.reload()" i18n>
           <mat-icon>refresh</mat-icon>
           Try again
         </button>
@@ -71,24 +65,24 @@
       @if (list.search() || tagFilter()) {
         <div class="blank">
           <mat-icon class="blank__icon">search_off</mat-icon>
-          <p class="blank__title">No matching memories</p>
-          <p class="blank__text">Nothing matches the current search and tag.</p>
-          <button matButton (click)="clearFilters()">Clear filters</button>
+          <p class="blank__title" i18n>No matching memories</p>
+          <p class="blank__text" i18n>Nothing matches the current search and tag.</p>
+          <button matButton (click)="clearFilters()" i18n>Clear filters</button>
         </div>
       } @else {
         <div class="blank">
           <mat-icon class="blank__icon">encrypted</mat-icon>
-          <p class="blank__title">No private memory yet</p>
-          <p class="blank__text">
+          <p class="blank__title" i18n>No private memory yet</p>
+          <p class="blank__text" i18n>
             Things only this agent should remember. Facts every agent needs belong in shared memory
             instead.
           </p>
           <div class="blank__actions">
-            <button matButton="filled" (click)="openEditor(null)">
+            <button matButton="filled" (click)="openEditor(null)" i18n>
               <mat-icon>add</mat-icon>
               Add memory
             </button>
-            <a matButton routerLink="/memory">Shared memory</a>
+            <a matButton routerLink="/memory" i18n>Shared memory</a>
           </div>
         </div>
       }
@@ -107,7 +101,7 @@
                     <button
                       class="tag"
                       [class.tag--active]="tag === tagFilter()"
-                      [matTooltip]="'Filter by ' + tag"
+                      [matTooltip]="filterByTagTooltip(tag)"
                       (click)="setTagFilter(tag)"
                     >
                       {{ tag }}
@@ -124,7 +118,9 @@
                 matIconButton
                 class="row__delete"
                 matTooltip="Delete"
+                i18n-matTooltip
                 aria-label="Delete memory"
+                i18n-aria-label
                 (click)="remove(memory)"
               >
                 <mat-icon>delete</mat-icon>

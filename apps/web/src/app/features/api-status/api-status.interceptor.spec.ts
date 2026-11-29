@@ -31,9 +31,7 @@ describe('apiStatusInterceptor', () => {
     const { http, httpMock, status } = setup();
 
     http.get(AGENTS_URL).subscribe({ error: () => undefined });
-    httpMock
-      .expectOne(AGENTS_URL)
-      .error(new ProgressEvent('error'), { status: 0, statusText: '' });
+    httpMock.expectOne(AGENTS_URL).error(new ProgressEvent('error'), { status: 0, statusText: '' });
 
     expect(status.state()).toBe('offline');
   });
@@ -42,10 +40,12 @@ describe('apiStatusInterceptor', () => {
     const { http, httpMock, status } = setup();
 
     http.get(AGENTS_URL).subscribe({ error: () => undefined });
-    httpMock.expectOne(AGENTS_URL).flush(
-      { statusCode: 500, error: 'Internal Server Error', code: 'BOOM', message: 'boom' },
-      { status: 500, statusText: 'Server Error' },
-    );
+    httpMock
+      .expectOne(AGENTS_URL)
+      .flush(
+        { statusCode: 500, error: 'Internal Server Error', code: 'BOOM', message: 'boom' },
+        { status: 500, statusText: 'Server Error' },
+      );
 
     expect(status.state()).toBe('checking');
   });

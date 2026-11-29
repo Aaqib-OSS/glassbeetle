@@ -54,10 +54,10 @@ const WORKSPACE_KEY = 'glassbeetle.rail.workspace';
 
 /** The places chats are worked in, which get the rail's first rows. */
 export const PRIMARY_LINKS: readonly RailLink[] = [
-  { path: '/chats', label: 'Chats', icon: 'forum', shortcut: '1', exact: true },
-  { path: '/projects', label: 'Projects', icon: 'folder', shortcut: '2' },
-  { path: '/agents', label: 'Agents', icon: 'graph_3', shortcut: '3' },
-  { path: '/artifacts', label: 'Artifacts', icon: 'inventory_2', shortcut: '4' },
+  { path: '/chats', label: $localize`Chats`, icon: 'forum', shortcut: '1', exact: true },
+  { path: '/projects', label: $localize`Projects`, icon: 'folder', shortcut: '2' },
+  { path: '/agents', label: $localize`Agents`, icon: 'graph_3', shortcut: '3' },
+  { path: '/artifacts', label: $localize`Artifacts`, icon: 'inventory_2', shortcut: '4' },
 ];
 
 /**
@@ -67,11 +67,11 @@ export const PRIMARY_LINKS: readonly RailLink[] = [
  * conversations.
  */
 export const WORKSPACE_LINKS: readonly RailLink[] = [
-  { path: '/teams', label: 'Teams', icon: 'groups', shortcut: '5' },
-  { path: '/memory', label: 'Shared memory', icon: 'database', shortcut: '6' },
-  { path: '/prompts', label: 'System prompts', icon: 'article', shortcut: '7' },
-  { path: '/overview', label: 'Overview', icon: 'space_dashboard', shortcut: '8' },
-  { path: '/budget', label: 'Spending', icon: 'payments' },
+  { path: '/teams', label: $localize`Teams`, icon: 'groups', shortcut: '5' },
+  { path: '/memory', label: $localize`Shared memory`, icon: 'database', shortcut: '6' },
+  { path: '/prompts', label: $localize`System prompts`, icon: 'article', shortcut: '7' },
+  { path: '/overview', label: $localize`Overview`, icon: 'space_dashboard', shortcut: '8' },
+  { path: '/budget', label: $localize`Spending`, icon: 'payments' },
 ];
 
 function readStored(key: string): string | null {
@@ -184,8 +184,8 @@ export class ConversationRail {
         owner: !owner
           ? null
           : owner.kind === 'agent'
-            ? (agents.find((agent) => agent.id === owner.id)?.name ?? 'Agent')
-            : (this.conversations.teamName(owner.id) ?? 'Team'),
+            ? (agents.find((agent) => agent.id === owner.id)?.name ?? $localize`Agent`)
+            : (this.conversations.teamName(owner.id) ?? $localize`Team`),
         team: owner?.kind === 'team',
         state: run ? run.status : unseen.has(chat.id) ? 'unseen' : null,
       };
@@ -211,16 +211,16 @@ export class ConversationRail {
       );
 
       return matches.length
-        ? [{ key: 'matches', label: 'Matches', projectId: null, chats: matches }]
+        ? [{ key: 'matches', label: $localize`Matches`, projectId: null, chats: matches }]
         : [];
     }
 
     const projects = new Map<string, RailChat[]>();
     const buckets: { key: string; label: string; chats: RailChat[] }[] = [
-      { key: 'today', label: 'Today', chats: [] },
-      { key: 'yesterday', label: 'Yesterday', chats: [] },
-      { key: 'week', label: 'Previous 7 days', chats: [] },
-      { key: 'older', label: 'Older', chats: [] },
+      { key: 'today', label: $localize`Today`, chats: [] },
+      { key: 'yesterday', label: $localize`Yesterday`, chats: [] },
+      { key: 'week', label: $localize`Previous 7 days`, chats: [] },
+      { key: 'older', label: $localize`Older`, chats: [] },
     ];
 
     const midnight = new Date();
@@ -249,7 +249,7 @@ export class ConversationRail {
     return [
       ...[...projects].map(([projectId, chats]) => ({
         key: `project:${projectId}`,
-        label: this.conversations.projectName(projectId) ?? 'Project',
+        label: this.conversations.projectName(projectId) ?? $localize`Project`,
         projectId,
         chats,
       })),
@@ -286,13 +286,36 @@ export class ConversationRail {
   protected stateLabel(state: ChatState): string | null {
     switch (state) {
       case 'running':
-        return 'Working';
+        return $localize`Working`;
       case 'failed':
-        return 'Run failed';
+        return $localize`Run failed`;
       case 'unseen':
-        return 'Finished, not yet read';
+        return $localize`Finished, not yet read`;
       default:
         return null;
     }
+  }
+
+  protected openProjectAriaLabel(label: string): string {
+    return $localize`:@@conversationRail.openProjectAriaLabel:Open the project ${label}:label:`;
+  }
+
+  protected themeModeAriaLabel(): string {
+    return this.theme.mode() === 'dark' ? $localize`Switch to light` : $localize`Switch to dark`;
+  }
+
+  protected themeModeTooltip(): string {
+    const appearance = this.theme.mode() === 'dark' ? $localize`Light` : $localize`Dark`;
+    return $localize`:@@conversationRail.themeModeTooltip:${appearance}:appearance: appearance  ${this.commandKey()}:commandKey:⇧L`;
+  }
+
+  protected notificationsTooltip(): string {
+    return this.notifications.muted()
+      ? $localize`Notifications off — errors still show`
+      : $localize`Notifications on`;
+  }
+
+  protected hideRailTooltip(): string {
+    return $localize`Hide the rail  ${this.commandKey()}:commandKey:B`;
   }
 }

@@ -1,9 +1,10 @@
 <header class="inspector__head">
-  <h2 class="inspector__title">Details</h2>
+  <h2 class="inspector__title" i18n>Details</h2>
   <button
     class="inspector__close"
     type="button"
     aria-label="Close the details"
+    i18n-aria-label
     (click)="closed.emit()"
   >
     <mat-icon>close</mat-icon>
@@ -13,7 +14,7 @@
 <div class="inspector__scroll">
   <!-- ── Context ──────────────────────────────────────────────────── -->
   <section class="block">
-    <h3 class="block__title">Context</h3>
+    <h3 class="block__title" i18n>Context</h3>
 
     @if (context(); as held) {
       <div class="meter">
@@ -21,9 +22,9 @@
           <span class="meter__value mono">~{{ held.tokenEstimate.totalTokens | number }}</span>
           <span class="meter__unit">
             @if (held.tokenEstimate.contextWindow; as window) {
-              of {{ window | number }} tokens
+              <ng-container i18n>of {{ window | number }} tokens</ng-container>
             } @else {
-              tokens
+              <ng-container i18n>tokens</ng-container>
             }
           </span>
         </div>
@@ -33,6 +34,7 @@
             class="meter__track"
             role="meter"
             aria-label="Share of the context window in use"
+            i18n-aria-label
             [attr.aria-valuenow]="fraction * 100 | number: '1.0-0'"
             aria-valuemin="0"
             aria-valuemax="100"
@@ -46,22 +48,25 @@
         }
 
         @if (!held.tokenEstimate.fitsContextWindow) {
-          <p class="block__warning">
+          <p class="block__warning" i18n>
             This no longer fits the model’s window. Compact the conversation to continue.
           </p>
         }
       </div>
 
       <dl class="pairs">
-        <dt>System</dt>
+        <dt i18n>System</dt>
         <dd class="mono">~{{ held.tokenEstimate.systemTokens | number }}</dd>
-        <dt>
+        <dt i18n>
           Messages
-          <span class="pairs__note">{{ held.messageDetails.length }} sent</span>
+          <span class="pairs__note">{held.messageDetails.length, plural,
+            =1 {1 sent}
+            other {{{held.messageDetails.length}} sent}
+          }</span>
         </dt>
         <dd class="mono">~{{ held.tokenEstimate.messagesTokens | number }}</dd>
         @if (held.excludedMessages.length) {
-          <dt>Left out</dt>
+          <dt i18n>Left out</dt>
           <dd class="mono">{{ held.excludedMessages.length }}</dd>
         }
       </dl>
@@ -75,12 +80,12 @@
         }
       </ul>
 
-      <p class="block__note">
+      <p class="block__note" i18n>
         What the model would be sent for the next turn. Token figures are the API’s estimate, not a
         count.
       </p>
     } @else {
-      <p class="block__note">
+      <p class="block__note" i18n>
         The assembled context could not be read, which usually means the chat’s agent or team is no
         longer there to assemble it for.
       </p>
@@ -89,12 +94,12 @@
 
   <!-- ── Summary ──────────────────────────────────────────────────── -->
   <section class="block">
-    <h3 class="block__title">Summary</h3>
+    <h3 class="block__title" i18n>Summary</h3>
 
     @if (chat().contextSummary; as summary) {
       <p class="summary">{{ summary }}</p>
     } @else {
-      <p class="block__note">
+      <p class="block__note" i18n>
         Nothing has been compacted. Compacting folds the earlier turns into a summary the model is
         sent in their place; the turns stay readable here.
       </p>
@@ -104,18 +109,22 @@
       matButton="outlined"
       class="block__action"
       [disabled]="compacting() || busy() || messageTotal() < 3"
-      [matTooltip]="messageTotal() < 3 ? 'There is not enough conversation to summarise yet' : ''"
+      [matTooltip]="messageTotal() < 3 ? notEnoughConversationTooltip : ''"
       (click)="compact()"
     >
       <mat-icon>compress</mat-icon>
-      {{ compacting() ? 'Compacting…' : 'Compact now' }}
+      @if (compacting()) {
+        <ng-container i18n>Compacting…</ng-container>
+      } @else {
+        <ng-container i18n>Compact now</ng-container>
+      }
     </button>
   </section>
 
   <!-- ── Artifacts ────────────────────────────────────────────────── -->
   <section class="block">
     <h3 class="block__title">
-      Artifacts
+      <ng-container i18n>Artifacts</ng-container>
       @if (artifactTotal()) {
         <span class="block__count mono">{{ artifactTotal() }}</span>
       }
@@ -134,32 +143,38 @@
         }
       </ul>
     } @else {
-      <p class="block__note">Nothing has been produced in this conversation yet.</p>
+      <p class="block__note" i18n>Nothing has been produced in this conversation yet.</p>
     }
   </section>
 
   <!-- ── About ────────────────────────────────────────────────────── -->
   <section class="block">
-    <h3 class="block__title">About</h3>
+    <h3 class="block__title" i18n>About</h3>
 
     <dl class="pairs">
-      <dt>Started</dt>
+      <dt i18n>Started</dt>
       <dd>
         <time [attr.datetime]="chat().createdAt" [title]="chat().createdAt">
           {{ chat().createdAt | relativeTime }}
         </time>
       </dd>
-      <dt>Last active</dt>
+      <dt i18n>Last active</dt>
       <dd>
         <time [attr.datetime]="chat().updatedAt" [title]="chat().updatedAt">
           {{ chat().updatedAt | relativeTime }}
         </time>
       </dd>
-      <dt>Messages</dt>
+      <dt i18n>Messages</dt>
       <dd class="mono">{{ messageTotal() }}</dd>
     </dl>
 
-    <button class="identifier" type="button" matTooltip="Copy the identifier" (click)="copyId()">
+    <button
+      class="identifier"
+      type="button"
+      matTooltip="Copy the identifier"
+      i18n-matTooltip
+      (click)="copyId()"
+    >
       <span class="identifier__value mono">{{ chat().id }}</span>
       <mat-icon>content_copy</mat-icon>
     </button>

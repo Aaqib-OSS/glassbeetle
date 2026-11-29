@@ -154,7 +154,7 @@ export class Profile {
     const patch = this.buildPatch();
 
     if (Object.keys(patch).length === 0) {
-      this.notify.success('Nothing to save.');
+      this.notify.success($localize`:Notification:Nothing to save.`);
       return;
     }
 
@@ -166,11 +166,11 @@ export class Profile {
         this.store.set(profile);
         this.form.markAsPristine();
         this.reset();
-        this.notify.success('Profile saved.');
+        this.notify.success($localize`:Notification:Profile saved.`);
       },
       error: (error: unknown) => {
         this.saving.set(false);
-        this.notify.error(error, 'Could not save the profile.');
+        this.notify.error(error, $localize`:Notification:Could not save the profile.`);
       },
     });
   }
@@ -230,7 +230,10 @@ export class Profile {
     }
 
     if (!ACCEPTED_PICTURE_TYPES.includes(file.type)) {
-      this.notify.error(null, 'Pictures must be JPEG, PNG, WebP or GIF. SVG is not accepted.');
+      this.notify.error(
+        null,
+        $localize`:Notification:Pictures must be JPEG, PNG, WebP or GIF. SVG is not accepted.`,
+      );
       return;
     }
 
@@ -238,9 +241,9 @@ export class Profile {
 
     try {
       this.store.set(await firstValueFrom(this.api.uploadPicture(file)));
-      this.notify.success('Picture uploaded.');
+      this.notify.success($localize`:Notification:Picture uploaded.`);
     } catch (error) {
-      this.notify.error(error, 'Could not upload the picture.');
+      this.notify.error(error, $localize`:Notification:Could not upload the picture.`);
     } finally {
       this.uploading.set(false);
     }
@@ -253,9 +256,9 @@ export class Profile {
     }
 
     const confirmed = await confirm(this.dialog, {
-      title: 'Remove the picture?',
-      message: 'The stored image is deleted from this machine.',
-      confirmLabel: 'Remove',
+      title: $localize`:Delete profile picture dialog title:Remove the picture?`,
+      message: $localize`:Delete profile picture dialog message:The stored image is deleted from this machine.`,
+      confirmLabel: $localize`:Delete profile picture dialog confirm button:Remove`,
       destructive: true,
     });
 
@@ -268,9 +271,9 @@ export class Profile {
     try {
       await firstValueFrom(this.api.removePicture());
       this.store.set({ ...profile, hasPicture: false, pictureUpdatedAt: null });
-      this.notify.success('Picture removed.');
+      this.notify.success($localize`:Notification:Picture removed.`);
     } catch (error) {
-      this.notify.error(error, 'Could not remove the picture.');
+      this.notify.error(error, $localize`:Notification:Could not remove the picture.`);
     } finally {
       this.uploading.set(false);
     }

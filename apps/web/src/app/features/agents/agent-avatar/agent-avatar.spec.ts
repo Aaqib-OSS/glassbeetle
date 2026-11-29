@@ -31,9 +31,7 @@ describe('AgentAvatar', () => {
     fixture.componentRef.setInput('agent', agent);
     fixture.detectChanges();
 
-    expect(element.querySelector('img')?.getAttribute('src')).toBe(
-      agents.pictureUrl(agent),
-    );
+    expect(element.querySelector('img')?.getAttribute('src')).toBe(agents.pictureUrl(agent));
     expect(element.querySelector('.badge')).toBeNull();
   });
 

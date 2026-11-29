@@ -1,48 +1,54 @@
 <div class="view">
   @if (loading()) {
-    <gb-panel icon="groups" title="Team">
+    <gb-panel icon="groups" i18n-title title="Team">
       <div class="loading">
         <gb-skeleton width="30%" height="1.5rem" />
         <gb-skeleton width="60%" height="0.75rem" />
       </div>
     </gb-panel>
   } @else if (error(); as failure) {
-    <gb-panel icon="error" title="This team could not be loaded">
+    <gb-panel icon="error" i18n-title title="This team could not be loaded">
       <p class="failure">{{ failure.message }}</p>
       <div class="failure__actions">
-        <button matButton="filled" type="button" (click)="load(teamId())">
+        <button matButton="filled" type="button" (click)="load(teamId())" i18n>
           <mat-icon>refresh</mat-icon>
           Try again
         </button>
-        <a matButton routerLink="/teams">Back to teams</a>
+        <a matButton routerLink="/teams" i18n>Back to teams</a>
       </div>
     </gb-panel>
   } @else if (team(); as current) {
     <header class="view__head">
       <div>
         <h1 class="view__title">{{ current.name }}</h1>
-        <p class="view__subtitle">
-          {{ current.memberCount }} {{ current.memberCount === 1 ? 'agent' : 'agents' }} · updated
+        <p class="view__subtitle" i18n>
+          {current.memberCount, plural, =1 {1 agent} other {{{current.memberCount}} agents}} ·
+          updated
           {{ current.updatedAt | relativeTime }}
         </p>
       </div>
 
-      <button matIconButton [matMenuTriggerFor]="menu" aria-label="More actions for this team">
+      <button
+        matIconButton
+        [matMenuTriggerFor]="menu"
+        aria-label="More actions for this team"
+        i18n-aria-label
+      >
         <mat-icon>more_vert</mat-icon>
       </button>
 
       <mat-menu #menu>
         <a mat-menu-item routerLink="/teams">
           <mat-icon>arrow_back</mat-icon>
-          <span>All teams</span>
+          <span i18n>All teams</span>
         </a>
         <a mat-menu-item routerLink="/chats" [queryParams]="{ teamId: current.id }">
           <mat-icon>forum</mat-icon>
-          <span>Chats</span>
+          <span i18n>Chats</span>
         </a>
         <button mat-menu-item class="danger" (click)="removeTeam()">
           <mat-icon>delete</mat-icon>
-          <span>Delete team</span>
+          <span i18n>Delete team</span>
         </button>
       </mat-menu>
     </header>
@@ -50,7 +56,9 @@
     <!-- ── Roster ───────────────────────────────────────────────────── -->
     <gb-panel
       icon="groups"
+      i18n-title
       title="Roster"
+      i18n-subtitle
       subtitle="The order agents take their turn in. Nothing runs yet — there is no inference endpoint — so this is the sequence a team chat will use once there is one."
     >
       <!-- Not gated on the agent roster having loaded: the membership is
@@ -58,7 +66,7 @@
            rail's request failed, the rows still show which agents are on the
            team. -->
       @if (!members().length) {
-        <p class="empty">
+        <p class="empty" i18n>
           No agents on this team yet. A team needs at least two to be worth the name — one to hand
           off from, one to hand off to.
         </p>
@@ -68,11 +76,7 @@
             <li class="member">
               <span class="member__rank mono" aria-hidden="true">{{ index + 1 }}</span>
 
-              <app-agent-avatar
-                [name]="entry.name"
-                [agent]="entry.agent"
-                size="small"
-              />
+              <app-agent-avatar [name]="entry.name" [agent]="entry.agent" size="small" />
 
               <span class="member__name">
                 @if (entry.agent) {
@@ -81,6 +85,7 @@
                   <span
                     class="mono member__unknown"
                     matTooltip="This agent is not in the roster the rail loaded"
+                    i18n-matTooltip
                   >
                     {{ entry.name }}
                   </span>
@@ -88,12 +93,13 @@
               </span>
 
               <mat-form-field class="member__role" subscriptSizing="dynamic">
-                <mat-label>Role</mat-label>
+                <mat-label i18n>Role</mat-label>
                 <input
                   matInput
                   [value]="entry.member.role ?? ''"
                   [attr.maxlength]="maxRoleLength"
                   placeholder="Supervisor"
+                  i18n-placeholder
                   [disabled]="busy()"
                   (change)="setRole(entry.member.agentId, $any($event.target).value)"
                 />
@@ -104,7 +110,8 @@
                   matIconButton
                   type="button"
                   matTooltip="Move earlier"
-                  [attr.aria-label]="'Move ' + entry.name + ' earlier'"
+                  i18n-matTooltip
+                  [attr.aria-label]="moveEarlierAriaLabel(entry.name)"
                   [disabled]="busy() || index === 0"
                   (click)="move(index, -1)"
                 >
@@ -114,7 +121,8 @@
                   matIconButton
                   type="button"
                   matTooltip="Move later"
-                  [attr.aria-label]="'Move ' + entry.name + ' later'"
+                  i18n-matTooltip
+                  [attr.aria-label]="moveLaterAriaLabel(entry.name)"
                   [disabled]="busy() || index === entries().length - 1"
                   (click)="move(index, 1)"
                 >
@@ -127,7 +135,8 @@
                 type="button"
                 class="danger"
                 matTooltip="Take off the team"
-                [attr.aria-label]="'Take ' + entry.name + ' off the team'"
+                i18n-matTooltip
+                [attr.aria-label]="takeOffTeamAriaLabel(entry.name)"
                 [disabled]="busy()"
                 (click)="removeAgent(entry.member.agentId, entry.name)"
               >
@@ -141,7 +150,7 @@
       <div class="add">
         @if (available().length) {
           <mat-form-field class="add__field" subscriptSizing="dynamic">
-            <mat-label>Add an agent</mat-label>
+            <mat-label i18n>Add an agent</mat-label>
             <mat-select
               [disabled]="busy()"
               [value]="null"
@@ -153,12 +162,12 @@
             </mat-select>
           </mat-form-field>
         } @else if (roster.total() === 0) {
-          <p class="add__note">
+          <p class="add__note" i18n>
             There are no agents to add yet.
             <a routerLink="/agents" [queryParams]="{ new: 1 }">Create one</a>.
           </p>
         } @else {
-          <p class="add__note">Every agent in the workspace is already on this team.</p>
+          <p class="add__note" i18n>Every agent in the workspace is already on this team.</p>
         }
       </div>
     </gb-panel>
@@ -167,32 +176,35 @@
     <form class="config" [formGroup]="form" (ngSubmit)="save()">
       <gb-panel
         icon="badge"
+        i18n-title
         title="Settings"
+        i18n-subtitle
         subtitle="What this team is called and what it is for"
       >
         <div class="fields">
           <mat-form-field>
-            <mat-label>Name</mat-label>
+            <mat-label i18n>Name</mat-label>
             <input matInput formControlName="name" [attr.maxlength]="maxNameLength" />
             @if (form.controls.name.hasError('required')) {
-              <mat-error>A name is required.</mat-error>
+              <mat-error i18n>A name is required.</mat-error>
             }
             @if (form.controls.name.hasError('maxlength')) {
-              <mat-error>A name may be at most {{ maxNameLength }} characters.</mat-error>
+              <mat-error i18n>A name may be at most {{ maxNameLength }} characters.</mat-error>
             }
           </mat-form-field>
 
           <mat-form-field>
-            <mat-label>Description</mat-label>
+            <mat-label i18n>Description</mat-label>
             <textarea
               matInput
               formControlName="description"
               rows="3"
               placeholder="Gathers sources, checks them, and writes the summary."
+              i18n-placeholder
             ></textarea>
-            <mat-hint>Empty to unset.</mat-hint>
+            <mat-hint i18n>Empty to unset.</mat-hint>
             @if (form.controls.description.hasError('maxlength')) {
-              <mat-error>
+              <mat-error i18n>
                 A description may be at most {{ maxDescriptionLength }} characters.
               </mat-error>
             }
@@ -203,11 +215,17 @@
       <div class="actions">
         <span class="actions__state">
           @if (form.dirty) {
-            Unsaved changes
+            <ng-container i18n>Unsaved changes</ng-container>
           }
         </span>
 
-        <button matButton type="button" [disabled]="saving() || form.pristine" (click)="reset()">
+        <button
+          matButton
+          type="button"
+          [disabled]="saving() || form.pristine"
+          (click)="reset()"
+          i18n
+        >
           Discard
         </button>
         <button matButton="filled" type="submit" [disabled]="saving() || form.invalid">
@@ -216,7 +234,7 @@
           } @else {
             <mat-icon>check</mat-icon>
           }
-          Save changes
+          <ng-container i18n>Save changes</ng-container>
         </button>
       </div>
     </form>

@@ -1,14 +1,14 @@
 <div class="view">
   <header class="view__head">
     <div>
-      <h1 class="view__title">Teams</h1>
-      <p class="view__subtitle">
+      <h1 class="view__title" i18n>Teams</h1>
+      <p class="view__subtitle" i18n>
         A team is an ordered roster of agents. The order is the order they would take their turn in
         a shared chat.
       </p>
     </div>
 
-    <button matButton="filled" (click)="create()">
+    <button matButton="filled" (click)="create()" i18n>
       <mat-icon>add</mat-icon>
       New team
     </button>
@@ -22,7 +22,9 @@
           class="search__input"
           type="search"
           placeholder="Filter by name"
+          i18n-placeholder
           aria-label="Filter teams by name"
+          i18n-aria-label
           [value]="list.searchTerm()"
           (input)="list.setSearch($any($event.target).value)"
         />
@@ -31,6 +33,7 @@
             matIconButton
             class="search__clear"
             aria-label="Clear the filter"
+            i18n-aria-label
             (click)="list.clearSearch()"
           >
             <mat-icon>close</mat-icon>
@@ -38,8 +41,8 @@
         }
       </div>
 
-      <span class="toolbar__count mono">
-        {{ list.total() }} {{ list.total() === 1 ? 'team' : 'teams' }}
+      <span class="toolbar__count mono" i18n>
+        {list.total(), plural, =1 {1 team} other {{{list.total()}} teams}}
       </span>
     </div>
 
@@ -57,9 +60,9 @@
     } @else if (list.error(); as error) {
       <div class="blank">
         <mat-icon class="blank__icon">cloud_off</mat-icon>
-        <p class="blank__title">Could not load teams</p>
+        <p class="blank__title" i18n>Could not load teams</p>
         <p class="blank__text">{{ error.message }}</p>
-        <button matButton="filled" (click)="list.reload()">
+        <button matButton="filled" (click)="list.reload()" i18n>
           <mat-icon>refresh</mat-icon>
           Try again
         </button>
@@ -68,19 +71,19 @@
       @if (list.search()) {
         <div class="blank">
           <mat-icon class="blank__icon">search_off</mat-icon>
-          <p class="blank__title">No matching teams</p>
-          <p class="blank__text">Nothing matches “{{ list.search() }}”.</p>
-          <button matButton (click)="list.clearSearch()">Clear the filter</button>
+          <p class="blank__title" i18n>No matching teams</p>
+          <p class="blank__text" i18n>Nothing matches “{{ list.search() }}”.</p>
+          <button matButton (click)="list.clearSearch()" i18n>Clear the filter</button>
         </div>
       } @else {
         <div class="blank">
           <mat-icon class="blank__icon">groups</mat-icon>
-          <p class="blank__title">No teams yet</p>
-          <p class="blank__text">
+          <p class="blank__title" i18n>No teams yet</p>
+          <p class="blank__text" i18n>
             A team puts several agents in a fixed order, so a conversation can hand off from one to
             the next.
           </p>
-          <button matButton="filled" (click)="create()">
+          <button matButton="filled" (click)="create()" i18n>
             <mat-icon>add</mat-icon>
             New team
           </button>
@@ -98,12 +101,12 @@
                 @if (team.description) {
                   <span class="row__desc">{{ team.description }}</span>
                 } @else {
-                  <span class="row__desc row__desc--empty">No description</span>
+                  <span class="row__desc row__desc--empty" i18n>No description</span>
                 }
               </span>
 
-              <span class="row__size mono">
-                {{ team.memberCount }} {{ team.memberCount === 1 ? 'agent' : 'agents' }}
+              <span class="row__size mono" i18n>
+                {team.memberCount, plural, =1 {1 agent} other {{{team.memberCount}} agents}}
               </span>
 
               <time class="row__time" [attr.datetime]="team.updatedAt" [title]="team.updatedAt">
@@ -114,7 +117,7 @@
             <button
               matIconButton
               [matMenuTriggerFor]="menu"
-              [attr.aria-label]="'More actions for ' + team.name"
+              [attr.aria-label]="moreActionsAriaLabel(team.name)"
             >
               <mat-icon>more_vert</mat-icon>
             </button>
@@ -122,11 +125,11 @@
             <mat-menu #menu>
               <a mat-menu-item [routerLink]="['/teams', team.id]">
                 <mat-icon>edit</mat-icon>
-                <span>Open</span>
+                <span i18n>Open</span>
               </a>
               <button mat-menu-item class="danger" (click)="remove(team)">
                 <mat-icon>delete</mat-icon>
-                <span>Delete</span>
+                <span i18n>Delete</span>
               </button>
             </mat-menu>
           </li>

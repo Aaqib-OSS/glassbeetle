@@ -127,6 +127,22 @@ export class App implements OnInit {
     ? '⌘'
     : 'Ctrl+';
 
+  protected showRailTooltip(): string {
+    return $localize`Show the rail  ${this.commandKey}:commandKey:B`;
+  }
+
+  protected searchAriaLabel(): string {
+    return $localize`Search chats, agents and memory, ${this.commandKey}:commandKey:K`;
+  }
+
+  protected profileTooltip(): string {
+    return $localize`:@@app.profileTooltip:${this.user.displayName()}:displayName: · Profile`;
+  }
+
+  protected profileAriaLabel(): string {
+    return $localize`:@@app.profileAriaLabel:Profile of ${this.user.displayName()}:displayName:`;
+  }
+
   constructor() {
     // Follow the window: a rail beside the content is right when there is room
     // and wrong when there is not.

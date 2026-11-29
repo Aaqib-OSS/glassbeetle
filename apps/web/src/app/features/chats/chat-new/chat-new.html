@@ -7,12 +7,12 @@
   } @else if (!hasOwners()) {
     <div class="start__body start__body--blank">
       <mat-icon class="blank__icon">graph_3</mat-icon>
-      <h1 class="start__title">Nobody to talk to yet</h1>
-      <p class="start__hint">
+      <h1 class="start__title" i18n>Nobody to talk to yet</h1>
+      <p class="start__hint" i18n>
         A conversation is held with an agent or a team, and this workspace has neither. Create an
         agent and you can start working with it straight away.
       </p>
-      <a matButton="filled" routerLink="/agents" [queryParams]="{ new: 1 }">
+      <a matButton="filled" routerLink="/agents" [queryParams]="{ new: 1 }" i18n>
         <mat-icon>add</mat-icon>
         New agent
       </a>
@@ -24,9 +24,9 @@
       <img class="start__mark" src="logo.webp" alt="" aria-hidden="true" draggable="false" />
 
       <h1 class="start__title">
-        New chat
+        <ng-container i18n>New chat</ng-container>
         @if (recipientName()) {
-          <span class="start__with">with {{ recipientName() }}</span>
+          <span class="start__with" i18n>with {{ recipientName() }}</span>
         }
       </h1>
 
@@ -36,7 +36,9 @@
         [minRows]="3"
         [maxRows]="16"
         label="First message"
+        i18n-label
         placeholder="Describe the task, or ask a question…"
+        i18n-placeholder
         (submitted)="start($event)"
       >
         <!-- Who the conversation is with. Asked for here because it cannot be
@@ -46,6 +48,7 @@
           type="button"
           [matMenuTriggerFor]="ownerMenu"
           aria-label="Choose who the chat is with"
+          i18n-aria-label
         >
           @if (recipient(); as to) {
             @if (to.kind === 'agent') {
@@ -57,8 +60,8 @@
             } @else {
               <mat-icon class="pick__icon">groups</mat-icon>
               <span class="pick__name">{{ to.team.name }}</span>
-              <span class="pick__detail">
-                {{ to.team.memberCount }} {{ to.team.memberCount === 1 ? 'agent' : 'agents' }}
+              <span class="pick__detail" i18n>
+                {to.team.memberCount, plural, =1 {1 agent} other {{{to.team.memberCount}} agents}}
               </span>
             }
           }
@@ -70,9 +73,10 @@
           type="button"
           [matMenuTriggerFor]="projectMenu"
           aria-label="Choose a project"
+          i18n-aria-label
         >
           <mat-icon class="pick__icon">folder</mat-icon>
-          <span class="pick__name">{{ project()?.name ?? 'No project' }}</span>
+          <span class="pick__name">{{ project()?.name ?? noProjectLabel }}</span>
           <mat-icon class="pick__caret">unfold_more</mat-icon>
         </button>
       </gb-composer>
@@ -84,7 +88,7 @@
           <a class="obstacle__link" [routerLink]="blocker.link">{{ blocker.action }}</a>
         </p>
       } @else {
-        <p class="start__keys">
+        <p class="start__keys" i18n>
           <kbd>↵</kbd> to send <span aria-hidden="true">·</span> <kbd>⇧↵</kbd> for a new line
         </p>
       }
@@ -92,28 +96,28 @@
 
     <mat-menu #ownerMenu>
       @if (agents().length) {
-        <p class="menu-legend">Agents</p>
+        <p class="menu-legend" i18n>Agents</p>
         @for (entry of agents(); track entry.agent.id) {
           <button mat-menu-item (click)="chooseAgent(entry.agent)">
             <span class="option">
               <app-agent-avatar [name]="entry.agent.name" [agent]="entry.agent" size="small" />
               <span class="option__name">{{ entry.agent.name }}</span>
               <span class="option__detail mono" [class.option__detail--missing]="!entry.model">
-                {{ entry.model ?? 'no model' }}
+                {{ entry.model ?? noModelLabel }}
               </span>
             </span>
           </button>
         }
       }
       @if (teams().length) {
-        <p class="menu-legend">Teams</p>
+        <p class="menu-legend" i18n>Teams</p>
         @for (team of teams(); track team.id) {
           <button mat-menu-item (click)="chooseTeam(team)">
             <span class="option">
               <gb-avatar [name]="team.name" size="small" />
               <span class="option__name">{{ team.name }}</span>
-              <span class="option__detail">
-                {{ team.memberCount }} {{ team.memberCount === 1 ? 'agent' : 'agents' }}
+              <span class="option__detail" i18n>
+                {team.memberCount, plural, =1 {1 agent} other {{{team.memberCount}} agents}}
               </span>
             </span>
           </button>
@@ -124,7 +128,7 @@
     <mat-menu #projectMenu>
       <button mat-menu-item (click)="chooseProject(null)">
         <span class="option">
-          <span class="option__name">No project</span>
+          <span class="option__name" i18n>No project</span>
         </span>
       </button>
       @for (entry of conversations.projects(); track entry.id) {
@@ -139,7 +143,7 @@
         <a mat-menu-item routerLink="/projects" [queryParams]="{ new: 1 }">
           <span class="option">
             <mat-icon class="option__icon">add</mat-icon>
-            <span class="option__name">New project…</span>
+            <span class="option__name" i18n>New project…</span>
           </span>
         </a>
       }

@@ -1,8 +1,8 @@
 <div class="view">
   <header class="view__head">
     <div>
-      <h1 class="view__title">Artifacts</h1>
-      <p class="view__subtitle">
+      <h1 class="view__title" i18n>Artifacts</h1>
+      <p class="view__subtitle" i18n>
         Documents, code and files agents produced. Each stays here after its conversation moves on.
       </p>
     </div>
@@ -16,7 +16,9 @@
           class="search__input"
           type="search"
           placeholder="Filter by title"
+          i18n-placeholder
           aria-label="Filter artifacts by title"
+          i18n-aria-label
           [value]="list.searchTerm()"
           (input)="list.setSearch($any($event.target).value)"
         />
@@ -25,6 +27,7 @@
             matIconButton
             class="search__clear"
             aria-label="Clear the filter"
+            i18n-aria-label
             (click)="list.clearSearch()"
           >
             <mat-icon>close</mat-icon>
@@ -33,17 +36,17 @@
       </div>
 
       <mat-form-field class="toolbar__select" subscriptSizing="fixed">
-        <mat-label>Type</mat-label>
+        <mat-label i18n>Type</mat-label>
         <mat-select [value]="typeFilter()" (valueChange)="setType($event)">
-          <mat-option value="">Every type</mat-option>
+          <mat-option value="" i18n>Every type</mat-option>
           @for (type of types; track type) {
             <mat-option [value]="type">{{ type }}</mat-option>
           }
         </mat-select>
       </mat-form-field>
 
-      <span class="toolbar__count mono">
-        {{ list.total() }} {{ list.total() === 1 ? 'artifact' : 'artifacts' }}
+      <span class="toolbar__count mono" i18n>
+        {list.total(), plural, =1 {1 artifact} other {{{list.total()}} artifacts}}
       </span>
     </div>
 
@@ -62,9 +65,9 @@
     } @else if (list.error(); as error) {
       <div class="blank">
         <mat-icon class="blank__icon">cloud_off</mat-icon>
-        <p class="blank__title">Could not load artifacts</p>
+        <p class="blank__title" i18n>Could not load artifacts</p>
         <p class="blank__text">{{ error.message }}</p>
-        <button matButton="filled" (click)="list.reload()">
+        <button matButton="filled" (click)="list.reload()" i18n>
           <mat-icon>refresh</mat-icon>
           Try again
         </button>
@@ -73,19 +76,19 @@
       @if (filtered()) {
         <div class="blank">
           <mat-icon class="blank__icon">search_off</mat-icon>
-          <p class="blank__title">No matching artifacts</p>
-          <p class="blank__text">Nothing matches the filters that are set.</p>
-          <button matButton (click)="clearFilters()">Clear filters</button>
+          <p class="blank__title" i18n>No matching artifacts</p>
+          <p class="blank__text" i18n>Nothing matches the filters that are set.</p>
+          <button matButton (click)="clearFilters()" i18n>Clear filters</button>
         </div>
       } @else {
         <div class="blank">
           <mat-icon class="blank__icon">inventory_2</mat-icon>
-          <p class="blank__title">No artifacts yet</p>
-          <p class="blank__text">
+          <p class="blank__title" i18n>No artifacts yet</p>
+          <p class="blank__text" i18n>
             An artifact is something an agent produced that is worth keeping beyond the message it
             arrived in. They are created from conversations and collect here.
           </p>
-          <a matButton="filled" routerLink="/chats/new">
+          <a matButton="filled" routerLink="/chats/new" i18n>
             <mat-icon>edit_square</mat-icon>
             New chat
           </a>

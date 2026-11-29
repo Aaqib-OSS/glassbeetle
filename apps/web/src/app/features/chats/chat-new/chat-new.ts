@@ -125,6 +125,9 @@ export class ChatNew {
   protected readonly text = signal('');
   protected readonly sending = signal(false);
 
+  protected readonly noProjectLabel = $localize`:Project fallback:No project`;
+  protected readonly noModelLabel = $localize`:Model fallback:no model`;
+
   /** What the user picked on this screen, which outranks every default. */
   private readonly chosenOwner = signal<ChatOwner | null>(null);
   private readonly chosenProject = signal<string | null | undefined>(undefined);
@@ -206,8 +209,8 @@ export class ChatNew {
     if (recipient?.kind === 'agent') {
       return this.capabilities.modelsAvailable() && !recipient.agent.modelId
         ? {
-            text: `${recipient.agent.name} has no model assigned, so it cannot reply yet.`,
-            action: 'Assign a model',
+            text: $localize`:Obstacle warning:${recipient.agent.name} has no model assigned, so it cannot reply yet.`,
+            action: $localize`:Obstacle action:Assign a model`,
             link: ['/agents', recipient.agent.id],
           }
         : null;
@@ -215,8 +218,8 @@ export class ChatNew {
 
     if (recipient?.kind === 'team' && recipient.team.memberCount === 0) {
       return {
-        text: `${recipient.team.name} has no members, so nobody would take the turn.`,
-        action: 'Add members',
+        text: $localize`:Obstacle warning:${recipient.team.name} has no members, so nobody would take the turn.`,
+        action: $localize`:Obstacle action:Add members`,
         link: ['/teams', recipient.team.id],
       };
     }
@@ -270,7 +273,7 @@ export class ChatNew {
       this.sending.set(false);
       // Nothing was created, so the turn goes back where it was typed.
       this.text.set(text);
-      this.notify.error(error, 'Could not start the chat.');
+      this.notify.error(error, $localize`:Error notification:Could not start the chat.`);
       return;
     }
 
@@ -281,7 +284,10 @@ export class ChatNew {
       await firstValueFrom(this.messages.create(chat.id, { content: text }));
       this.runs.start(chat.id);
     } catch (error) {
-      this.notify.error(error, 'The chat was created, but the message could not be stored.');
+      this.notify.error(
+        error,
+        $localize`:Error notification:The chat was created, but the message could not be stored.`,
+      );
     }
 
     void this.router.navigate(['/chats', chat.id]);

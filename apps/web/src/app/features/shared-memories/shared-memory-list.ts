@@ -96,11 +96,15 @@ export class SharedMemoryList {
     });
   }
 
+  protected filterByTagTooltip(tag: string): string {
+    return $localize`:Tooltip to filter by tag:Filter by ${tag}`;
+  }
+
   protected openEditor(memory: Memory | null): void {
     const ref = this.dialog.open<MemoryForm, MemoryFormData, Memory>(MemoryForm, {
       data: {
         memory,
-        scopeLabel: 'Shared with every agent',
+        scopeLabel: $localize`:Shared memory scope:Shared with every agent`,
         create: (input) => this.memories.create(input),
         update: (memoryId, input) => this.memories.update(memoryId, input),
       },
@@ -116,9 +120,9 @@ export class SharedMemoryList {
 
   protected async remove(memory: Memory): Promise<void> {
     const confirmed = await confirm(this.dialog, {
-      title: 'Delete memory?',
-      message: 'This memory will no longer be available to any agent. This cannot be undone.',
-      confirmLabel: 'Delete',
+      title: $localize`:Delete memory dialog title:Delete memory?`,
+      message: $localize`:Delete memory dialog message:This memory will no longer be available to any agent. This cannot be undone.`,
+      confirmLabel: $localize`:Delete memory dialog confirm button:Delete`,
     });
 
     if (!confirmed) {
@@ -127,10 +131,10 @@ export class SharedMemoryList {
 
     try {
       await firstValueFrom(this.memories.remove(memory.id));
-      this.notify.success('Memory deleted.');
+      this.notify.success($localize`:Success notification:Memory deleted.`);
       this.list.reloadAfterRemoval();
     } catch (error) {
-      this.notify.error(error, 'Could not delete the memory.');
+      this.notify.error(error, $localize`:Error notification:Could not delete the memory.`);
     }
   }
 }

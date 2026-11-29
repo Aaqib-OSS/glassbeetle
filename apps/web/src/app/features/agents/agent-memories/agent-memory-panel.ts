@@ -73,13 +73,26 @@ export class AgentMemoryPanel {
     this.list.clearSearch();
   }
 
+  protected memorySubtitle(): string {
+    if (!this.list.loadedOnce()) {
+      return $localize`:Loading state:Loading…`;
+    }
+    const total = this.list.total();
+    const agentName = this.agent().name;
+    return $localize`:Private memory subtitle with count and agent name:{total, plural, =1 {1 entry · ${agentName} only} other {${total} entries · ${agentName} only}}`;
+  }
+
+  protected filterByTagTooltip(tag: string): string {
+    return $localize`:Tooltip to filter memories by tag:Filter by ${tag}`;
+  }
+
   protected openEditor(memory: Memory | null): void {
     const agentId = this.agent().id;
 
     const ref = this.dialog.open<MemoryForm, MemoryFormData, Memory>(MemoryForm, {
       data: {
         memory,
-        scopeLabel: `Private to ${this.agent().name}`,
+        scopeLabel: $localize`:Scope label for private memory:Private to ${this.agent().name}`,
         create: (input) => this.memories.create(agentId, input),
         update: (memoryId, input) => this.memories.update(agentId, memoryId, input),
       },
@@ -95,9 +108,9 @@ export class AgentMemoryPanel {
 
   protected async remove(memory: AgentMemory): Promise<void> {
     const confirmed = await confirm(this.dialog, {
-      title: 'Delete memory?',
-      message: `This memory will be removed from ${this.agent().name}. This cannot be undone.`,
-      confirmLabel: 'Delete',
+      title: $localize`:Delete memory dialog title:Delete memory?`,
+      message: $localize`:Delete memory dialog message:This memory will be removed from ${this.agent().name}. This cannot be undone.`,
+      confirmLabel: $localize`:Delete memory dialog confirm button:Delete`,
     });
 
     if (!confirmed) {
@@ -106,10 +119,10 @@ export class AgentMemoryPanel {
 
     try {
       await firstValueFrom(this.memories.remove(this.agent().id, memory.id));
-      this.notify.success('Memory deleted.');
+      this.notify.success($localize`:Success message:Memory deleted.`);
       this.list.reloadAfterRemoval();
     } catch (error) {
-      this.notify.error(error, 'Could not delete the memory.');
+      this.notify.error(error, $localize`:Error message:Could not delete the memory.`);
     }
   }
 }

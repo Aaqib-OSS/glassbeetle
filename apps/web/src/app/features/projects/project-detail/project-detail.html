@@ -6,7 +6,7 @@
         <gb-skeleton width="22rem" height="0.75rem" />
       </div>
     </header>
-    <gb-panel icon="forum" title="Conversations">
+    <gb-panel icon="forum" title="Conversations" i18n-title>
       <gb-skeleton width="60%" height="0.8125rem" />
     </gb-panel>
   } @else if (error(); as failure) {
@@ -15,17 +15,15 @@
         {{ failure.status === 404 ? 'folder_off' : 'cloud_off' }}
       </mat-icon>
       <p class="blank__title">
-        {{ failure.status === 404 ? 'Project not found' : 'Could not load this project' }}
+        {{ failure.status === 404 ? projectNotFoundTitle : loadProjectErrorTitle }}
       </p>
       <p class="blank__text">
-        {{
-          failure.status === 404 ? 'It may have been deleted in another window.' : describe(failure)
-        }}
+        {{ failure.status === 404 ? projectNotFoundText : describe(failure) }}
       </p>
       <div class="blank__actions">
-        <a matButton routerLink="/projects">All projects</a>
+        <a matButton routerLink="/projects" i18n>All projects</a>
         @if (failure.status !== 404) {
-          <button matButton="filled" (click)="load(projectId())">
+          <button matButton="filled" (click)="load(projectId())" i18n>
             <mat-icon>refresh</mat-icon>
             Try again
           </button>
@@ -43,7 +41,7 @@
             @if (current.description) {
               {{ current.description }}
             } @else {
-              <span class="unset">No description</span>
+              <span class="unset" i18n>No description</span>
             }
           </p>
         </div>
@@ -60,15 +58,25 @@
 
         <button matButton [disabled]="uploading()" (click)="picker.click()">
           <mat-icon>photo_camera</mat-icon>
-          {{ current.hasImage ? 'Replace image' : 'Add image' }}
+          {{ current.hasImage ? replaceImageLabel : addImageLabel }}
         </button>
 
-        <a matButton="filled" routerLink="/chats/new" [queryParams]="{ projectId: current.id }">
+        <a
+          matButton="filled"
+          routerLink="/chats/new"
+          [queryParams]="{ projectId: current.id }"
+          i18n
+        >
           <mat-icon>edit_square</mat-icon>
           New chat
         </a>
 
-        <button matIconButton [matMenuTriggerFor]="menu" aria-label="More actions for this project">
+        <button
+          matIconButton
+          [matMenuTriggerFor]="menu"
+          aria-label="More actions for this project"
+          i18n-aria-label
+        >
           <mat-icon>more_vert</mat-icon>
         </button>
       </div>
@@ -76,19 +84,19 @@
       <mat-menu #menu>
         <button mat-menu-item [disabled]="!current.hasImage || uploading()" (click)="removeImage()">
           <mat-icon>hide_image</mat-icon>
-          <span>Remove image</span>
+          <span i18n>Remove image</span>
         </button>
         <button mat-menu-item (click)="edit()">
           <mat-icon>edit</mat-icon>
-          <span>Edit</span>
+          <span i18n>Edit</span>
         </button>
         <button mat-menu-item (click)="load(projectId())">
           <mat-icon>refresh</mat-icon>
-          <span>Reload</span>
+          <span i18n>Reload</span>
         </button>
         <button mat-menu-item class="danger" (click)="remove()">
           <mat-icon>delete</mat-icon>
-          <span>Delete project</span>
+          <span i18n>Delete project</span>
         </button>
       </mat-menu>
     </header>
@@ -97,18 +105,17 @@
       <gb-panel
         icon="forum"
         title="Conversations"
-        [subtitle]="
-          held.chatTotal ? held.chatTotal + (held.chatTotal === 1 ? ' chat' : ' chats') : undefined
-        "
+        i18n-title
+        [subtitle]="chatSubtitle(held.chatTotal)"
         flush
       >
         @if (!chats().length) {
           <div class="blank blank--compact">
-            <p class="blank__title">No conversations in this project</p>
-            <p class="blank__text">
+            <p class="blank__title" i18n>No conversations in this project</p>
+            <p class="blank__text" i18n>
               Start one here, or file an existing chat under this project from its details.
             </p>
-            <a matButton routerLink="/chats/new" [queryParams]="{ projectId: current.id }">
+            <a matButton routerLink="/chats/new" [queryParams]="{ projectId: current.id }" i18n>
               <mat-icon>edit_square</mat-icon>
               New chat
             </a>
@@ -125,7 +132,7 @@
                       @if (entry.owner) {
                         {{ entry.owner }}
                       } @else {
-                        <span class="unset">Owner deleted</span>
+                        <span class="unset" i18n>Owner deleted</span>
                       }
                     </span>
                   </span>
@@ -141,7 +148,7 @@
             }
           </ul>
           @if (held.chatTotal > chats().length) {
-            <p class="more">
+            <p class="more" i18n>
               Showing the {{ chats().length }} most recent of {{ held.chatTotal }}.
             </p>
           }
@@ -151,17 +158,14 @@
       <gb-panel
         icon="inventory_2"
         title="Artifacts"
-        [subtitle]="
-          held.artifactTotal
-            ? held.artifactTotal + (held.artifactTotal === 1 ? ' artifact' : ' artifacts')
-            : undefined
-        "
+        i18n-title
+        [subtitle]="artifactSubtitle(held.artifactTotal)"
         flush
       >
         @if (!artifacts().length) {
           <div class="blank blank--compact">
-            <p class="blank__title">Nothing produced yet</p>
-            <p class="blank__text">
+            <p class="blank__title" i18n>Nothing produced yet</p>
+            <p class="blank__text" i18n>
               Documents, code and files that agents produce in this project’s conversations are kept
               here.
             </p>
@@ -194,7 +198,7 @@
             }
           </ul>
           @if (held.artifactTotal > artifacts().length) {
-            <p class="more">
+            <p class="more" i18n>
               Showing the {{ artifacts().length }} most recent of {{ held.artifactTotal }}.
             </p>
           }

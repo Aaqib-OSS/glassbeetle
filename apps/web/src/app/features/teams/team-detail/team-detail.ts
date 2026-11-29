@@ -148,6 +148,18 @@ export class TeamDetail {
     this.form.reset({ name: team.name, description: team.description ?? '' });
   }
 
+  protected moveEarlierAriaLabel(name: string): string {
+    return $localize`:Aria label for moving agent earlier:Move ${name} earlier`;
+  }
+
+  protected moveLaterAriaLabel(name: string): string {
+    return $localize`:Aria label for moving agent later:Move ${name} later`;
+  }
+
+  protected takeOffTeamAriaLabel(name: string): string {
+    return $localize`:Aria label for removing agent from team:Take ${name} off the team`;
+  }
+
   protected save(): void {
     if (this.form.invalid || this.saving()) {
       this.form.markAllAsTouched();
@@ -157,7 +169,7 @@ export class TeamDetail {
     const patch = this.buildPatch();
 
     if (Object.keys(patch).length === 0) {
-      this.notify.success('Nothing to save.');
+      this.notify.success($localize`:Team save unchanged notification:Nothing to save.`);
       return;
     }
 
@@ -169,11 +181,11 @@ export class TeamDetail {
         this.team.set(team);
         this.form.markAsPristine();
         this.reset();
-        this.notify.success('Team saved.');
+        this.notify.success($localize`:Team save success notification:Team saved.`);
       },
       error: (error: unknown) => {
         this.saving.set(false);
-        this.notify.error(error, 'Could not save the team.');
+        this.notify.error(error, $localize`:Team save error notification:Could not save the team.`);
       },
     });
   }
@@ -213,7 +225,7 @@ export class TeamDetail {
 
     await this.rosterWrite(
       () => firstValueFrom(this.teams.addMember(this.teamId(), { agentId })),
-      'Could not add the agent.',
+      $localize`:Error message:Could not add the agent.`,
     );
   }
 
@@ -233,7 +245,7 @@ export class TeamDetail {
 
     await this.rosterWrite(
       () => firstValueFrom(this.teams.updateMember(this.teamId(), agentId, { role })),
-      'Could not change the role.',
+      $localize`:Error message:Could not change the role.`,
     );
   }
 
@@ -256,15 +268,15 @@ export class TeamDetail {
 
     await this.rosterWrite(
       () => firstValueFrom(this.teams.reorderMembers(this.teamId(), order)),
-      'Could not change the order.',
+      $localize`:Error message:Could not change the order.`,
     );
   }
 
   protected async removeAgent(agentId: string, name: string): Promise<void> {
     const confirmed = await confirm(this.dialog, {
-      title: 'Take off the team?',
-      message: `“${name}” is removed from this team. The agent itself is not deleted.`,
-      confirmLabel: 'Remove',
+      title: $localize`:Remove agent dialog title:Take off the team?`,
+      message: $localize`:Remove agent dialog message:“${name}” is removed from this team. The agent itself is not deleted.`,
+      confirmLabel: $localize`:Remove agent dialog confirm button:Remove`,
     });
 
     if (!confirmed) {
@@ -273,7 +285,7 @@ export class TeamDetail {
 
     await this.rosterWrite(
       () => firstValueFrom(this.teams.removeMember(this.teamId(), agentId)),
-      'Could not remove the agent.',
+      $localize`:Error message:Could not remove the agent.`,
     );
   }
 
@@ -309,12 +321,14 @@ export class TeamDetail {
       return;
     }
 
+    const message =
+      team.memberCount === 1
+        ? $localize`:Delete team dialog message singular:“${team.name}” will be deleted, along with its roster. The agent on it is not affected.`
+        : $localize`:Delete team dialog message plural:“${team.name}” will be deleted, along with its roster. The agents on it are not affected.`;
     const confirmed = await confirm(this.dialog, {
-      title: 'Delete team?',
-      message:
-        `“${team.name}” will be deleted, along with its roster. ` +
-        `The ${team.memberCount === 1 ? 'agent' : 'agents'} on it are not affected.`,
-      confirmLabel: 'Delete',
+      title: $localize`:Delete team dialog title:Delete team?`,
+      message,
+      confirmLabel: $localize`:Delete team dialog confirm button:Delete`,
     });
 
     if (!confirmed) {
@@ -323,10 +337,10 @@ export class TeamDetail {
 
     try {
       await firstValueFrom(this.teams.remove(team.id));
-      this.notify.success('Team deleted.');
+      this.notify.success($localize`:Success message:Team deleted.`);
       void this.router.navigate(['/teams']);
     } catch (error) {
-      this.notify.error(error, 'Could not delete the team.');
+      this.notify.error(error, $localize`:Error message:Could not delete the team.`);
     }
   }
 }

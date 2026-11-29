@@ -22,13 +22,16 @@ import { DesktopService } from '../../../core/desktop/desktop.service';
       [class.controls--mac]="desktop.controlsOnLeft"
       role="group"
       aria-label="Window"
+      i18n-aria-label
     >
       <button
         class="control control--minimise"
         type="button"
         matTooltip="Minimise"
+        i18n-matTooltip
         matTooltipPosition="below"
         aria-label="Minimise"
+        i18n-aria-label
         (click)="minimise()"
       >
         <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 5h6" /></svg>
@@ -37,9 +40,9 @@ import { DesktopService } from '../../../core/desktop/desktop.service';
       <button
         class="control control--zoom"
         type="button"
-        [matTooltip]="maximised() ? 'Restore' : 'Maximise'"
+        [matTooltip]="maximised() ? restoreLabel : maximiseLabel"
         matTooltipPosition="below"
-        [attr.aria-label]="maximised() ? 'Restore' : 'Maximise'"
+        [attr.aria-label]="maximised() ? restoreLabel : maximiseLabel"
         (click)="toggleMaximise()"
       >
         @if (maximised()) {
@@ -58,8 +61,10 @@ import { DesktopService } from '../../../core/desktop/desktop.service';
         class="control control--close"
         type="button"
         matTooltip="Close"
+        i18n-matTooltip
         matTooltipPosition="below"
         aria-label="Close"
+        i18n-aria-label
         (click)="close()"
       >
         <svg viewBox="0 0 10 10" aria-hidden="true">
@@ -74,6 +79,8 @@ export class WindowControls implements OnInit {
   protected readonly desktop = inject(DesktopService);
 
   protected readonly maximised = signal(false);
+  protected readonly restoreLabel = $localize`Restore`;
+  protected readonly maximiseLabel = $localize`Maximise`;
 
   ngOnInit(): void {
     void this.sync();

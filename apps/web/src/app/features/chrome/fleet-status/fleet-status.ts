@@ -37,21 +37,24 @@ const RING = 2 * Math.PI * 7;
         (click)="openRoster()"
       >
         @if (!roster.truncated()) {
-        <svg class="ring" viewBox="0 0 18 18" aria-hidden="true">
-          <circle class="ring__track" cx="9" cy="9" r="7" />
-          <circle
-            class="ring__value"
-            cx="9"
-            cy="9"
-            r="7"
-            [style.stroke-dasharray]="circumference"
-            [style.stroke-dashoffset]="dashOffset()"
-          />
-        </svg>
+          <svg class="ring" viewBox="0 0 18 18" aria-hidden="true">
+            <circle class="ring__track" cx="9" cy="9" r="7" />
+            <circle
+              class="ring__value"
+              cx="9"
+              cy="9"
+              r="7"
+              [style.stroke-dasharray]="circumference"
+              [style.stroke-dashoffset]="dashOffset()"
+            />
+          </svg>
         }
         <span class="fleet__count mono">
           @if (roster.truncated()) {
-            {{ roster.total() }} agents
+            <ng-container i18n>{roster.total(), plural,
+              =1 {1 agent}
+              other {{{ roster.total() }} agents}
+            }</ng-container>
           } @else {
             {{ roster.readyCount() }}<span class="fleet__of">/{{ roster.total() }}</span>
           }
@@ -67,15 +70,11 @@ const RING = 2 * Math.PI * 7;
             <button
               class="fleet__agent"
               type="button"
-              [matTooltip]="entry.agent.name + ' · ' + entry.readiness.label"
+              [matTooltip]="agentTooltip(entry.agent.name, entry.readiness.label)"
               matTooltipPosition="below"
               (click)="open(entry.agent.id)"
             >
-              <app-agent-avatar
-                [name]="entry.agent.name"
-                [agent]="entry.agent"
-                size="small"
-              />
+              <app-agent-avatar [name]="entry.agent.name" [agent]="entry.agent" size="small" />
             </button>
           }
 
@@ -83,7 +82,7 @@ const RING = 2 * Math.PI * 7;
             <button
               class="fleet__more mono"
               type="button"
-              [matTooltip]="overflow() + ' more need attention'"
+              [matTooltip]="overflowTooltip(overflow())"
               matTooltipPosition="below"
               (click)="openRoster()"
             >
@@ -102,6 +101,14 @@ export class FleetStatus {
 
   protected readonly roster = inject(AgentRosterService);
   protected readonly circumference = RING;
+
+  protected agentTooltip(name: string, label: string): string {
+    return $localize`:@@fleetStatus.agentTooltip:${name}:name: · ${label}:label:`;
+  }
+
+  protected overflowTooltip(count: number): string {
+    return $localize`:@@fleetStatus.moreNeedAttention:${count}:count: more need attention`;
+  }
 
   private readonly entries = computed(() => {
     const context = { modelsAvailable: this.capabilities.modelsAvailable() };
@@ -136,21 +143,23 @@ export class FleetStatus {
 
   protected readonly summary = computed(() => {
     if (!this.roster.loaded()) {
-      return 'Loading the fleet…';
+      return $localize`Loading the fleet…`;
     }
 
     const total = this.roster.total();
     if (total === 0) {
-      return 'No agents in this workspace yet';
+      return $localize`No agents in this workspace yet`;
     }
 
     const outstanding = this.attention().length;
     if (this.roster.truncated()) {
-      return `${total} agents · showing ${this.roster.agents().length} · ${outstanding} loaded agents need attention`;
+      const loaded = this.roster.agents().length;
+      return $localize`:@@fleetStatus.truncatedSummary:${total}:total: agents · showing ${loaded}:loaded: · ${outstanding}:outstanding: loaded agents need attention`;
     }
+    const ready = this.roster.readyCount();
     return outstanding === 0
-      ? `All ${total} agents configured`
-      : `${this.roster.readyCount()} of ${total} configured · ${outstanding} need attention`;
+      ? $localize`:@@fleetStatus.allConfigured:All ${total}:total: agents configured`
+      : $localize`:@@fleetStatus.someNeedAttention:${ready}:ready: of ${total}:total: configured · ${outstanding}:outstanding: need attention`;
   });
 
   protected open(agentId: string): void {

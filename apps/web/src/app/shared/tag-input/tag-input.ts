@@ -22,7 +22,7 @@ import { MatIconModule } from '@angular/material/icon';
         @for (tag of tags(); track tag) {
           <mat-chip-row (removed)="remove(tag)">
             {{ tag }}
-            <button matChipRemove [attr.aria-label]="'Remove tag ' + tag">
+            <button matChipRemove [attr.aria-label]="removeTagAriaLabel(tag)">
               <mat-icon>cancel</mat-icon>
             </button>
           </mat-chip-row>
@@ -48,11 +48,15 @@ import { MatIconModule } from '@angular/material/icon';
 })
 export class TagInput {
   readonly tags = model<string[]>([]);
-  readonly label = input('Tags');
-  readonly placeholder = input('Add a tag and press Enter');
-  readonly hint = input('Separate tags with Enter or a comma.');
+  readonly label = input($localize`Tags`);
+  readonly placeholder = input($localize`Add a tag and press Enter`);
+  readonly hint = input($localize`Separate tags with Enter or a comma.`);
 
   protected readonly separators = [ENTER, COMMA] as const;
+
+  protected removeTagAriaLabel(tag: string): string {
+    return $localize`Remove tag ${tag}:tag:`;
+  }
 
   protected add(event: MatChipInputEvent): void {
     const value = event.value.trim();

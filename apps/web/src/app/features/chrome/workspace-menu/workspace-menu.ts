@@ -55,23 +55,32 @@ export class WorkspaceMenu implements OnInit {
   private readonly cmd = this.mac ? '⌘' : 'Ctrl+';
   private readonly shift = this.mac ? '⇧' : 'Shift+';
 
+  protected readonly settingsLabel = $localize`Settings`;
+  protected readonly workspaceLabel = $localize`Workspace`;
+
   protected readonly createActions = [
-    { path: '/chats/new', label: 'Chat', icon: 'edit_square', key: `${this.cmd}N`, direct: true },
+    {
+      path: '/chats/new',
+      label: $localize`Chat`,
+      icon: 'edit_square',
+      key: `${this.cmd}N`,
+      direct: true,
+    },
     {
       path: '/agents',
-      label: 'Agent',
+      label: $localize`Agent`,
       icon: 'graph_3',
       key: `${this.cmd}${this.shift}A`,
     },
     {
       path: '/memory',
-      label: 'Shared memory',
+      label: $localize`Shared memory`,
       icon: 'database',
       key: `${this.cmd}${this.shift}M`,
     },
     {
       path: '/prompts',
-      label: 'System prompt',
+      label: $localize`System prompt`,
       icon: 'article',
       key: `${this.cmd}${this.shift}P`,
     },
@@ -114,10 +123,11 @@ export class WorkspaceMenu implements OnInit {
     const budget = this.spend.budget();
 
     if (!budget || budget.limitUsd === null) {
-      return 'set a budget';
+      return $localize`set a budget`;
     }
 
-    return `left ${BUDGET_PERIOD_LABEL[budget.period]}`;
+    const period = BUDGET_PERIOD_LABEL[budget.period];
+    return $localize`:@@workspaceMenu.budgetLeft:left ${period}:period:`;
   });
 
   protected readonly uptime = computed(() => {

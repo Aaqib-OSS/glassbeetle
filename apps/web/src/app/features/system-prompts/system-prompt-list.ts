@@ -75,6 +75,10 @@ export class SystemPromptList {
     });
   }
 
+  protected moreActionsAriaLabel(name: string): string {
+    return $localize`:Aria label for more actions:More actions for ${name}`;
+  }
+
   protected openEditor(prompt: SystemPrompt | null): void {
     this.openDialog({ prompt });
   }
@@ -85,8 +89,9 @@ export class SystemPromptList {
    * rather than ending up with two rows sharing a name.
    */
   protected duplicate(prompt: SystemPrompt): void {
+    const copySuffix = $localize`:Duplicate prompt name copy suffix:${prompt.name} (copy)`;
     this.openDialog({
-      prefill: { name: `${prompt.name} (copy)`, content: prompt.content },
+      prefill: { name: copySuffix, content: prompt.content },
     });
   }
 
@@ -105,11 +110,9 @@ export class SystemPromptList {
 
   protected async remove(prompt: SystemPrompt): Promise<void> {
     const confirmed = await confirm(this.dialog, {
-      title: 'Delete system prompt?',
-      message:
-        `“${prompt.name}” will be deleted. Agents linked to it keep their own ` +
-        `instructions but lose this template.`,
-      confirmLabel: 'Delete',
+      title: $localize`:Delete prompt dialog title:Delete system prompt?`,
+      message: $localize`:Delete prompt dialog message:“${prompt.name}” will be deleted. Agents linked to it keep their own instructions but lose this template.`,
+      confirmLabel: $localize`:Delete prompt dialog confirm button:Delete`,
     });
 
     if (!confirmed) {
@@ -118,19 +121,19 @@ export class SystemPromptList {
 
     try {
       await firstValueFrom(this.prompts.remove(prompt.id));
-      this.notify.success('System prompt deleted.');
+      this.notify.success($localize`:Success notification:System prompt deleted.`);
       this.list.reloadAfterRemoval();
     } catch (error) {
-      this.notify.error(error, 'Could not delete the system prompt.');
+      this.notify.error(error, $localize`:Error notification:Could not delete the system prompt.`);
     }
   }
 
   protected async copyContent(prompt: SystemPrompt): Promise<void> {
     try {
       await navigator.clipboard.writeText(prompt.content);
-      this.notify.success('Instructions copied.');
+      this.notify.success($localize`:Success notification:Instructions copied.`);
     } catch {
-      this.notify.error(null, 'Could not copy to the clipboard.');
+      this.notify.error(null, $localize`:Error notification:Could not copy to the clipboard.`);
     }
   }
 }

@@ -31,11 +31,15 @@ import { splitContent } from '../chat-detail/message-content';
             <button
               class="code__copy"
               type="button"
-              [attr.aria-label]="copied() === $index ? 'Copied' : 'Copy the code'"
+              [attr.aria-label]="copied() === $index ? copiedAriaLabel : copyCodeAriaLabel"
               (click)="copy(segment.text, $index)"
             >
               <mat-icon>{{ copied() === $index ? 'check' : 'content_copy' }}</mat-icon>
-              {{ copied() === $index ? 'Copied' : 'Copy' }}
+              @if (copied() === $index) {
+                <ng-container i18n>Copied</ng-container>
+              } @else {
+                <ng-container i18n>Copy</ng-container>
+              }
             </button>
           </figcaption>
           <pre
@@ -63,13 +67,16 @@ export class MessageBody {
   /** The index of the block that was just copied, for its moment of feedback. */
   protected readonly copied = signal<number | null>(null);
 
+  protected readonly copiedAriaLabel = $localize`:Aria label when code copied:Copied`;
+  protected readonly copyCodeAriaLabel = $localize`:Aria label to copy code:Copy the code`;
+
   protected async copy(text: string, index: number): Promise<void> {
     try {
       await navigator.clipboard.writeText(text);
       this.copied.set(index);
       setTimeout(() => this.copied.update((current) => (current === index ? null : current)), 1600);
     } catch (error) {
-      this.notify.error(error, 'Could not copy to the clipboard.');
+      this.notify.error(error, $localize`:Error notification:Could not copy to the clipboard.`);
     }
   }
 }

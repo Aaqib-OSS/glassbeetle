@@ -2,20 +2,26 @@
   <div class="context__summary">
     <div class="summary__item">
       <span class="summary__value mono">{{ layerCount() }}</span>
-      <span class="summary__label">context layers</span>
+      <span class="summary__label" i18n>{layerCount(), plural,
+        =1 {context layer}
+        other {context layers}
+      }</span>
     </div>
     <div class="summary__item">
       <span class="summary__value mono">{{ instructionChars() | number }}</span>
-      <span class="summary__label">instruction characters</span>
+      <span class="summary__label" i18n>{instructionChars(), plural,
+        =1 {instruction character}
+        other {instruction characters}
+      }</span>
     </div>
     <div class="summary__item">
       <span class="summary__value mono">
         {{ (sharedMemory()?.total ?? 0) + (privateMemory()?.total ?? 0) }}
       </span>
-      <span class="summary__label">memories in scope</span>
+      <span class="summary__label" i18n>memories in scope</span>
     </div>
 
-    <p class="summary__note">
+    <p class="summary__note" i18n>
       <mat-icon class="summary__note-icon">info</mat-icon>
       These are the inputs this agent is configured with. The API has no inference endpoint yet, so
       nothing here is a rendered prompt.
@@ -26,12 +32,12 @@
     <gb-panel>
       <div class="blank">
         <mat-icon class="blank__icon">layers_clear</mat-icon>
-        <p class="blank__title">Nothing configured yet</p>
-        <p class="blank__text">
+        <p class="blank__title" i18n>Nothing configured yet</p>
+        <p class="blank__text" i18n>
           This agent has no system prompt, no instructions, no personality and no memory. It would
           run with nothing to go on.
         </p>
-        <a matButton="filled" [routerLink]="[]" [queryParams]="{ tab: 'settings' }">
+        <a matButton="filled" [routerLink]="[]" [queryParams]="{ tab: 'settings' }" i18n>
           <mat-icon>tune</mat-icon>
           Configure it
         </a>
@@ -43,14 +49,11 @@
       <li class="layer" [class.layer--absent]="!systemPrompt()">
         <gb-panel
           icon="article"
+          i18n-title
           title="System prompt"
-          [subtitle]="
-            systemPrompt()
-              ? systemPrompt()!.name + ' · ' + systemPrompt()!.content.length + ' characters'
-              : 'No template linked'
-          "
+          [subtitle]="systemPromptSubtitle()"
         >
-          <a matButton panel-actions routerLink="/prompts">
+          <a matButton panel-actions routerLink="/prompts" i18n>
             Templates
             <mat-icon iconPositionEnd>arrow_forward</mat-icon>
           </a>
@@ -58,7 +61,7 @@
           @if (systemPrompt(); as prompt) {
             <pre class="body">{{ prompt.content }}</pre>
           } @else {
-            <p class="absent">
+            <p class="absent" i18n>
               No shared template. The agent relies on its own instructions alone.
             </p>
           }
@@ -69,13 +72,14 @@
       <li class="layer" [class.layer--absent]="!personality()">
         <gb-panel
           icon="theater_comedy"
+          i18n-title
           title="Personality"
-          [subtitle]="personality() ? personality()!.length + ' characters' : 'Not set'"
+          [subtitle]="personalitySubtitle()"
         >
           @if (personality(); as text) {
             <pre class="body">{{ text }}</pre>
           } @else {
-            <p class="absent">No character or demeanour described.</p>
+            <p class="absent" i18n>No character or demeanour described.</p>
           }
         </gb-panel>
       </li>
@@ -84,13 +88,14 @@
       <li class="layer" [class.layer--absent]="!instructions()">
         <gb-panel
           icon="checklist"
+          i18n-title
           title="Agent instructions"
-          [subtitle]="instructions() ? instructions()!.length + ' characters' : 'Not set'"
+          [subtitle]="instructionsSubtitle()"
         >
           @if (instructions(); as text) {
             <pre class="body">{{ text }}</pre>
           } @else {
-            <p class="absent">Nothing specific to this agent beyond the template above.</p>
+            <p class="absent" i18n>Nothing specific to this agent beyond the template above.</p>
           }
         </gb-panel>
       </li>
@@ -99,10 +104,11 @@
       <li class="layer">
         <gb-panel
           icon="database"
+          i18n-title
           title="Shared memory"
-          [subtitle]="memorySubtitle(sharedMemory(), 'every agent')"
+          [subtitle]="memorySubtitle(sharedMemory(), everyAgentScope)"
         >
-          <a matButton panel-actions routerLink="/memory">
+          <a matButton panel-actions routerLink="/memory" i18n>
             Open
             <mat-icon iconPositionEnd>arrow_forward</mat-icon>
           </a>
@@ -125,10 +131,11 @@
       <li class="layer">
         <gb-panel
           icon="encrypted"
+          i18n-title
           title="Private memory"
-          [subtitle]="memorySubtitle(privateMemory(), 'this agent only')"
+          [subtitle]="memorySubtitle(privateMemory(), thisAgentScope)"
         >
-          <a matButton panel-actions [routerLink]="[]" [queryParams]="{ tab: 'memory' }">
+          <a matButton panel-actions [routerLink]="[]" [queryParams]="{ tab: 'memory' }" i18n>
             Open
             <mat-icon iconPositionEnd>arrow_forward</mat-icon>
           </a>
@@ -153,9 +160,9 @@
 <!-- Shared rendering for both memory layers. -->
 <ng-template #memoryList let-layer="layer" let-link="link">
   @if (layer?.failed) {
-    <p class="absent absent--error">Could not load this memory.</p>
+    <p class="absent absent--error" i18n>Could not load this memory.</p>
   } @else if (!layer?.total) {
-    <p class="absent">Nothing stored yet.</p>
+    <p class="absent" i18n>Nothing stored yet.</p>
   } @else {
     <ul class="memories">
       @for (memory of layer.preview; track memory.id) {
@@ -169,7 +176,9 @@
     </ul>
 
     @if (layer.total > previewSize) {
-      <p class="more">+ {{ layer.total - previewSize }} more</p>
+      <p class="more" i18n>
+        {remaining(layer.total), plural, =1 {+ 1 more} other {+ {{remaining(layer.total)}} more}}
+      </p>
     }
   }
 </ng-template>

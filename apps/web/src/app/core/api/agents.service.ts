@@ -69,8 +69,6 @@ export class AgentsService extends ApiClient {
       return null;
     }
 
-    return this.url(
-      `/agents/${agent.id}/picture?v=${encodeURIComponent(agent.updatedAt)}`,
-    );
+    return this.url(`/agents/${agent.id}/picture?v=${encodeURIComponent(agent.updatedAt)}`);
   }
 }

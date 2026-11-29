@@ -241,8 +241,9 @@ export class ChatDetail {
 
       return {
         kind: 'agent' as const,
-        name: agent?.name ?? 'Agent',
+        name: agent?.name ?? $localize`:Participant fallback:Agent`,
         agent,
+        memberCount: 0,
         detail: this.models.labelFor(agent),
         link: ['/agents', owner.id],
       };
@@ -252,9 +253,10 @@ export class ChatDetail {
 
     return {
       kind: 'team' as const,
-      name: team?.name ?? 'Team',
+      name: team?.name ?? $localize`:Participant fallback:Team`,
       agent: null,
-      detail: team ? `${team.memberCount} ${team.memberCount === 1 ? 'agent' : 'agents'}` : null,
+      memberCount: team?.memberCount ?? 0,
+      detail: null,
       link: ['/teams', owner.id],
     };
   });
@@ -265,7 +267,7 @@ export class ChatDetail {
     return projectId
       ? {
           id: projectId,
-          name: this.conversations.projectName(projectId) ?? 'Project',
+          name: this.conversations.projectName(projectId) ?? $localize`:Project fallback:Project`,
         }
       : null;
   });
@@ -340,6 +342,30 @@ export class ChatDetail {
     return run?.status === 'failed' ? run.error : null;
   });
 
+  protected readonly chatNotFoundTitle = $localize`:Chat error title:Chat not found`;
+  protected readonly loadChatErrorTitle = $localize`:Chat error title:Could not load this chat`;
+  protected readonly chatNotFoundText = $localize`:Chat error message:It may have been deleted in another window.`;
+  protected readonly noProjectLabel = $localize`:Project fallback:No project`;
+  protected readonly hideDetailsLabel = $localize`:Aria label to hide details:Hide the details`;
+  protected readonly showDetailsLabel = $localize`:Aria label to show details:Show the details`;
+  protected readonly detailsTooltip = $localize`:Tooltip for details panel:Context, summary and artifacts`;
+
+  protected openWhoTooltip(name: string): string {
+    return $localize`:Tooltip to open participant:Open ${name}`;
+  }
+
+  protected composerPlaceholder(): string {
+    const participant = this.participant();
+    if (!participant) {
+      return $localize`:Composer placeholder:Nobody can reply in this chat`;
+    }
+    if (this.running()) {
+      return $localize`:Composer placeholder:Reply in progress — type ahead, or stop it to send now`;
+    }
+    const name = participant.name;
+    return $localize`:Composer placeholder:Message ${name}`;
+  }
+
   /**
    * The turns being written right now, resolved the way stored turns are.
    *
@@ -364,7 +390,7 @@ export class ChatDetail {
           return {
             draft,
             agent,
-            author: agent?.name ?? draft.agentName ?? 'Assistant',
+            author: agent?.name ?? draft.agentName ?? $localize`:Assistant fallback:Assistant`,
             model: this.models.labelFor(agent),
             writing: this.running() && !draft.complete,
           };
@@ -391,16 +417,16 @@ export class ChatDetail {
           current.agentName)
         : null) ??
       this.participant()?.name ??
-      'The agent';
+      $localize`:Agent fallback:The agent`;
 
     const phase =
       !current || current.complete
-        ? 'is starting'
+        ? $localize`:Agent activity phase:is starting`
         : current.text
-          ? 'is writing'
+          ? $localize`:Agent activity phase:is writing`
           : current.thought
-            ? 'is reasoning'
-            : 'is thinking';
+            ? $localize`:Agent activity phase:is reasoning`
+            : $localize`:Agent activity phase:is thinking`;
 
     return {
       text: `${who} ${phase}`,
@@ -591,7 +617,7 @@ export class ChatDetail {
     } catch (error) {
       // Nothing was stored, so the turn goes back where it was typed.
       this.draft.set(text);
-      this.notify.error(error, 'Could not send the message.');
+      this.notify.error(error, $localize`:Error notification:Could not send the message.`);
     } finally {
       this.sending.set(false);
     }
@@ -720,7 +746,7 @@ export class ChatDetail {
         );
       }
     } catch (error) {
-      this.notify.error(error, 'Could not load earlier messages.');
+      this.notify.error(error, $localize`:Error notification:Could not load earlier messages.`);
     } finally {
       this.loadingOlder.set(false);
     }
@@ -774,11 +800,11 @@ export class ChatDetail {
         // A team chat can carry a turn whose agent was never recorded, and an
         // agent can be deleted out from under one. Neither is a nameless
         // message; both are simply the assistant side of the conversation.
-        return agentName ?? 'Assistant';
+        return agentName ?? $localize`:Assistant fallback:Assistant`;
       case 'system':
-        return 'System';
+        return $localize`:System author:System`;
       case 'tool':
-        return agentName ?? 'Tool';
+        return agentName ?? $localize`:Tool author:Tool`;
     }
   }
 
@@ -838,10 +864,12 @@ export class ChatDetail {
       // Both projects' counts changed.
       this.conversations.refreshProjects();
       this.notify.success(
-        projectId ? 'Chat moved to the project.' : 'Chat removed from its project.',
+        projectId
+          ? $localize`:Success notification:Chat moved to the project.`
+          : $localize`:Success notification:Chat removed from its project.`,
       );
     } catch (error) {
-      this.notify.error(error, 'Could not move the chat.');
+      this.notify.error(error, $localize`:Error notification:Could not move the chat.`);
     }
   }
 
@@ -851,13 +879,11 @@ export class ChatDetail {
       return;
     }
 
+    const title = titleOf(chat);
     const confirmed = await confirm(this.dialog, {
-      title: 'Delete chat?',
-      message:
-        `“${titleOf(chat)}” and its message history will be deleted. ` +
-        `Artifacts produced in it are kept, without their link to the chat. ` +
-        `This cannot be undone.`,
-      confirmLabel: 'Delete',
+      title: $localize`:Delete chat dialog title:Delete chat?`,
+      message: $localize`:Delete chat dialog message:“${title}” and its message history will be deleted. Artifacts produced in it are kept, without their link to the chat. This cannot be undone.`,
+      confirmLabel: $localize`:Delete chat dialog confirm button:Delete`,
     });
 
     if (!confirmed) {
@@ -870,19 +896,19 @@ export class ChatDetail {
       await firstValueFrom(this.chats.remove(chat.id));
       this.runs.dismiss(chat.id);
       this.conversations.drop(chat.id);
-      this.notify.success('Chat deleted.');
+      this.notify.success($localize`:Success notification:Chat deleted.`);
       void this.router.navigate(['/chats/new']);
     } catch (error) {
-      this.notify.error(error, 'Could not delete the chat.');
+      this.notify.error(error, $localize`:Error notification:Could not delete the chat.`);
     }
   }
 
   protected async copy(text: string): Promise<void> {
     try {
       await navigator.clipboard.writeText(text);
-      this.notify.success('Copied.');
+      this.notify.success($localize`:Success notification:Copied.`);
     } catch (error) {
-      this.notify.error(error, 'Could not copy to the clipboard.');
+      this.notify.error(error, $localize`:Error notification:Could not copy to the clipboard.`);
     }
   }
 

@@ -1,23 +1,30 @@
 <form class="config" [formGroup]="form" (ngSubmit)="save()">
-  <gb-panel icon="badge" title="Identity" subtitle="How the agent presents itself">
+  <gb-panel
+    icon="badge"
+    title="Identity"
+    i18n-title
+    subtitle="How the agent presents itself"
+    i18n-subtitle
+  >
     <div class="fields">
       <mat-form-field>
-        <mat-label>Name</mat-label>
+        <mat-label i18n>Name</mat-label>
         <input matInput formControlName="name" />
         @if (form.controls.name.hasError('required')) {
-          <mat-error>A name is required.</mat-error>
+          <mat-error i18n>A name is required.</mat-error>
         }
       </mat-form-field>
 
       <mat-form-field>
-        <mat-label>Personality</mat-label>
+        <mat-label i18n>Personality</mat-label>
         <textarea
           matInput
           formControlName="personality"
           rows="3"
           placeholder="Friendly, inquisitive and methodical."
+          i18n-placeholder
         ></textarea>
-        <mat-hint>Character and demeanour. Leave empty to unset.</mat-hint>
+        <mat-hint i18n>Character and demeanour. Leave empty to unset.</mat-hint>
       </mat-form-field>
     </div>
   </gb-panel>
@@ -25,41 +32,50 @@
   <gb-panel
     icon="checklist"
     title="Instructions"
+    i18n-title
     subtitle="A shared template, plus anything specific to this agent"
+    i18n-subtitle
   >
     <div class="fields">
       <mat-form-field>
-        <mat-label>System prompt</mat-label>
+        <mat-label i18n>System prompt</mat-label>
         <mat-select formControlName="systemPromptId">
-          <mat-option [value]="none">No template</mat-option>
+          <mat-option [value]="none" i18n>No template</mat-option>
           @for (prompt of systemPrompts(); track prompt.id) {
             <mat-option [value]="prompt.id">{{ prompt.name }}</mat-option>
           }
         </mat-select>
-        <mat-hint>Managed on the System prompts page.</mat-hint>
+        <mat-hint i18n>Managed on the System prompts page.</mat-hint>
       </mat-form-field>
 
       <mat-form-field>
-        <mat-label>Agent instructions</mat-label>
+        <mat-label i18n>Agent instructions</mat-label>
         <textarea
           matInput
           formControlName="instructions"
           rows="6"
           placeholder="Always provide citations in IEEE format."
+          i18n-placeholder
         ></textarea>
-        <mat-hint>Appended to the system prompt above.</mat-hint>
+        <mat-hint i18n>Appended to the system prompt above.</mat-hint>
       </mat-form-field>
     </div>
   </gb-panel>
 
-  <gb-panel icon="memory" title="Model" subtitle="How completions are requested from the provider">
+  <gb-panel
+    icon="memory"
+    title="Model"
+    i18n-title
+    subtitle="How completions are requested from the provider"
+    i18n-subtitle
+  >
     <div class="fields">
       @if (!capabilities.modelsAvailable()) {
         <div class="unavailable">
           <mat-icon class="unavailable__icon">info</mat-icon>
           <div>
-            <p class="unavailable__title">Model assignment is not available yet</p>
-            <p class="unavailable__text">
+            <p class="unavailable__title" i18n>Model assignment is not available yet</p>
+            <p class="unavailable__text" i18n>
               An agent's model is a reference to a row in the provider's model catalogue. The API
               has no providers or models endpoints, so there is nothing to reference and the agents
               endpoint rejects any value with <code>MODEL_NOT_FOUND</code>. This field unlocks when
@@ -70,37 +86,37 @@
       }
 
       <mat-form-field>
-        <mat-label>Model</mat-label>
+        <mat-label i18n>Model</mat-label>
         <input matInput formControlName="modelId" [placeholder]="modelPlaceholder()" />
         @if (capabilities.modelsAvailable()) {
-          <mat-hint>Identifier of a model from the catalogue.</mat-hint>
+          <mat-hint i18n>Identifier of a model from the catalogue.</mat-hint>
         }
       </mat-form-field>
 
       <div class="row">
         <mat-form-field class="row__item">
-          <mat-label>Temperature</mat-label>
+          <mat-label i18n>Temperature</mat-label>
           <input matInput type="number" formControlName="temperature" min="0" max="2" step="0.1" />
-          <mat-hint>0 – 2. Empty to unset.</mat-hint>
+          <mat-hint i18n>0 – 2. Empty to unset.</mat-hint>
           @if (
             form.controls.temperature.hasError('min') || form.controls.temperature.hasError('max')
           ) {
-            <mat-error>Temperature must be between 0 and 2.</mat-error>
+            <mat-error i18n>Temperature must be between 0 and 2.</mat-error>
           }
         </mat-form-field>
 
         <mat-form-field class="row__item">
-          <mat-label>Max tokens</mat-label>
+          <mat-label i18n>Max tokens</mat-label>
           <input matInput type="number" formControlName="maxTokens" min="1" step="1" />
-          <mat-hint>Positive integer. Empty to unset.</mat-hint>
+          <mat-hint i18n>Positive integer. Empty to unset.</mat-hint>
           @if (form.controls.maxTokens.hasError('min')) {
-            <mat-error>Max tokens must be at least 1.</mat-error>
+            <mat-error i18n>Max tokens must be at least 1.</mat-error>
           }
         </mat-form-field>
       </div>
 
       <mat-form-field>
-        <mat-label>Additional parameters (JSON)</mat-label>
+        <mat-label i18n>Additional parameters (JSON)</mat-label>
         <textarea
           matInput
           formControlName="modelParams"
@@ -109,12 +125,12 @@
           spellcheck="false"
           class="mono"
         ></textarea>
-        <mat-hint>Provider-specific options, stored as-is. Empty to unset.</mat-hint>
+        <mat-hint i18n>Provider-specific options, stored as-is. Empty to unset.</mat-hint>
         @if (form.controls.modelParams.hasError('jsonSyntax')) {
-          <mat-error>That is not valid JSON.</mat-error>
+          <mat-error i18n>That is not valid JSON.</mat-error>
         }
         @if (form.controls.modelParams.hasError('jsonNotObject')) {
-          <mat-error>Must be a JSON object, not an array or a single value.</mat-error>
+          <mat-error i18n>Must be a JSON object, not an array or a single value.</mat-error>
         }
       </mat-form-field>
     </div>
@@ -123,14 +139,14 @@
   <div class="actions">
     <span class="actions__state">
       @if (form.dirty) {
-        Unsaved changes
+        <ng-container i18n>Unsaved changes</ng-container>
       }
     </span>
 
-    <button matButton type="button" [disabled]="saving() || form.pristine" (click)="reset()">
+    <button matButton type="button" [disabled]="saving() || form.pristine" (click)="reset()" i18n>
       Discard
     </button>
-    <button matButton="filled" type="submit" [disabled]="saving() || form.invalid">
+    <button matButton="filled" type="submit" [disabled]="saving() || form.invalid" i18n>
       @if (saving()) {
         <mat-icon class="spin">progress_activity</mat-icon>
       } @else {

@@ -1,15 +1,15 @@
 <div class="view">
   <header class="view__head">
     <div>
-      <h1 class="view__title">Shared memory</h1>
-      <p class="view__subtitle">
+      <h1 class="view__title" i18n>Shared memory</h1>
+      <p class="view__subtitle" i18n>
         Facts, preferences and conventions every agent in the workspace draws on.
       </p>
     </div>
 
     <button matButton="filled" (click)="openEditor(null)">
       <mat-icon>add</mat-icon>
-      New memory
+      <ng-container i18n>New memory</ng-container>
     </button>
   </header>
 
@@ -21,7 +21,9 @@
           class="search__input"
           type="search"
           placeholder="Search content"
+          i18n-placeholder
           aria-label="Search memory content"
+          i18n-aria-label
           [value]="list.searchTerm()"
           (input)="list.setSearch($any($event.target).value)"
         />
@@ -30,6 +32,7 @@
             matIconButton
             class="search__clear"
             aria-label="Clear the search"
+            i18n-aria-label
             (click)="list.clearSearch()"
           >
             <mat-icon>close</mat-icon>
@@ -45,8 +48,8 @@
         </button>
       }
 
-      <span class="toolbar__count mono">
-        {{ list.total() }} {{ list.total() === 1 ? 'entry' : 'entries' }}
+      <span class="toolbar__count mono" i18n>
+        {list.total(), plural, =1 {1 entry} other {{{list.total()}} entries}}
       </span>
     </div>
 
@@ -64,32 +67,32 @@
     } @else if (list.error(); as error) {
       <div class="blank">
         <mat-icon class="blank__icon">cloud_off</mat-icon>
-        <p class="blank__title">Could not load shared memory</p>
+        <p class="blank__title" i18n>Could not load shared memory</p>
         <p class="blank__text">{{ error.message }}</p>
         <button matButton="filled" (click)="list.reload()">
           <mat-icon>refresh</mat-icon>
-          Try again
+          <ng-container i18n>Try again</ng-container>
         </button>
       </div>
     } @else if (list.isEmpty()) {
       @if (list.search() || tagFilter()) {
         <div class="blank">
           <mat-icon class="blank__icon">search_off</mat-icon>
-          <p class="blank__title">No matching memories</p>
-          <p class="blank__text">Nothing matches the current search and tag.</p>
-          <button matButton (click)="clearFilters()">Clear filters</button>
+          <p class="blank__title" i18n>No matching memories</p>
+          <p class="blank__text" i18n>Nothing matches the current search and tag.</p>
+          <button matButton (click)="clearFilters()" i18n>Clear filters</button>
         </div>
       } @else {
         <div class="blank">
           <mat-icon class="blank__icon">database</mat-icon>
-          <p class="blank__title">No shared memory yet</p>
-          <p class="blank__text">
+          <p class="blank__title" i18n>No shared memory yet</p>
+          <p class="blank__text" i18n>
             Shared memory is what every agent should know without being told again — conventions,
             preferences, facts about your setup.
           </p>
           <button matButton="filled" (click)="openEditor(null)">
             <mat-icon>add</mat-icon>
-            New memory
+            <ng-container i18n>New memory</ng-container>
           </button>
         </div>
       }
@@ -108,7 +111,7 @@
                     <button
                       class="tag"
                       [class.tag--active]="tag === tagFilter()"
-                      [matTooltip]="'Filter by ' + tag"
+                      [matTooltip]="filterByTagTooltip(tag)"
                       (click)="setTagFilter(tag)"
                     >
                       {{ tag }}
@@ -125,7 +128,9 @@
                 matIconButton
                 class="row__delete"
                 matTooltip="Delete"
+                i18n-matTooltip
                 aria-label="Delete memory"
+                i18n-aria-label
                 (click)="remove(memory)"
               >
                 <mat-icon>delete</mat-icon>

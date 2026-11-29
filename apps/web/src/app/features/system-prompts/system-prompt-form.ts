@@ -67,8 +67,13 @@ export class SystemPromptForm {
 
   protected readonly contentLength = signal(this.initial?.content.length ?? 0);
 
+  protected readonly saveLabel = $localize`:Button label:Save`;
+  protected readonly createLabel = $localize`:Button label:Create`;
+
   protected readonly title = computed(() =>
-    this.editing ? 'Edit system prompt' : 'New system prompt',
+    this.editing
+      ? $localize`:Dialog title:Edit system prompt`
+      : $localize`:Dialog title:New system prompt`,
   );
 
   protected onContentInput(value: string): void {
@@ -95,12 +100,16 @@ export class SystemPromptForm {
     request.subscribe({
       next: (prompt) => {
         this.saving.set(false);
-        this.notify.success(existing ? 'System prompt saved.' : 'System prompt created.');
+        this.notify.success(
+          existing
+            ? $localize`:Success notification:System prompt saved.`
+            : $localize`:Success notification:System prompt created.`,
+        );
         this.dialogRef.close(prompt);
       },
       error: (error: unknown) => {
         this.saving.set(false);
-        this.notify.error(error, 'Could not save the system prompt.');
+        this.notify.error(error, $localize`:Error notification:Could not save the system prompt.`);
       },
     });
   }
