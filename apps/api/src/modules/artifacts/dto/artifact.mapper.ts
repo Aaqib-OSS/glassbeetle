@@ -58,8 +58,9 @@ export function mapArtifactRowToResponse(
 ): ArtifactResponseDto {
   const includeContent = options?.includeContent ?? true;
 
-  // Plain object literal, not a class instance: spreading it here is safe,
-  // and keeping it untyped lets the linter see that.
+  // `satisfies` checks the literal against the DTO, so a property that does
+  // not belong in the response (such as `file_path`) fails the build, while
+  // `base` stays a plain object literal that no-misused-spread can spread.
   const base = {
     id: row.id,
     projectId: row.project_id ?? null,
@@ -72,7 +73,7 @@ export function mapArtifactRowToResponse(
     version: row.version,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
-  };
+  } satisfies ArtifactResponseDto;
 
   if (includeContent) {
     return {
