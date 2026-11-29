@@ -442,6 +442,203 @@ describe('Teams endpoints (e2e)', () => {
     });
   });
 
+  describe('the orchestration settings', () => {
+    it('creates a team with a strategy and a turn cap, and reads them back', async () => {
+      const team = await createTeam({
+        name: 'Broadcast Desk',
+        strategy: 'broadcast',
+        maxTurnsPerInteraction: 3,
+      });
+
+      expect(team.strategy).toBe('broadcast');
+      expect(team.maxTurnsPerInteraction).toBe(3);
+
+      const read = await testApp
+        .request()
+        .get(`/api/v1/teams/${team.id}`)
+        .expect(200);
+
+      expect(read.body.strategy).toBe('broadcast');
+      expect(read.body.maxTurnsPerInteraction).toBe(3);
+    });
+
+    it('defaults a team that says nothing to the schema defaults', async () => {
+      const team = await createTeam({ name: 'Quiet Desk' });
+
+      expect(team.strategy).toBe('sequential');
+      expect(team.maxTurnsPerInteraction).toBe(5);
+    });
+
+    it('refuses a strategy outside the four values', async () => {
+      await testApp
+        .request()
+        .post('/api/v1/teams')
+        .send({ name: 'Nope', strategy: 'roundtable' })
+        .expect(400);
+    });
+
+    it('refuses a turn cap outside 1 to 10', async () => {
+      await testApp
+        .request()
+        .post('/api/v1/teams')
+        .send({ name: 'Nope', maxTurnsPerInteraction: 11 })
+        .expect(400);
+    });
+  });
+
+  describe('appointing a coordinator', () => {
+    async function members(teamId: string) {
+      const response = await testApp
+        .request()
+        .get(`/api/v1/teams/${teamId}/members`)
+        .expect(200);
+      return response.body.items as {
+        agentId: string;
+        role: string | null;
+        isCoordinator: boolean;
+      }[];
+    }
+
+    it('reports every member as not the coordinator until one is appointed', async () => {
+      const team = await createTeam();
+      await addMember(team.id, createAgent('One').id);
+
+      expect((await members(team.id))[0].isCoordinator).toBe(false);
+    });
+
+    it('appoints one when the agent joins', async () => {
+      const team = await createTeam();
+      const lead = createAgent('Lead');
+
+      const added = await testApp
+        .request()
+        .post(`/api/v1/teams/${team.id}/members`)
+        .send({ agentId: lead.id, isCoordinator: true })
+        .expect(201);
+
+      expect(added.body.isCoordinator).toBe(true);
+      expect((await members(team.id))[0].isCoordinator).toBe(true);
+    });
+
+    it('appoints one through PATCH', async () => {
+      const team = await createTeam();
+      const agent = createAgent('Later');
+      await addMember(team.id, agent.id);
+
+      const patched = await testApp
+        .request()
+        .patch(`/api/v1/teams/${team.id}/members/${agent.id}`)
+        .send({ isCoordinator: true })
+        .expect(200);
+
+      expect(patched.body.isCoordinator).toBe(true);
+    });
+
+    it('stands the previous coordinator down, so a team never holds two', async () => {
+      const team = await createTeam();
+      const first = createAgent('First');
+      const second = createAgent('Second');
+
+      await testApp
+        .request()
+        .post(`/api/v1/teams/${team.id}/members`)
+        .send({ agentId: first.id, isCoordinator: true })
+        .expect(201);
+
+      await testApp
+        .request()
+        .post(`/api/v1/teams/${team.id}/members`)
+        .send({ agentId: second.id, isCoordinator: true })
+        .expect(201);
+
+      const roster = await members(team.id);
+      expect(
+        roster.filter((m) => m.isCoordinator).map((m) => m.agentId),
+      ).toEqual([second.id]);
+    });
+
+    it('stands one down without appointing another', async () => {
+      const team = await createTeam();
+      const agent = createAgent('Only');
+
+      await testApp
+        .request()
+        .post(`/api/v1/teams/${team.id}/members`)
+        .send({ agentId: agent.id, isCoordinator: true })
+        .expect(201);
+
+      await testApp
+        .request()
+        .patch(`/api/v1/teams/${team.id}/members/${agent.id}`)
+        .send({ isCoordinator: false })
+        .expect(200);
+
+      expect((await members(team.id))[0].isCoordinator).toBe(false);
+    });
+
+    it('does not touch the team when the appointment is unchanged', async () => {
+      const team = await createTeam();
+      const agent = createAgent('Steady');
+      await addMember(team.id, agent.id);
+
+      const before = (
+        await testApp.request().get(`/api/v1/teams/${team.id}`).expect(200)
+      ).body.updatedAt;
+
+      await testApp
+        .request()
+        .patch(`/api/v1/teams/${team.id}/members/${agent.id}`)
+        .send({ isCoordinator: false })
+        .expect(200);
+
+      const after = (
+        await testApp.request().get(`/api/v1/teams/${team.id}`).expect(200)
+      ).body.updatedAt;
+
+      expect(after).toBe(before);
+    });
+
+    it('keeps the role and the appointment independent', async () => {
+      const team = await createTeam();
+      const agent = createAgent('Both');
+      await addMember(team.id, agent.id, 'Writer');
+
+      const patched = await testApp
+        .request()
+        .patch(`/api/v1/teams/${team.id}/members/${agent.id}`)
+        .send({ role: 'Editor', isCoordinator: true })
+        .expect(200);
+
+      expect(patched.body.role).toBe('Editor');
+      expect(patched.body.isCoordinator).toBe(true);
+    });
+
+    it('appoints by the flag, not by what a role happens to be called', async () => {
+      const team = await createTeam({
+        name: 'Led Desk',
+        strategy: 'coordinator',
+      });
+      const appointed = createAgent('Appointed');
+      const namedCoordinator = createAgent('Named');
+
+      await testApp
+        .request()
+        .post(`/api/v1/teams/${team.id}/members`)
+        .send({ agentId: appointed.id, role: 'Writer', isCoordinator: true })
+        .expect(201);
+
+      await addMember(team.id, namedCoordinator.id, 'Coordinator');
+
+      const roster = await members(team.id);
+      expect(
+        roster.filter((m) => m.isCoordinator).map((m) => m.agentId),
+      ).toEqual([appointed.id]);
+      expect(
+        roster.find((m) => m.agentId === namedCoordinator.id)?.isCoordinator,
+      ).toBe(false);
+    });
+  });
+
   describe('deleting a team', () => {
     it('deletes a team that owns a chat, leaving the chat without an owner', async () => {
       const team = await createTeam({ name: 'Chat Owner Team' });

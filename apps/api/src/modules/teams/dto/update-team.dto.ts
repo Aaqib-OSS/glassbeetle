@@ -52,7 +52,7 @@ export class UpdateTeamDto extends PartialType(CreateTeamDto) {
     message:
       'strategy must be one of: sequential, coordinator, broadcast, autonomous',
   })
-  strategy?: 'sequential' | 'coordinator' | 'broadcast' | 'autonomous';
+  override strategy?: 'sequential' | 'coordinator' | 'broadcast' | 'autonomous';
 
   @ApiPropertyOptional({
     type: 'integer',
@@ -68,5 +68,5 @@ export class UpdateTeamDto extends PartialType(CreateTeamDto) {
   @IsInt({ message: 'maxTurnsPerInteraction must be an integer' })
   @Min(1, { message: 'maxTurnsPerInteraction must be at least 1' })
   @Max(10, { message: 'maxTurnsPerInteraction must not exceed 10' })
-  maxTurnsPerInteraction?: number | null;
+  override maxTurnsPerInteraction?: number | null;
 }

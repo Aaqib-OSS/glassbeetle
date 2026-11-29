@@ -33,6 +33,9 @@ export function mapTeamMemberRowToResponse(
     agentId: row.agent_id,
     role: row.role ?? null,
     position: row.position ?? 0,
+    // Stored as an INTEGER flag; anything other than 1 is "not the
+    // coordinator", including the null a hand-inserted row may carry.
+    isCoordinator: row.is_coordinator === 1,
     createdAt: row.created_at,
   };
 }

@@ -42,6 +42,14 @@ export class TeamMemberResponseDto {
   readonly position!: number;
 
   @ApiProperty({
+    type: Boolean,
+    description:
+      'Whether this agent leads the team under the coordinator strategy. At most one member of a team holds it.',
+    example: false,
+  })
+  readonly isCoordinator!: boolean;
+
+  @ApiProperty({
     description: 'When the agent joined the team, in ISO-8601 UTC format',
     example: '2026-10-04T12:00:00.000Z',
   })

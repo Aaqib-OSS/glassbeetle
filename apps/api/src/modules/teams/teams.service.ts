@@ -117,9 +117,18 @@ export class TeamsService {
     const row = mapCreateTeamDtoToRow(dto);
 
     this.db.run(
-      `INSERT INTO teams (id, name, description, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?)`,
-      [row.id, row.name, row.description, row.created_at, row.updated_at],
+      `INSERT INTO teams (id, name, description, strategy,
+                          max_turns_per_interaction, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [
+        row.id,
+        row.name,
+        row.description,
+        row.strategy,
+        row.max_turns_per_interaction,
+        row.created_at,
+        row.updated_at,
+      ],
     );
 
     return mapTeamRowToResponse({ ...row, member_count: 0 });

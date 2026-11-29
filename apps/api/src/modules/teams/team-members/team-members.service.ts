@@ -162,22 +162,31 @@ export class TeamMembersService {
         [teamId],
       );
 
+      const isCoordinator = dto.isCoordinator === true;
+
+      if (isCoordinator) {
+        this.standDownCoordinators(teamId);
+      }
+
       const inserted: TeamMemberRow = {
         team_id: teamId,
         agent_id: dto.agentId,
         role: dto.role ?? null,
         position: last?.next ?? 0,
+        is_coordinator: isCoordinator ? 1 : 0,
         created_at: nowIso(),
       };
 
       this.db.run(
-        `INSERT INTO team_members (team_id, agent_id, role, position, created_at)
-         VALUES (?, ?, ?, ?, ?)`,
+        `INSERT INTO team_members (team_id, agent_id, role, position,
+                                   is_coordinator, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)`,
         [
           inserted.team_id,
           inserted.agent_id,
           inserted.role,
           inserted.position,
+          inserted.is_coordinator,
           inserted.created_at,
         ],
       );
@@ -203,23 +212,67 @@ export class TeamMembersService {
   ): Promise<TeamMemberResponseDto> {
     const existing = this.readRow(teamId, agentId);
 
-    if (dto.role === undefined) {
+    const role = dto.role === undefined ? existing.role : (dto.role ?? null);
+    const roleChanged = role !== existing.role;
+
+    const wasCoordinator = existing.is_coordinator === 1;
+    const isCoordinator = dto.isCoordinator ?? wasCoordinator;
+    const coordinatorChanged = isCoordinator !== wasCoordinator;
+
+    if (!roleChanged && !coordinatorChanged) {
       return mapTeamMemberRowToResponse(existing);
     }
 
-    const role = dto.role ?? null;
+    this.db.transaction(() => {
+      // Stand the previous coordinator down first, so the team never holds
+      // two rows with the flag set, not even inside this transaction.
+      if (coordinatorChanged && isCoordinator) {
+        this.standDownCoordinators(teamId);
+      }
 
-    if (role === existing.role) {
-      return mapTeamMemberRowToResponse(existing);
-    }
+      const setClauses: string[] = [];
+      const setParams: unknown[] = [];
 
-    this.db.run(
-      'UPDATE team_members SET role = ? WHERE team_id = ? AND agent_id = ?',
-      [role, teamId, agentId],
-    );
+      if (roleChanged) {
+        setClauses.push('role = ?');
+        setParams.push(role);
+      }
+
+      if (coordinatorChanged) {
+        setClauses.push('is_coordinator = ?');
+        setParams.push(isCoordinator ? 1 : 0);
+      }
+
+      this.db.run(
+        `UPDATE team_members SET ${setClauses.join(', ')}
+         WHERE team_id = ? AND agent_id = ?`,
+        [...setParams, teamId, agentId],
+      );
+    });
+
     this.teams.touch(teamId);
 
-    return mapTeamMemberRowToResponse({ ...existing, role });
+    return mapTeamMemberRowToResponse({
+      ...existing,
+      role,
+      is_coordinator: isCoordinator ? 1 : 0,
+    });
+  }
+
+  /**
+   * Clears the coordinator flag from every member of a team.
+   *
+   * A team holds at most one coordinator, and appointing a new one stands the
+   * previous one down rather than being refused: changing your mind about who
+   * leads is the common case, and making the caller unset the old one first
+   * would turn it into two requests that can half-fail. Callers run this
+   * inside the transaction that sets the new flag.
+   */
+  private standDownCoordinators(teamId: string): void {
+    this.db.run(
+      'UPDATE team_members SET is_coordinator = 0 WHERE team_id = ? AND is_coordinator = 1',
+      [teamId],
+    );
   }
 
   /**

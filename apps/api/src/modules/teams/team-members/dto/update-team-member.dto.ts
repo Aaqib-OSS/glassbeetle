@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, MaxLength } from 'class-validator';
 import {
   MAX_MEMBER_ROLE_LENGTH,
   trimRoleToNull,
@@ -9,7 +9,8 @@ import {
 /**
  * Request payload for changing a membership (PATCH).
  *
- * Only the role can change. Position is not accepted here: it is maintained as
+ * The role and the coordinator appointment can change. Position is not
+ * accepted here: it is maintained as
  * a dense sequence per team, and a single row changing its number would either
  * collide with another or leave a gap. `PUT /teams/:teamId/members/order`
  * rewrites the whole order in one transaction instead.
@@ -31,4 +32,14 @@ export class UpdateTeamMemberDto {
     message: `role must not exceed ${MAX_MEMBER_ROLE_LENGTH} characters`,
   })
   role?: string | null;
+
+  @ApiPropertyOptional({
+    type: Boolean,
+    description:
+      'Appoint or stand down this agent as the team coordinator. A team holds at most one, so appointing a new one stands the previous one down.',
+    example: true,
+  })
+  @IsOptional()
+  @IsBoolean({ message: 'isCoordinator must be a boolean' })
+  isCoordinator?: boolean;
 }

@@ -1,6 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import {
+  IsBoolean,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 import { trimString } from '../../dto/create-team.dto.js';
 
 /**
@@ -53,4 +59,15 @@ export class AddTeamMemberDto {
     message: `role must not exceed ${MAX_MEMBER_ROLE_LENGTH} characters`,
   })
   role?: string | null;
+
+  @ApiPropertyOptional({
+    type: Boolean,
+    description:
+      'Appoint this agent as the team coordinator. A team holds at most one, so appointing a new one stands the previous one down.',
+    example: false,
+    default: false,
+  })
+  @IsOptional()
+  @IsBoolean({ message: 'isCoordinator must be a boolean' })
+  isCoordinator?: boolean;
 }
