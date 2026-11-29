@@ -6,7 +6,9 @@
         @if (roster.loaded()) {
           {{ roster.total() }}
           {{ roster.total() === 1 ? 'agent' : 'agents' }}
-          @if (needsAttention()) {
+          @if (roster.truncated()) {
+            · showing {{ roster.agents().length }} · {{ needsAttention() }} loaded agents need attention
+          } @else if (needsAttention()) {
             · <span class="attention">{{ needsAttention() }} need attention</span>
           } @else if (roster.total()) {
             · all configured
@@ -30,7 +32,11 @@
       icon="graph_3"
       title="Agents"
       [subtitle]="
-        roster.loaded() ? roster.readyCount() + ' of ' + roster.total() + ' ready to run' : ''
+        roster.loaded()
+          ? roster.truncated()
+            ? roster.readyCount() + ' of ' + roster.agents().length + ' loaded agents ready to run'
+            : roster.readyCount() + ' of ' + roster.total() + ' ready to run'
+          : ''
       "
       flush
     >
