@@ -31,7 +31,7 @@ import { NotificationService } from '../../../core/notifications/notification.se
     ReactiveFormsModule,
   ],
   template: `
-    <h2 mat-dialog-title>New agent</h2>
+    <h2 mat-dialog-title i18n>New agent</h2>
 
     @if (saving()) {
       <mat-progress-bar mode="indeterminate" />
@@ -40,19 +40,25 @@ import { NotificationService } from '../../../core/notifications/notification.se
     <mat-dialog-content>
       <form class="form" [formGroup]="form" (ngSubmit)="create()">
         <mat-form-field class="form__field">
-          <mat-label>Name</mat-label>
-          <input matInput formControlName="name" placeholder="Research Assistant" cdkFocusInitial />
-          <mat-hint> You can set the prompt, model and sampling options next. </mat-hint>
+          <mat-label i18n>Name</mat-label>
+          <input
+            matInput
+            formControlName="name"
+            placeholder="Research Assistant"
+            i18n-placeholder
+            cdkFocusInitial
+          />
+          <mat-hint i18n> You can set the prompt, model and sampling options next. </mat-hint>
           @if (form.controls.name.hasError('required')) {
-            <mat-error>A name is required.</mat-error>
+            <mat-error i18n>A name is required.</mat-error>
           }
         </mat-form-field>
       </form>
     </mat-dialog-content>
 
     <mat-dialog-actions align="end">
-      <button matButton [disabled]="saving()" (click)="dialogRef.close()">Cancel</button>
-      <button matButton="filled" [disabled]="saving() || form.invalid" (click)="create()">
+      <button matButton [disabled]="saving()" (click)="dialogRef.close()" i18n>Cancel</button>
+      <button matButton="filled" [disabled]="saving() || form.invalid" (click)="create()" i18n>
         <mat-icon>add</mat-icon>
         Create
       </button>
@@ -93,12 +99,12 @@ export class AgentCreateDialog {
     this.agents.create({ name: this.form.getRawValue().name.trim() }).subscribe({
       next: (agent) => {
         this.saving.set(false);
-        this.notify.success(`“${agent.name}” created.`);
+        this.notify.success($localize`:@@agentCreate.created:“${agent.name}:name:” created.`);
         this.dialogRef.close(agent);
       },
       error: (error: unknown) => {
         this.saving.set(false);
-        this.notify.error(error, 'Could not create the agent.');
+        this.notify.error(error, $localize`Could not create the agent.`);
       },
     });
   }

@@ -12,18 +12,14 @@
       <mat-icon class="blank__icon">
         {{ failure.status === 404 ? 'person_off' : 'cloud_off' }}
       </mat-icon>
-      <p class="blank__title">
-        {{ failure.status === 404 ? 'Agent not found' : 'Could not load this agent' }}
-      </p>
-      <p class="blank__text">
-        {{
-          failure.status === 404 ? 'It may have been deleted in another window.' : describe(failure)
-        }}
-      </p>
       @if (failure.status === 404) {
-        <a matButton="filled" routerLink="/agents">Back to agents</a>
+        <p class="blank__title" i18n>Agent not found</p>
+        <p class="blank__text" i18n>It may have been deleted in another window.</p>
+        <a matButton="filled" routerLink="/agents" i18n>Back to agents</a>
       } @else {
-        <button matButton="filled" (click)="load(agentId())">
+        <p class="blank__title" i18n>Could not load this agent</p>
+        <p class="blank__text">{{ describe(failure) }}</p>
+        <button matButton="filled" (click)="load(agentId())" i18n>
           <mat-icon>refresh</mat-icon>
           Try again
         </button>
@@ -45,7 +41,7 @@
           @if (current.modelId) {
             <span class="meta mono">{{ current.modelId }}</span>
           } @else {
-            <span class="meta unset">no model</span>
+            <span class="meta unset" i18n>no model</span>
           }
 
           <span class="dot" aria-hidden="true">·</span>
@@ -53,12 +49,12 @@
           @if (linkedPrompt(); as prompt) {
             <span class="meta">{{ prompt.name }}</span>
           } @else {
-            <span class="meta unset">no system prompt</span>
+            <span class="meta unset" i18n>no system prompt</span>
           }
 
           <span class="dot" aria-hidden="true">·</span>
 
-          <time class="meta" [attr.datetime]="current.updatedAt" [title]="current.updatedAt">
+          <time class="meta" [attr.datetime]="current.updatedAt" [title]="current.updatedAt" i18n>
             updated {{ current.updatedAt | relativeTime }}
           </time>
         </p>
@@ -75,17 +71,21 @@
 
         <button matButton [disabled]="uploading()" (click)="picker.click()">
           <mat-icon>photo_camera</mat-icon>
-          {{ current.hasPicture ? 'Replace picture' : 'Add picture' }}
+          @if (current.hasPicture) {
+            <ng-container i18n>Replace picture</ng-container>
+          } @else {
+            <ng-container i18n>Add picture</ng-container>
+          }
         </button>
 
-        <button matIconButton [matMenuTriggerFor]="menu" aria-label="More actions">
+        <button matIconButton [matMenuTriggerFor]="menu" aria-label="More actions" i18n-aria-label>
           <mat-icon>more_vert</mat-icon>
         </button>
 
         <mat-menu #menu>
           <a mat-menu-item routerLink="/chats" [queryParams]="{ agentId: current.id }">
             <mat-icon>forum</mat-icon>
-            <span>Chats</span>
+            <span i18n>Chats</span>
           </a>
           <button
             mat-menu-item
@@ -93,11 +93,11 @@
             (click)="removePicture()"
           >
             <mat-icon>hide_image</mat-icon>
-            <span>Remove picture</span>
+            <span i18n>Remove picture</span>
           </button>
           <button mat-menu-item class="danger" (click)="remove()">
             <mat-icon>delete</mat-icon>
-            <span>Delete agent</span>
+            <span i18n>Delete agent</span>
           </button>
         </mat-menu>
       </div>
@@ -117,7 +117,7 @@
       }
     }
 
-    <nav class="tabs" role="tablist" aria-label="Agent sections">
+    <nav class="tabs" role="tablist" aria-label="Agent sections" i18n-aria-label>
       @for (entry of tabs; track entry.id) {
         <button
           class="tab"

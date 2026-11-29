@@ -68,9 +68,9 @@ export class AgentDetail {
   readonly tab = input<string>();
 
   protected readonly tabs: readonly { id: Tab; label: string; icon: string }[] = [
-    { id: 'context', label: 'Context', icon: 'layers' },
-    { id: 'memory', label: 'Memory', icon: 'encrypted' },
-    { id: 'settings', label: 'Settings', icon: 'tune' },
+    { id: 'context', label: $localize`Context`, icon: 'layers' },
+    { id: 'memory', label: $localize`Memory`, icon: 'encrypted' },
+    { id: 'settings', label: $localize`Settings`, icon: 'tune' },
   ];
 
   protected readonly agent = signal<Agent | null>(null);
@@ -163,7 +163,7 @@ export class AgentDetail {
     }
 
     if (!ACCEPTED_PICTURE_TYPES.includes(file.type)) {
-      this.notify.error(null, 'Pictures must be JPEG, PNG, WebP or GIF. SVG is not accepted.');
+      this.notify.error(null, $localize`Pictures must be JPEG, PNG, WebP or GIF. SVG is not accepted.`);
       return;
     }
 
@@ -178,9 +178,9 @@ export class AgentDetail {
       const updated = await firstValueFrom(this.agents.uploadPicture(agent.id, file));
       this.agent.set(updated);
       this.roster.refresh();
-      this.notify.success('Picture uploaded.');
+      this.notify.success($localize`Picture uploaded.`);
     } catch (error) {
-      this.notify.error(error, 'Could not upload the picture.');
+      this.notify.error(error, $localize`Could not upload the picture.`);
     } finally {
       this.uploading.set(false);
     }
@@ -198,9 +198,9 @@ export class AgentDetail {
       await firstValueFrom(this.agents.removePicture(agent.id));
       this.agent.set({ ...agent, hasPicture: false });
       this.roster.refresh();
-      this.notify.success('Picture removed.');
+      this.notify.success($localize`Picture removed.`);
     } catch (error) {
-      this.notify.error(error, 'Could not remove the picture.');
+      this.notify.error(error, $localize`Could not remove the picture.`);
     } finally {
       this.uploading.set(false);
     }
@@ -213,9 +213,9 @@ export class AgentDetail {
     }
 
     const confirmed = await confirm(this.dialog, {
-      title: 'Delete agent?',
-      message: `“${agent.name}” and its private memories will be deleted. This cannot be undone.`,
-      confirmLabel: 'Delete',
+      title: $localize`Delete agent?`,
+      message: $localize`:@@agentDetail.deleteConfirmMessage:“${agent.name}:name:” and its private memories will be deleted. This cannot be undone.`,
+      confirmLabel: $localize`Delete`,
     });
 
     if (!confirmed) {
@@ -224,11 +224,11 @@ export class AgentDetail {
 
     try {
       await firstValueFrom(this.agents.remove(agent.id));
-      this.notify.success('Agent deleted.');
+      this.notify.success($localize`Agent deleted.`);
       this.roster.refresh();
       void this.router.navigate(['/agents']);
     } catch (error) {
-      this.notify.error(error, 'Could not delete the agent.');
+      this.notify.error(error, $localize`Could not delete the agent.`);
     }
   }
 

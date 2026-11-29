@@ -38,9 +38,9 @@ interface SortOption {
 }
 
 const SORT_OPTIONS: readonly SortOption[] = [
-  { key: 'name', label: 'Name', sort: 'name', order: 'asc' },
-  { key: 'recent', label: 'Recently updated', sort: 'updatedAt', order: 'desc' },
-  { key: 'created', label: 'Newest first', sort: 'createdAt', order: 'desc' },
+  { key: 'name', label: $localize`Name`, sort: 'name', order: 'asc' },
+  { key: 'recent', label: $localize`Recently updated`, sort: 'updatedAt', order: 'desc' },
+  { key: 'created', label: $localize`Newest first`, sort: 'createdAt', order: 'desc' },
 ];
 
 @Component({
@@ -174,11 +174,15 @@ export class AgentList {
     });
   }
 
+  protected deleteAriaLabel(name: string): string {
+    return $localize`:@@agentList.deleteAriaLabel:Delete ${name}:name:`;
+  }
+
   protected async remove(agent: Agent): Promise<void> {
     const confirmed = await confirm(this.dialog, {
-      title: 'Delete agent?',
-      message: `“${agent.name}” and its private memories will be deleted. This cannot be undone.`,
-      confirmLabel: 'Delete',
+      title: $localize`Delete agent?`,
+      message: $localize`:@@agentList.deleteConfirmMessage:“${agent.name}:name:” and its private memories will be deleted. This cannot be undone.`,
+      confirmLabel: $localize`Delete`,
     });
 
     if (!confirmed) {
@@ -187,11 +191,11 @@ export class AgentList {
 
     try {
       await firstValueFrom(this.agents.remove(agent.id));
-      this.notify.success('Agent deleted.');
+      this.notify.success($localize`Agent deleted.`);
       this.list.reloadAfterRemoval();
       this.roster.refresh();
     } catch (error) {
-      this.notify.error(error, 'Could not delete the agent.');
+      this.notify.error(error, $localize`Could not delete the agent.`);
     }
   }
 
