@@ -359,6 +359,121 @@ describe('Chat Completions: Non-streaming execution (POST /api/v1/chats/:chatId/
       expect(res.body.messages[1].agentId).toBe(bob.id);
     });
 
+    it("runs the team's own strategy when the request body says nothing", async () => {
+      const env = await setupValidEnvironment();
+      const first = testApp.fixtures.createAgent({
+        name: 'First',
+        model_id: env.model.id,
+      });
+      const lead = testApp.fixtures.createAgent({
+        name: 'Lead',
+        model_id: env.model.id,
+      });
+
+      // Configured entirely through the API, which is the point of the issue:
+      // before this, a team could only be told to do anything other than
+      // sequential by repeating it in every completion body.
+      const team = (
+        await testApp
+          .request()
+          .post('/api/v1/teams')
+          .send({ name: 'Led Desk', strategy: 'coordinator' })
+          .expect(201)
+      ).body;
+
+      await testApp
+        .request()
+        .post(`/api/v1/teams/${team.id}/members`)
+        .send({ agentId: first.id, role: 'Writer' })
+        .expect(201);
+
+      // Appointed second, so position order would put it last. The
+      // coordinator strategy speaks through the coordinator first, so if the
+      // team's strategy were ignored and this ran sequentially, 'First' would
+      // open instead.
+      await testApp
+        .request()
+        .post(`/api/v1/teams/${team.id}/members`)
+        .send({ agentId: lead.id, role: 'Editor', isCoordinator: true })
+        .expect(201);
+
+      const chat = testApp.fixtures.createChat({
+        title: 'Led Collaboration',
+        team_id: team.id,
+        agent_id: null,
+      });
+
+      testApp.fixtures.createMessage({
+        chat_id: chat.id,
+        sequence: 1,
+        role: 'user',
+        content: 'Plan the release',
+      });
+
+      const res = await testApp
+        .request()
+        .post(`/api/v1/chats/${chat.id}/completions`)
+        .send({})
+        .expect(200);
+
+      expect(res.body.messages[0].agentId).toBe(lead.id);
+    });
+
+    it('leads with the appointed coordinator, not the one whose role is called Coordinator', async () => {
+      const env = await setupValidEnvironment();
+      const appointed = testApp.fixtures.createAgent({
+        name: 'Appointed',
+        model_id: env.model.id,
+      });
+      const namedCoordinator = testApp.fixtures.createAgent({
+        name: 'Named',
+        model_id: env.model.id,
+      });
+
+      const team = (
+        await testApp
+          .request()
+          .post('/api/v1/teams')
+          .send({ name: 'Precedence Desk', strategy: 'coordinator' })
+          .expect(201)
+      ).body;
+
+      await testApp
+        .request()
+        .post(`/api/v1/teams/${team.id}/members`)
+        .send({ agentId: appointed.id, role: 'Writer', isCoordinator: true })
+        .expect(201);
+
+      // The role string the fallback chain looks for. It should lose to the
+      // flag now that the flag can actually be set.
+      await testApp
+        .request()
+        .post(`/api/v1/teams/${team.id}/members`)
+        .send({ agentId: namedCoordinator.id, role: 'Coordinator' })
+        .expect(201);
+
+      const chat = testApp.fixtures.createChat({
+        title: 'Precedence',
+        team_id: team.id,
+        agent_id: null,
+      });
+
+      testApp.fixtures.createMessage({
+        chat_id: chat.id,
+        sequence: 1,
+        role: 'user',
+        content: 'Who leads?',
+      });
+
+      const res = await testApp
+        .request()
+        .post(`/api/v1/chats/${chat.id}/completions`)
+        .send({})
+        .expect(200);
+
+      expect(res.body.messages[0].agentId).toBe(appointed.id);
+    });
+
     it('returns 422 when chat has no agent (owning agent was deleted)', async () => {
       const agent = testApp.fixtures.createAgent({ name: 'Deleted Agent' });
       const chat = testApp.fixtures.createChat({ agent_id: agent.id });
