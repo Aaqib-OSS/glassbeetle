@@ -27,7 +27,7 @@ export interface ApiError {
   readonly offline: boolean;
 }
 
-const OFFLINE_MESSAGE = 'Could not reach the Glassbeetle API. Is it running on port 3000?';
+const OFFLINE_MESSAGE = $localize`Could not reach the Glassbeetle API. Is it running on port 3000?`;
 
 function isApiErrorBody(value: unknown): value is ApiErrorBody {
   return (
@@ -51,7 +51,7 @@ export function toApiError(error: unknown): ApiError {
     return {
       status: 0,
       code: 'UNKNOWN',
-      message: error instanceof Error ? error.message : 'Something went wrong.',
+      message: error instanceof Error ? error.message : $localize`Something went wrong.`,
       details: [],
       offline: false,
     };

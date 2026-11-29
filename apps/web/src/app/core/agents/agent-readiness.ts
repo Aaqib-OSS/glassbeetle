@@ -43,9 +43,9 @@ export function readinessOf(agent: Agent, context: ReadinessContext = NO_MODELS)
   if (context.modelsAvailable && !agent.modelId) {
     return {
       level: 'blocked',
-      label: 'No model',
-      detail: 'This agent has no model assigned, so it cannot run.',
-      remedy: 'Assign a model',
+      label: $localize`No model`,
+      detail: $localize`This agent has no model assigned, so it cannot run.`,
+      remedy: $localize`Assign a model`,
     };
   }
 
@@ -55,18 +55,18 @@ export function readinessOf(agent: Agent, context: ReadinessContext = NO_MODELS)
   if (!guided) {
     return {
       level: 'unguided',
-      label: 'No instructions',
-      detail: 'This agent has no system prompt, instructions or personality to steer it.',
-      remedy: 'Add instructions',
+      label: $localize`No instructions`,
+      detail: $localize`This agent has no system prompt, instructions or personality to steer it.`,
+      remedy: $localize`Add instructions`,
     };
   }
 
   return {
     level: 'ready',
-    label: 'Configured',
+    label: $localize`Configured`,
     detail: context.modelsAvailable
-      ? 'This agent has a model and instructions.'
-      : 'This agent is instructed. It still needs a model, which the API cannot assign yet.',
+      ? $localize`This agent has a model and instructions.`
+      : $localize`This agent is instructed. It still needs a model, which the API cannot assign yet.`,
     remedy: null,
   };
 }

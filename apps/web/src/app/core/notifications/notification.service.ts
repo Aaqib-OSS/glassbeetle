@@ -46,11 +46,11 @@ export class NotificationService {
   }
 
   /** Reports a failed request, preferring the API's validation details. */
-  error(error: unknown, fallback = 'The request failed.'): void {
+  error(error: unknown, fallback = $localize`The request failed.`): void {
     const apiError = toApiError(error);
     const message = describeApiError(apiError) || fallback;
 
-    this.snackBar.open(message, 'Dismiss', {
+    this.snackBar.open(message, $localize`Dismiss`, {
       duration: 8000,
       panelClass: 'gb-snackbar--error',
     });

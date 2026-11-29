@@ -35,14 +35,14 @@ export interface ConfirmDialogData {
 
     <mat-dialog-actions align="end">
       <button matButton cdkFocusInitial (click)="dialogRef.close(false)">
-        {{ data.cancelLabel ?? 'Cancel' }}
+        {{ data.cancelLabel ?? defaultCancelLabel }}
       </button>
       <button
         matButton="filled"
         [class.destructive]="data.destructive !== false"
         (click)="dialogRef.close(true)"
       >
-        {{ data.confirmLabel ?? 'Delete' }}
+        {{ data.confirmLabel ?? defaultConfirmLabel }}
       </button>
     </mat-dialog-actions>
   `,
@@ -62,6 +62,8 @@ export interface ConfirmDialogData {
 export class ConfirmDialog {
   protected readonly dialogRef = inject<MatDialogRef<ConfirmDialog, boolean>>(MatDialogRef);
   protected readonly data = inject<ConfirmDialogData>(MAT_DIALOG_DATA);
+  protected readonly defaultCancelLabel = $localize`Cancel`;
+  protected readonly defaultConfirmLabel = $localize`Delete`;
 }
 
 /**
