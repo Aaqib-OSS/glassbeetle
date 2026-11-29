@@ -16,6 +16,10 @@ import { Overview } from './overview';
 const AGENTS_URL = `${environment.apiBaseUrl}/agents`;
 const MEMORIES_URL = `${environment.apiBaseUrl}/memories`;
 const PROMPTS_URL = `${environment.apiBaseUrl}/system-prompts`;
+const TEAMS_URL = `${environment.apiBaseUrl}/teams`;
+const PROJECTS_URL = `${environment.apiBaseUrl}/projects`;
+const ARTIFACTS_URL = `${environment.apiBaseUrl}/artifacts`;
+const CHATS_URL = `${environment.apiBaseUrl}/chats`;
 
 function createAgent(overrides: Partial<Agent> = {}): Agent {
   return {
@@ -49,12 +53,21 @@ interface SetupOptions {
   agentsActivity?: unknown[];
   memoriesActivity?: unknown[];
   promptsActivity?: unknown[];
+  teamsActivity?: unknown[];
+  projectsActivity?: unknown[];
+  artifactsActivity?: unknown[];
 }
 
-function flushActivity(
-  httpMock: HttpTestingController,
-  events: { agents?: unknown[]; memories?: unknown[]; prompts?: unknown[] } = {},
-) {
+interface ActivityPages {
+  agents?: unknown[];
+  memories?: unknown[];
+  prompts?: unknown[];
+  teams?: unknown[];
+  projects?: unknown[];
+  artifacts?: unknown[];
+}
+
+function flushActivity(httpMock: HttpTestingController, events: ActivityPages = {}) {
   const agents = events.agents ?? [];
   const memories = events.memories ?? [];
   const prompts = events.prompts ?? [];
@@ -70,6 +83,16 @@ function flushActivity(
   httpMock
     .expectOne((req) => req.url === PROMPTS_URL && req.params.get('limit') === '15')
     .flush({ items: prompts, total: prompts.length, limit: 15, offset: 0 });
+
+  for (const [url, items] of [
+    [TEAMS_URL, events.teams ?? []],
+    [PROJECTS_URL, events.projects ?? []],
+    [ARTIFACTS_URL, events.artifacts ?? []],
+  ] as const) {
+    for (const req of httpMock.match((r) => r.url === url && r.params.get('limit') === '15')) {
+      req.flush({ items, total: items.length, limit: 15, offset: 0 });
+    }
+  }
 }
 
 function flushCounts(
@@ -106,6 +129,9 @@ function flushAll(
     agents?: unknown[];
     memoriesActivity?: unknown[];
     promptsActivity?: unknown[];
+    teamsActivity?: unknown[];
+    projectsActivity?: unknown[];
+    artifactsActivity?: unknown[];
   } = {},
 ) {
   flushCounts(httpMock, { memories: options.memories, prompts: options.prompts });
@@ -113,6 +139,9 @@ function flushAll(
     agents: options.agents,
     memories: options.memoriesActivity,
     prompts: options.promptsActivity,
+    teams: options.teamsActivity,
+    projects: options.projectsActivity,
+    artifacts: options.artifactsActivity,
   });
 }
 
@@ -182,6 +211,9 @@ function setup(options: SetupOptions = {}) {
       agents: options.agentsActivity,
       memoriesActivity: options.memoriesActivity,
       promptsActivity: options.promptsActivity,
+      teamsActivity: options.teamsActivity,
+      projectsActivity: options.projectsActivity,
+      artifactsActivity: options.artifactsActivity,
     });
     fixture.detectChanges();
   }
@@ -488,6 +520,103 @@ describe('Overview', () => {
       // Check created vs updated styling
       const createdIcons = root.querySelectorAll('.grid__activity .feed__icon--created');
       expect(createdIcons.length).toBe(2); // prompt and agent
+    });
+
+    it('includes teams, projects and artifacts, newest first, each linking to its page', () => {
+      const agent = createAgent({
+        id: 'agent-1',
+        name: 'Archivist',
+        createdAt: '2026-10-02T10:00:00.000Z',
+        updatedAt: '2026-10-02T10:00:00.000Z',
+      });
+      const project = {
+        id: 'project-1',
+        name: 'Zeta Project',
+        description: 'Quarterly planning',
+        createdAt: '2026-10-01T09:00:00.000Z',
+        updatedAt: '2026-10-02T11:00:00.000Z', // updated
+      };
+      const artifact = {
+        id: 'artifact-1',
+        title: 'Zeta Artifact',
+        type: 'document',
+        createdAt: '2026-10-02T12:00:00.000Z',
+        updatedAt: '2026-10-02T12:00:00.000Z', // created
+      };
+      const team = {
+        id: 'team-1',
+        name: 'Release Crew',
+        description: null,
+        createdAt: '2026-10-02T13:00:00.000Z',
+        updatedAt: '2026-10-02T13:00:00.000Z', // created
+      };
+
+      const { root } = setup({
+        agentsActivity: [agent],
+        projectsActivity: [project],
+        artifactsActivity: [artifact],
+        teamsActivity: [team],
+      });
+
+      const titles = Array.from(root.querySelectorAll('.grid__activity .feed__title'));
+      expect(titles.map((el) => el.textContent?.trim())).toEqual([
+        'Release Crew',
+        'Zeta Artifact',
+        'Zeta Project',
+        'Archivist',
+      ]);
+      expect(titles.map((el) => el.getAttribute('href'))).toEqual([
+        '/teams/team-1',
+        '/artifacts/artifact-1',
+        '/projects/project-1',
+        '/agents/agent-1',
+      ]);
+
+      const icons = Array.from(root.querySelectorAll('.grid__activity .feed__icon')).map((el) =>
+        el.textContent?.trim(),
+      );
+      expect(icons).toEqual(['groups', 'inventory_2', 'folder', 'graph_3']);
+    });
+
+    it('keeps the other collections when one of the new ones fails', () => {
+      const { fixture, root, httpMock } = setup({ flush: false });
+      flushCounts(httpMock);
+
+      const page = (items: unknown[]) => ({ items, total: items.length, limit: 15, offset: 0 });
+      const byUrl =
+        (url: string) => (req: { url: string; params: { get(k: string): string | null } }) =>
+          req.url === url && req.params.get('limit') === '15';
+
+      httpMock.expectOne(byUrl(AGENTS_URL)).flush(page([]));
+      httpMock.expectOne(byUrl(MEMORIES_URL)).flush(page([]));
+      httpMock.expectOne(byUrl(PROMPTS_URL)).flush(page([]));
+      httpMock.expectOne(byUrl(TEAMS_URL)).flush(page([]));
+      httpMock.expectOne(byUrl(PROJECTS_URL)).flush(
+        page([
+          {
+            id: 'project-1',
+            name: 'Zeta Project',
+            description: null,
+            createdAt: '2026-10-02T11:00:00.000Z',
+            updatedAt: '2026-10-02T11:00:00.000Z',
+          },
+        ]),
+      );
+      httpMock
+        .expectOne(byUrl(ARTIFACTS_URL))
+        .error(new ProgressEvent('error'), { status: 500, statusText: 'Server Error' });
+      fixture.detectChanges();
+
+      const titles = Array.from(root.querySelectorAll('.grid__activity .feed__title')).map((el) =>
+        el.textContent?.trim(),
+      );
+      expect(titles).toEqual(['Zeta Project']);
+    });
+
+    it('does not read chats', () => {
+      const { httpMock } = setup();
+
+      expect(httpMock.match((req) => req.url === CHATS_URL)).toHaveLength(0);
     });
   });
 
