@@ -75,22 +75,24 @@ export class FleetSpine {
 
   protected readonly summary = computed(() => {
     if (this.offline()) {
-      return 'The API cannot be reached';
+      return $localize`The API cannot be reached`;
     }
 
     if (!this.roster.loaded()) {
-      return 'Reading the workspace…';
+      return $localize`Reading the workspace…`;
     }
 
     const total = this.roster.total();
     if (total === 0) {
-      return 'No agents in this workspace yet';
+      return $localize`No agents in this workspace yet`;
     }
 
     if (this.roster.truncated()) {
-      return `${total} agents · readiness known for ${this.roster.agents().length} loaded agents only`;
+      const loaded = this.roster.agents().length;
+      return $localize`:@@fleetSpine.truncatedSummary:${total}:total: agents · readiness known for ${loaded}:loaded: loaded agents only`;
     }
 
-    return `${this.roster.readyCount()} of ${total} agents configured`;
+    const ready = this.roster.readyCount();
+    return $localize`:@@fleetSpine.agentsConfigured:${ready}:ready: of ${total}:total: agents configured`;
   });
 }

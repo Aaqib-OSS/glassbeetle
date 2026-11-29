@@ -101,7 +101,7 @@ export function ownerOf(chat: Chat): ChatOwner | null {
 }
 
 /** What to call a chat that was never given a title. */
-export const UNTITLED_CHAT = 'Untitled chat';
+export const UNTITLED_CHAT = $localize`:@@chats.untitledChat:Untitled chat`;
 
 /** A chat's title, or the placeholder the UI shows in its place. */
 export function titleOf(chat: Chat): string {

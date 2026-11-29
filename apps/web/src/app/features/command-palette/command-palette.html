@@ -9,7 +9,9 @@
       aria-controls="palette-results"
       [attr.aria-activedescendant]="activeId()"
       aria-label="Search chats, agents, memory and prompts"
+      i18n-aria-label
       placeholder="Search chats, agents, memory and prompts…"
+      i18n-placeholder
       autocomplete="off"
       spellcheck="false"
       cdkFocusInitial
@@ -30,9 +32,8 @@
         }
       </div>
     } @else if (!items().length) {
-      <p class="palette__empty">
-        Nothing matches <span class="mono">{{ term() }}</span
-        >.
+      <p class="palette__empty" i18n>
+        Nothing matches <span class="mono">{{ term() }}</span>.
       </p>
     } @else {
       @for (group of groups(); track group.name) {
@@ -66,7 +67,7 @@
   </div>
 
   <footer class="palette__footer">
-    <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
-    <span><kbd>↵</kbd> open</span>
+    <span i18n><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
+    <span i18n><kbd>↵</kbd> open</span>
   </footer>
 </div>

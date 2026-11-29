@@ -8,7 +8,7 @@
   [class.trigger--gear]="gear()"
   [attr.aria-expanded]="open()"
   aria-haspopup="dialog"
-  [attr.aria-label]="gear() ? 'Settings' : 'Workspace'"
+  [attr.aria-label]="gear() ? settingsLabel : workspaceLabel"
   (click)="toggle()"
 >
   @if (gear()) {
@@ -36,7 +36,7 @@
   (backdropClick)="close()"
   (detach)="close()"
 >
-  <div class="panel" role="dialog" aria-label="Workspace">
+  <div class="panel" role="dialog" aria-label="Workspace" i18n-aria-label>
     <!-- ── Identity ───────────────────────────────────────────────── -->
     <header class="panel__head">
       <span class="mark mark--large" aria-hidden="true">
@@ -47,9 +47,9 @@
         <p class="panel__sub">
           <span class="mono">{{ version() ?? '—' }}</span>
           @if (desktop.isDesktop) {
-            · desktop
+            <ng-container i18n>· desktop</ng-container>
           } @else {
-            · browser
+            <ng-container i18n>· browser</ng-container>
           }
         </p>
       </div>
@@ -58,21 +58,21 @@
     <!-- ── Live state ─────────────────────────────────────────────── -->
     <section class="panel__block">
       <div class="row">
-        <span class="row__label">Backend</span>
+        <span class="row__label" i18n>Backend</span>
         <span class="row__value">
           <span class="dot" [class]="'dot--' + status.state()" aria-hidden="true"></span>
           @switch (status.state()) {
             @case ('checking') {
-              connecting
+              <ng-container i18n>connecting</ng-container>
             }
             @case ('online') {
-              online
+              <ng-container i18n>online</ng-container>
             }
             @case ('degraded') {
-              degraded
+              <ng-container i18n>degraded</ng-container>
             }
             @case ('offline') {
-              unreachable
+              <ng-container i18n>unreachable</ng-container>
             }
           }
         </span>
@@ -80,11 +80,11 @@
 
       @if (status.health(); as health) {
         <div class="row">
-          <span class="row__label">Service</span>
+          <span class="row__label" i18n>Service</span>
           <span class="row__value mono">{{ health.service }}</span>
         </div>
         <div class="row">
-          <span class="row__label">Uptime</span>
+          <span class="row__label" i18n>Uptime</span>
           <span class="row__value mono">{{ uptime() }}</span>
         </div>
       } @else if (status.error(); as failure) {
@@ -92,8 +92,8 @@
       }
 
       <div class="row">
-        <span class="row__label">Storage</span>
-        <span class="row__value">on this machine</span>
+        <span class="row__label" i18n>Storage</span>
+        <span class="row__value" i18n>on this machine</span>
       </div>
     </section>
 
@@ -101,15 +101,15 @@
     <section class="panel__block panel__block--tiles">
       <button class="tile" type="button" (click)="go('/agents')">
         <span class="tile__value mono">{{ roster.total() }}</span>
-        <span class="tile__label">agents</span>
+        <span class="tile__label" i18n>{roster.total(), plural, =1 {agent} other {agents}}</span>
       </button>
       <button class="tile" type="button" (click)="go('/memory')">
         <span class="tile__value mono">{{ memoryCount() ?? '—' }}</span>
-        <span class="tile__label">memories</span>
+        <span class="tile__label" i18n>{memoryCount() ?? 0, plural, =1 {memory} other {memories}}</span>
       </button>
       <button class="tile" type="button" (click)="go('/prompts')">
         <span class="tile__value mono">{{ promptCount() ?? '—' }}</span>
-        <span class="tile__label">prompts</span>
+        <span class="tile__label" i18n>{promptCount() ?? 0, plural, =1 {prompt} other {prompts}}</span>
       </button>
 
       <!-- Spanning the row rather than crowding in as a fourth column: it is
@@ -123,7 +123,7 @@
 
     <!-- ── Quick actions ──────────────────────────────────────────── -->
     <section class="panel__block">
-      <p class="panel__legend">Create</p>
+      <p class="panel__legend" i18n>Create</p>
       @for (action of createActions; track action.path) {
         <button
           class="action"
@@ -140,12 +140,13 @@
     <!-- ── Appearance ─────────────────────────────────────────────── -->
     <section class="panel__block">
       <div class="row row--control">
-        <span class="row__label">Appearance</span>
-        <div class="segmented" role="group" aria-label="Appearance">
+        <span class="row__label" i18n>Appearance</span>
+        <div class="segmented" role="group" aria-label="Appearance" i18n-aria-label>
           <button
             type="button"
             [class.segmented--on]="theme.mode() === 'light'"
             (click)="theme.set('light')"
+            i18n
           >
             Light
           </button>
@@ -153,6 +154,7 @@
             type="button"
             [class.segmented--on]="theme.mode() === 'dark'"
             (click)="theme.set('dark')"
+            i18n
           >
             Dark
           </button>
@@ -164,12 +166,12 @@
     <footer class="panel__foot">
       <button class="link" type="button" (click)="openExternal(apiDocsUrl)">
         <mat-icon class="link__icon">api</mat-icon>
-        API reference
+        <ng-container i18n>API reference</ng-container>
         <mat-icon class="link__out">open_in_new</mat-icon>
       </button>
       <button class="link" type="button" (click)="openExternal(repositoryUrl)">
         <mat-icon class="link__icon">code</mat-icon>
-        Source
+        <ng-container i18n>Source</ng-container>
         <mat-icon class="link__out">open_in_new</mat-icon>
       </button>
     </footer>

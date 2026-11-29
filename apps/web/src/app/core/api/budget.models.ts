@@ -4,9 +4,9 @@ export type BudgetPeriod = (typeof BUDGET_PERIODS)[number];
 
 /** How each period reads in a sentence about what is left. */
 export const BUDGET_PERIOD_LABEL: Record<BudgetPeriod, string> = {
-  daily: 'today',
-  weekly: 'this week',
-  monthly: 'this month',
+  daily: $localize`today`,
+  weekly: $localize`this week`,
+  monthly: $localize`this month`,
 };
 
 /**

@@ -53,7 +53,7 @@ const RING = 2 * Math.PI * 7;
         @if (spend.hasLimit()) {
           <span class="meter__amount mono">{{ amount() }}</span>
         } @else {
-          <span class="meter__amount meter__amount--invite">Budget</span>
+          <span class="meter__amount meter__amount--invite" i18n>Budget</span>
         }
 
         <span class="sr-only">{{ summary() }}</span>
@@ -94,21 +94,26 @@ export class SpendMeter {
     const budget = this.spend.budget();
 
     if (!budget || budget.limitUsd === null) {
-      return 'No spending budget set — choose what completions may cost';
+      return $localize`No spending budget set — choose what completions may cost`;
     }
 
     const period = BUDGET_PERIOD_LABEL[budget.period];
-    const of = `of ${this.spend.money(budget.limitUsd)} ${period}`;
+    const limitFormatted = this.spend.money(budget.limitUsd);
 
     if (!this.spend.hasRecordedSpend()) {
       // Saying "all of it is left" would present an unmeasured budget as a
       // measurement. Nothing has been charged, and that is the fact.
-      return `${this.spend.money(budget.limitUsd)} budgeted ${period} · nothing charged yet`;
+      return $localize`:@@spendMeter.nothingCharged:${limitFormatted}:limit: budgeted ${period}:period: · nothing charged yet`;
     }
 
-    return budget.remainingUsd !== null && budget.remainingUsd < 0
-      ? `${this.spend.money(Math.abs(budget.remainingUsd))} over the budget ${of.slice(3)}`
-      : `${this.amount()} left ${of} · ${this.spend.money(budget.spentUsd)} spent`;
+    if (budget.remainingUsd !== null && budget.remainingUsd < 0) {
+      const overFormatted = this.spend.money(Math.abs(budget.remainingUsd));
+      return $localize`:@@spendMeter.overBudget:${overFormatted}:over: over the ${limitFormatted}:limit: ${period}:period: budget`;
+    }
+
+    const remainingFormatted = this.amount();
+    const spentFormatted = this.spend.money(budget.spentUsd);
+    return $localize`:@@spendMeter.remaining:${remainingFormatted}:remaining: left of ${limitFormatted}:limit: ${period}:period: · ${spentFormatted}:spent: spent`;
   });
 
   protected open(): void {

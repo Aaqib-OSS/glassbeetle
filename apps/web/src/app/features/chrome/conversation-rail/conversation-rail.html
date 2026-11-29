@@ -6,7 +6,7 @@
     (click)="navigated.emit()"
   >
     <mat-icon class="start__icon">add_circle</mat-icon>
-    <span class="start__label">New chat</span>
+    <span class="start__label" i18n>New chat</span>
     <kbd class="start__key">{{ commandKey() }}N</kbd>
   </a>
 </div>
@@ -31,15 +31,15 @@
 </ul>
 
 @if (roster.truncated()) {
-  <p class="chats__empty">
+  <p class="chats__empty" i18n>
     Agent details loaded for {{ roster.agents().length }} of {{ roster.total() }} agents.
     <a routerLink="/agents" (click)="navigated.emit()">View all agents</a>
   </p>
 }
 
-<section class="chats" aria-label="Conversations">
+<section class="chats" aria-label="Conversations" i18n-aria-label>
   <div class="chats__head">
-    <h2 class="chats__title">Conversations</h2>
+    <h2 class="chats__title" i18n>Conversations</h2>
     @if (conversations.loaded() && conversations.total()) {
       <span class="chats__count mono">{{ conversations.total() }}</span>
     }
@@ -52,7 +52,9 @@
         class="filter__input"
         type="search"
         placeholder="Filter conversations"
+        i18n-placeholder
         aria-label="Filter conversations by title or agent"
+        i18n-aria-label
         [value]="filter()"
         (input)="filter.set($any($event.target).value)"
       />
@@ -72,16 +74,16 @@
     } @else if (!conversations.chats().length) {
       <p class="chats__empty">
         @if (conversations.failed()) {
-          The conversations could not be read.
-          <button class="chats__retry" type="button" (click)="conversations.refresh()">
+          <ng-container i18n>The conversations could not be read.</ng-container>
+          <button class="chats__retry" type="button" (click)="conversations.refresh()" i18n>
             Try again
           </button>
         } @else {
-          No conversations yet. Whatever you start appears here.
+          <ng-container i18n>No conversations yet. Whatever you start appears here.</ng-container>
         }
       </p>
     } @else if (!sections().length) {
-      <p class="chats__empty">Nothing here matches “{{ filter() }}”.</p>
+      <p class="chats__empty" i18n>Nothing here matches “{{ filter() }}”.</p>
     } @else {
       @for (section of sections(); track section.key) {
         <div class="group">
@@ -108,8 +110,9 @@
                 class="group__open"
                 [routerLink]="['/projects', section.projectId]"
                 matTooltip="Open the project"
+                i18n-matTooltip
                 matTooltipPosition="right"
-                [attr.aria-label]="'Open the project ' + section.label"
+                [attr.aria-label]="openProjectAriaLabel(section.label)"
                 (click)="navigated.emit()"
               >
                 <mat-icon>arrow_outward</mat-icon>
@@ -134,16 +137,16 @@
                       </span>
                       <span class="chat__meta">
                         @if (entry.team) {
-                          <mat-icon class="chat__kind" aria-label="Team">groups</mat-icon>
+                          <mat-icon class="chat__kind" aria-label="Team" i18n-aria-label>groups</mat-icon>
                         }
                         @if (entry.owner) {
                           <span class="chat__owner">{{ entry.owner }}</span>
                         } @else {
-                          <span class="chat__owner unset">Owner deleted</span>
+                          <span class="chat__owner unset" i18n>Owner deleted</span>
                         }
                         <span class="chat__sep" aria-hidden="true">·</span>
                         @if (entry.state === 'running') {
-                          <span class="chat__working">working</span>
+                          <span class="chat__working" i18n>working</span>
                         } @else {
                           <time class="chat__time" [attr.datetime]="entry.chat.updatedAt">
                             {{ entry.chat.updatedAt | relativeTime }}
@@ -169,8 +172,8 @@
       }
 
       @if (conversations.truncated() && !filtering()) {
-        <a class="chats__all" routerLink="/chats" (click)="navigated.emit()">
-          All {{ conversations.total() }} chats
+        <a class="chats__all" routerLink="/chats" (click)="navigated.emit()" i18n>
+          {conversations.total(), plural, =1 {All 1 chat} other {All {{ conversations.total() }} chats}}
           <mat-icon>arrow_forward</mat-icon>
         </a>
       }
@@ -178,7 +181,7 @@
   </div>
 </section>
 
-<section class="workspace" aria-label="Workspace">
+<section class="workspace" aria-label="Workspace" i18n-aria-label>
   <button
     class="workspace__toggle"
     type="button"
@@ -188,7 +191,7 @@
     <mat-icon class="group__chevron" [class.group__chevron--closed]="!workspaceOpen()">
       expand_more
     </mat-icon>
-    <span class="workspace__label">Workspace</span>
+    <span class="workspace__label" i18n>Workspace</span>
   </button>
 
   @if (workspaceOpen()) {
@@ -221,10 +224,8 @@
   <button
     class="foot__button"
     type="button"
-    [attr.aria-label]="theme.mode() === 'dark' ? 'Switch to light' : 'Switch to dark'"
-    [matTooltip]="
-      (theme.mode() === 'dark' ? 'Light' : 'Dark') + ' appearance  ' + commandKey() + '⇧L'
-    "
+    [attr.aria-label]="themeModeAriaLabel()"
+    [matTooltip]="themeModeTooltip()"
     matTooltipPosition="above"
     (click)="theme.toggle()"
   >
@@ -237,9 +238,8 @@
     [class.foot__button--off]="notifications.muted()"
     [attr.aria-pressed]="!notifications.muted()"
     aria-label="Notifications"
-    [matTooltip]="
-      notifications.muted() ? 'Notifications off — errors still show' : 'Notifications on'
-    "
+    i18n-aria-label
+    [matTooltip]="notificationsTooltip()"
     matTooltipPosition="above"
     (click)="notifications.toggleMuted()"
   >
@@ -250,8 +250,9 @@
     class="foot__button foot__button--end"
     type="button"
     aria-label="Hide the rail"
+    i18n-aria-label
     aria-expanded="true"
-    [matTooltip]="'Hide the rail  ' + commandKey() + 'B'"
+    [matTooltip]="hideRailTooltip()"
     matTooltipPosition="above"
     (click)="hide.emit()"
   >
