@@ -25,7 +25,7 @@ the `question` label.
 ## Contributors ✨
 
 <!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
-[![All Contributors](https://img.shields.io/badge/all_contributors-27-orange.svg?style=flat-square)](#contributors-)
+[![All Contributors](https://img.shields.io/badge/all_contributors-28-orange.svg?style=flat-square)](#contributors-)
 <!-- ALL-CONTRIBUTORS-BADGE:END -->
 
 Maintained by the [all-contributors](https://allcontributors.org) bot. Emoji
@@ -71,6 +71,7 @@ each one means.
       <td align="center" valign="top" width="14.28%"><a href="https://ziadtaham.github.io/ziad-taha-portfolio"><img src="https://avatars.githubusercontent.com/u/138917054?v=4&size=100" width="100px" height="100px" alt="Ziad Taha"/><br /><sub><b>Ziad Taha</b></sub></a><br /><a href="https://github.com/Open-Glassbeetle/glassbeetle/commits?author=ZiadtahaM" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://haseemajaz.com"><img src="https://avatars.githubusercontent.com/u/41672065?v=4&size=100" width="100px" height="100px" alt="Haseem Ajaz"/><br /><sub><b>Haseem Ajaz</b></sub></a><br /><a href="https://github.com/Open-Glassbeetle/glassbeetle/commits?author=haseemajaz" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/WTFitsmemyself"><img src="https://avatars.githubusercontent.com/u/77008435?v=4&size=100" width="100px" height="100px" alt="hosyn"/><br /><sub><b>hosyn</b></sub></a><br /><a href="https://github.com/Open-Glassbeetle/glassbeetle/commits?author=WTFitsmemyself" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://columbus-labs.com"><img src="https://avatars.githubusercontent.com/u/287001685?v=4&size=100" width="100px" height="100px" alt="Columbus Labs"/><br /><sub><b>Columbus Labs</b></sub></a><br /><a href="https://github.com/Open-Glassbeetle/glassbeetle/commits?author=ColumbusLabs" title="Code">💻</a></td>
     </tr>
   </tbody>
 </table>
