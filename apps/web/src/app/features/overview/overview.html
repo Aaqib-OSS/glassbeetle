@@ -1,27 +1,26 @@
 <div class="view">
   <header class="view__head">
     <div>
-      <h1 class="view__title">Workspace</h1>
+      <h1 class="view__title" i18n>Workspace</h1>
       <p class="view__subtitle">
         @if (roster.loaded()) {
-          {{ roster.total() }}
-          {{ roster.total() === 1 ? 'agent' : 'agents' }}
+          <ng-container i18n>{roster.total(), plural, =1 {1 agent} other {{{roster.total()}} agents}}</ng-container>
           @if (roster.truncated()) {
-            · showing {{ roster.agents().length }} · {{ needsAttention() }} loaded agents need attention
+            <ng-container i18n> · showing {{ roster.agents().length }} · {needsAttention(), plural, =1 {1 loaded agent needs attention} other {{{needsAttention()}} loaded agents need attention}}</ng-container>
           } @else if (needsAttention()) {
-            · <span class="attention">{{ needsAttention() }} need attention</span>
+            · <span class="attention" i18n>{needsAttention(), plural, =1 {1 needs attention} other {{{needsAttention()}} need attention}}</span>
           } @else if (roster.total()) {
-            · all configured
+            <ng-container i18n> · all configured</ng-container>
           }
         } @else {
-          Loading the roster…
+          <ng-container i18n>Loading the roster…</ng-container>
         }
       </p>
     </div>
 
     <button matButton (click)="refresh()">
       <mat-icon>refresh</mat-icon>
-      Refresh
+      <ng-container i18n>Refresh</ng-container>
     </button>
   </header>
 
@@ -31,17 +30,12 @@
       class="grid__roster"
       icon="graph_3"
       title="Agents"
-      [subtitle]="
-        roster.loaded()
-          ? roster.truncated()
-            ? roster.readyCount() + ' of ' + roster.agents().length + ' loaded agents ready to run'
-            : roster.readyCount() + ' of ' + roster.total() + ' ready to run'
-          : ''
-      "
+      i18n-title
+      [subtitle]="agentsSubtitle()"
       flush
     >
       <a matButton panel-actions routerLink="/agents">
-        Manage
+        <ng-container i18n>Manage</ng-container>
         <mat-icon iconPositionEnd>arrow_forward</mat-icon>
       </a>
 
@@ -58,14 +52,14 @@
       } @else if (!roster.total()) {
         <div class="blank">
           <mat-icon class="blank__icon">graph_3</mat-icon>
-          <p class="blank__title">No agents in this workspace</p>
-          <p class="blank__text">
+          <p class="blank__title" i18n>No agents in this workspace</p>
+          <p class="blank__text" i18n>
             An agent bundles a model, a system prompt and its own private memory. Create one to get
             started.
           </p>
           <a matButton="filled" routerLink="/agents" [queryParams]="{ new: 1 }">
             <mat-icon>add</mat-icon>
-            New agent
+            <ng-container i18n>New agent</ng-container>
           </a>
         </div>
       } @else {
@@ -82,11 +76,11 @@
                 @if (entry.agent.personality) {
                   {{ entry.agent.personality }}
                 } @else {
-                  <span class="unset">No personality set</span>
+                  <span class="unset" i18n>No personality set</span>
                 }
               </p>
 
-              <div class="card__meter" [attr.aria-label]="entry.configured + '% configured'">
+              <div class="card__meter" [attr.aria-label]="configuredLabel(entry.configured)">
                 <div
                   class="card__meter-fill"
                   [class]="'card__meter-fill--' + entry.readiness.level"
@@ -95,7 +89,7 @@
               </div>
 
               <div class="card__foot">
-                <span class="mono">{{ entry.configured }}% configured</span>
+                <span class="mono" i18n>{{ entry.configured }}% configured</span>
                 @if (entry.readiness.remedy) {
                   <span class="card__remedy">{{ entry.readiness.remedy }}</span>
                 }
@@ -111,7 +105,9 @@
       class="grid__activity"
       icon="history"
       title="Recent changes"
+      i18n-title
       subtitle="Changes to agents, teams, projects, artifacts, memories and prompts"
+      i18n-subtitle
       flush
     >
       @if (!activityLoaded()) {
@@ -129,8 +125,8 @@
       } @else if (!events().length) {
         <div class="blank blank--compact">
           <mat-icon class="blank__icon">history</mat-icon>
-          <p class="blank__title">Nothing has changed yet</p>
-          <p class="blank__text">Creating an agent, a memory or a prompt will show up here.</p>
+          <p class="blank__title" i18n>Nothing has changed yet</p>
+          <p class="blank__text" i18n>Creating an agent, a memory or a prompt will show up here.</p>
         </div>
       } @else {
         <ul class="feed">
@@ -162,7 +158,7 @@
     </gb-panel>
 
     <!-- ── Context ────────────────────────────────────────────────── -->
-    <gb-panel class="grid__context" icon="layers" title="Shared context">
+    <gb-panel class="grid__context" icon="layers" title="Shared context" i18n-title>
       <ul class="stats">
         <li class="stat">
           <a class="stat__link" routerLink="/memory">
@@ -174,7 +170,7 @@
                 <gb-skeleton width="1.5rem" height="1.25rem" />
               }
             </span>
-            <span class="stat__label">Shared memories</span>
+            <span class="stat__label" i18n>Shared memories</span>
           </a>
         </li>
         <li class="stat">
@@ -187,38 +183,52 @@
                 <gb-skeleton width="1.5rem" height="1.25rem" />
               }
             </span>
-            <span class="stat__label">System prompts</span>
+            <span class="stat__label" i18n>System prompts</span>
           </a>
         </li>
       </ul>
     </gb-panel>
 
     <!-- ── Platform ───────────────────────────────────────────────── -->
-    <gb-panel class="grid__runtime" icon="deployed_code" title="Platform">
+    <gb-panel class="grid__runtime" icon="deployed_code" title="Platform" i18n-title>
       <!-- What this build can actually do. The deck's workspace panel already
            reports whether the API is answering, so this answers the different
            question of which parts of it exist yet. -->
       <ul class="capabilities">
         <li class="capability">
-          <span class="capability__name">Database</span>
+          <span class="capability__name" i18n>Database</span>
           <span
             class="pill"
             [class.pill--ok]="databaseCheck()?.status === 'up'"
             [class.pill--error]="databaseCheck()?.status === 'down'"
             [class.pill--idle]="!databaseCheck()"
           >
-            {{ databaseCheck()?.status ?? 'unknown' }}
+            @switch (databaseCheck()?.status) {
+              @case ('up') {
+                <ng-container i18n>up</ng-container>
+              }
+              @case ('down') {
+                <ng-container i18n>down</ng-container>
+              }
+              @default {
+                <ng-container i18n>unknown</ng-container>
+              }
+            }
           </span>
         </li>
 
         <li class="capability">
-          <span class="capability__name">Model catalogue</span>
+          <span class="capability__name" i18n>Model catalogue</span>
           <span
             class="pill"
             [class.pill--ok]="capabilities.modelsAvailable()"
             [class.pill--idle]="!capabilities.modelsAvailable()"
           >
-            {{ capabilities.modelsAvailable() ? 'available' : 'no endpoint' }}
+            @if (capabilities.modelsAvailable()) {
+              <ng-container i18n>available</ng-container>
+            } @else {
+              <ng-container i18n>no endpoint</ng-container>
+            }
           </span>
         </li>
 
@@ -232,13 +242,13 @@
             >
               @switch (capabilities.surfaces()[surface.key]) {
                 @case ('available') {
-                  available
+                  <ng-container i18n>available</ng-container>
                 }
                 @case ('missing') {
-                  no endpoint
+                  <ng-container i18n>no endpoint</ng-container>
                 }
                 @default {
-                  unknown
+                  <ng-container i18n>unknown</ng-container>
                 }
               }
             </span>
@@ -246,7 +256,7 @@
         }
       </ul>
 
-      <p class="note">
+      <p class="note" i18n>
         The API for projects, artifacts, analytics, providers and models is in place. The screens
         for providers, credentials and models are not built yet.
       </p>

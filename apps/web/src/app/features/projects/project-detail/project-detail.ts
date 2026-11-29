@@ -158,6 +158,24 @@ export class ProjectDetail {
     this.loads.next(projectId);
   }
 
+  protected readonly projectNotFoundTitle = $localize`:Error title:Project not found`;
+  protected readonly loadProjectErrorTitle = $localize`:Error title:Could not load this project`;
+  protected readonly projectNotFoundText = $localize`:Error message:It may have been deleted in another window.`;
+  protected readonly replaceImageLabel = $localize`:Button label:Replace image`;
+  protected readonly addImageLabel = $localize`:Button label:Add image`;
+
+  protected chatSubtitle(total: number): string | undefined {
+    return total
+      ? $localize`:Project chat count:{total, plural, =1 {1 chat} other {${total} chats}}`
+      : undefined;
+  }
+
+  protected artifactSubtitle(total: number): string | undefined {
+    return total
+      ? $localize`:Project artifact count:{total, plural, =1 {1 artifact} other {${total} artifacts}}`
+      : undefined;
+  }
+
   protected edit(): void {
     const project = this.project();
     if (!project) {
@@ -193,7 +211,10 @@ export class ProjectDetail {
     }
 
     if (!ACCEPTED_PICTURE_TYPES.includes(file.type)) {
-      this.notify.error(null, 'Images must be JPEG, PNG, WebP or GIF. SVG is not accepted.');
+      this.notify.error(
+        null,
+        $localize`:Image type validation error:Images must be JPEG, PNG, WebP or GIF. SVG is not accepted.`,
+      );
       return;
     }
 
@@ -207,9 +228,9 @@ export class ProjectDetail {
     try {
       const updated = await firstValueFrom(this.projects.uploadImage(project.id, file));
       this.project.set(updated);
-      this.notify.success('Image uploaded.');
+      this.notify.success($localize`:Success notification:Image uploaded.`);
     } catch (error) {
-      this.notify.error(error, 'Could not upload the image.');
+      this.notify.error(error, $localize`:Error notification:Could not upload the image.`);
     } finally {
       this.uploading.set(false);
     }
@@ -226,9 +247,9 @@ export class ProjectDetail {
     try {
       await firstValueFrom(this.projects.removeImage(project.id));
       this.project.set({ ...project, hasImage: false });
-      this.notify.success('Image removed.');
+      this.notify.success($localize`:Success notification:Image removed.`);
     } catch (error) {
-      this.notify.error(error, 'Could not remove the image.');
+      this.notify.error(error, $localize`:Error notification:Could not remove the image.`);
     } finally {
       this.uploading.set(false);
     }
@@ -241,11 +262,9 @@ export class ProjectDetail {
     }
 
     const confirmed = await confirm(this.dialog, {
-      title: 'Delete project?',
-      message:
-        `“${project.name}” will be deleted. Its conversations and artifacts are kept ` +
-        `and become unfiled.`,
-      confirmLabel: 'Delete',
+      title: $localize`:Delete project dialog title:Delete project?`,
+      message: $localize`:Delete project dialog message:“${project.name}” will be deleted. Its conversations and artifacts are kept and become unfiled.`,
+      confirmLabel: $localize`:Delete project dialog confirm button:Delete`,
     });
 
     if (!confirmed) {
@@ -254,11 +273,11 @@ export class ProjectDetail {
 
     try {
       await firstValueFrom(this.projects.remove(project.id));
-      this.notify.success('Project deleted.');
+      this.notify.success($localize`:Success notification:Project deleted.`);
       this.conversations.refresh();
       void this.router.navigate(['/projects']);
     } catch (error) {
-      this.notify.error(error, 'Could not delete the project.');
+      this.notify.error(error, $localize`:Error notification:Could not delete the project.`);
     }
   }
 
@@ -274,9 +293,12 @@ export class ProjectDetail {
     }
 
     if (owner.kind === 'agent') {
-      return this.roster.agents().find((agent) => agent.id === owner.id)?.name ?? 'Agent';
+      return (
+        this.roster.agents().find((agent) => agent.id === owner.id)?.name ??
+        $localize`:Owner fallback:Agent`
+      );
     }
 
-    return this.conversations.teamName(owner.id) ?? 'Team';
+    return this.conversations.teamName(owner.id) ?? $localize`:Owner fallback:Team`;
   }
 }

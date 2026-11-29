@@ -1,4 +1,3 @@
-import { TitleCasePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -44,7 +43,6 @@ import { Skeleton } from '../../shared/ui/skeleton';
     Panel,
     ReactiveFormsModule,
     Skeleton,
-    TitleCasePipe,
   ],
   templateUrl: './budget.html',
   styleUrl: './budget.scss',
@@ -77,7 +75,7 @@ export class Budget {
   /** The period, written out for the current setting. */
   protected readonly periodPhrase = computed(() => {
     const period = this.budget()?.period;
-    return period ? BUDGET_PERIOD_LABEL[period] : 'this period';
+    return period ? BUDGET_PERIOD_LABEL[period] : $localize`:Budget period phrase:this period`;
   });
 
   /** When the current period rolls over, in the user's own words. */
@@ -97,6 +95,28 @@ export class Budget {
       return new Date(end).toISOString();
     }
   });
+
+  protected readonly renewsSubtitle = computed(() => {
+    const at = this.renewsAt();
+    return at
+      ? $localize`:Budget renews subtitle:Renews ${at}`
+      : $localize`:Budget renews subtitle:Renews —`;
+  });
+
+  protected barAriaLabel(spent: string, limit: string): string {
+    return $localize`:Aria label for budget usage bar:${spent} of ${limit} used`;
+  }
+
+  protected periodOptionLabel(period: (typeof BUDGET_PERIODS)[number]): string {
+    switch (period) {
+      case 'daily':
+        return $localize`:Budget period option:Daily`;
+      case 'weekly':
+        return $localize`:Budget period option:Weekly`;
+      case 'monthly':
+        return $localize`:Budget period option:Monthly`;
+    }
+  }
 
   constructor() {
     this.load();
@@ -138,7 +158,7 @@ export class Budget {
     const patch = this.buildPatch();
 
     if (Object.keys(patch).length === 0) {
-      this.notify.success('Nothing to save.');
+      this.notify.success($localize`:Notification:Nothing to save.`);
       return;
     }
 
@@ -150,11 +170,11 @@ export class Budget {
         this.spend.set(budget);
         this.form.markAsPristine();
         this.reset();
-        this.notify.success('Budget saved.');
+        this.notify.success($localize`:Notification:Budget saved.`);
       },
       error: (error: unknown) => {
         this.saving.set(false);
-        this.notify.error(error, 'Could not save the budget.');
+        this.notify.error(error, $localize`:Notification:Could not save the budget.`);
       },
     });
   }
@@ -169,11 +189,13 @@ export class Budget {
         this.spend.set(budget);
         this.form.markAsPristine();
         this.reset();
-        this.notify.success('Budget removed. Spending is still reported.');
+        this.notify.success(
+          $localize`:Notification:Budget removed. Spending is still reported.`,
+        );
       },
       error: (error: unknown) => {
         this.saving.set(false);
-        this.notify.error(error, 'Could not remove the budget.');
+        this.notify.error(error, $localize`:Notification:Could not remove the budget.`);
       },
     });
   }

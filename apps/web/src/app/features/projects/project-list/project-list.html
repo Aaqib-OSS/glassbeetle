@@ -1,13 +1,13 @@
 <div class="view">
   <header class="view__head">
     <div>
-      <h1 class="view__title">Projects</h1>
-      <p class="view__subtitle">
+      <h1 class="view__title" i18n>Projects</h1>
+      <p class="view__subtitle" i18n>
         A project keeps the conversations about one piece of work, and what they produced, together.
       </p>
     </div>
 
-    <button matButton="filled" (click)="create()">
+    <button matButton="filled" (click)="create()" i18n>
       <mat-icon>add</mat-icon>
       New project
     </button>
@@ -21,7 +21,9 @@
           class="search__input"
           type="search"
           placeholder="Filter by name"
+          i18n-placeholder
           aria-label="Filter projects by name"
+          i18n-aria-label
           [value]="list.searchTerm()"
           (input)="list.setSearch($any($event.target).value)"
         />
@@ -30,6 +32,7 @@
             matIconButton
             class="search__clear"
             aria-label="Clear the filter"
+            i18n-aria-label
             (click)="list.clearSearch()"
           >
             <mat-icon>close</mat-icon>
@@ -37,8 +40,8 @@
         }
       </div>
 
-      <span class="toolbar__count mono">
-        {{ list.total() }} {{ list.total() === 1 ? 'project' : 'projects' }}
+      <span class="toolbar__count mono" i18n>
+        {list.total(), plural, =1 {1 project} other {{{list.total()}} projects}}
       </span>
     </div>
 
@@ -57,9 +60,9 @@
     } @else if (list.error(); as error) {
       <div class="blank">
         <mat-icon class="blank__icon">cloud_off</mat-icon>
-        <p class="blank__title">Could not load projects</p>
+        <p class="blank__title" i18n>Could not load projects</p>
         <p class="blank__text">{{ error.message }}</p>
-        <button matButton="filled" (click)="list.reload()">
+        <button matButton="filled" (click)="list.reload()" i18n>
           <mat-icon>refresh</mat-icon>
           Try again
         </button>
@@ -68,19 +71,19 @@
       @if (list.search()) {
         <div class="blank">
           <mat-icon class="blank__icon">search_off</mat-icon>
-          <p class="blank__title">No matching projects</p>
-          <p class="blank__text">No project name contains “{{ list.search() }}”.</p>
-          <button matButton (click)="list.clearSearch()">Clear the filter</button>
+          <p class="blank__title" i18n>No matching projects</p>
+          <p class="blank__text" i18n>No project name contains “{{ list.search() }}”.</p>
+          <button matButton (click)="list.clearSearch()" i18n>Clear the filter</button>
         </div>
       } @else {
         <div class="blank">
           <mat-icon class="blank__icon">folder</mat-icon>
-          <p class="blank__title">No projects yet</p>
-          <p class="blank__text">
+          <p class="blank__title" i18n>No projects yet</p>
+          <p class="blank__text" i18n>
             Conversations work without one. A project is worth making once several chats are about
             the same thing and you want them, and their artifacts, in one place.
           </p>
-          <button matButton="filled" (click)="create()">
+          <button matButton="filled" (click)="create()" i18n>
             <mat-icon>add</mat-icon>
             New project
           </button>
@@ -95,13 +98,16 @@
               <span class="row__text">
                 <span class="row__name">{{ project.name }}</span>
                 <span class="row__desc" [class.row__desc--empty]="!project.description">
-                  {{ project.description || 'No description' }}
+                  @if (project.description) {
+                    {{ project.description }}
+                  } @else {
+                    <ng-container i18n>No description</ng-container>
+                  }
                 </span>
               </span>
-              <span class="row__counts mono">
-                {{ project.chatCount }} {{ project.chatCount === 1 ? 'chat' : 'chats' }} ·
-                {{ project.artifactCount }}
-                {{ project.artifactCount === 1 ? 'artifact' : 'artifacts' }}
+              <span class="row__counts mono" i18n>
+                {project.chatCount, plural, =1 {1 chat} other {{{project.chatCount}} chats}} ·
+                {project.artifactCount, plural, =1 {1 artifact} other {{{project.artifactCount}} artifacts}}
               </span>
               <time
                 class="row__time"
@@ -115,7 +121,7 @@
             <button
               matIconButton
               [matMenuTriggerFor]="menu"
-              [attr.aria-label]="'More actions for ' + project.name"
+              [attr.aria-label]="moreActionsAriaLabel(project.name)"
             >
               <mat-icon>more_vert</mat-icon>
             </button>
@@ -123,15 +129,15 @@
             <mat-menu #menu>
               <a mat-menu-item routerLink="/chats/new" [queryParams]="{ projectId: project.id }">
                 <mat-icon>edit_square</mat-icon>
-                <span>New chat here</span>
+                <span i18n>New chat here</span>
               </a>
               <button mat-menu-item (click)="edit(project)">
                 <mat-icon>edit</mat-icon>
-                <span>Edit</span>
+                <span i18n>Edit</span>
               </button>
               <button mat-menu-item class="danger" (click)="remove(project)">
                 <mat-icon>delete</mat-icon>
-                <span>Delete</span>
+                <span i18n>Delete</span>
               </button>
             </mat-menu>
           </li>

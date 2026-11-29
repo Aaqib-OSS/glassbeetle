@@ -77,9 +77,9 @@ export class Overview implements OnInit {
 
   /** Surfaces whose availability is probed at startup, in display order. */
   protected readonly probedSurfaces = [
-    { key: 'projects', label: 'Projects' },
-    { key: 'artifacts', label: 'Artifacts' },
-    { key: 'analytics', label: 'Analytics' },
+    { key: 'projects', label: $localize`:Surface label:Projects` },
+    { key: 'artifacts', label: $localize`:Surface label:Artifacts` },
+    { key: 'analytics', label: $localize`:Surface label:Analytics` },
   ] as const;
   protected readonly entityLabel = ENTITY_LABEL;
 
@@ -109,6 +109,20 @@ export class Overview implements OnInit {
   protected readonly needsAttention = computed(
     () => this.agents().filter((entry) => entry.readiness.level !== 'ready').length,
   );
+
+  protected readonly agentsSubtitle = computed(() => {
+    if (!this.roster.loaded()) {
+      return '';
+    }
+    if (this.roster.truncated()) {
+      return $localize`:Agents panel subtitle truncated:${this.roster.readyCount()} of ${this.roster.agents().length} loaded agents ready to run`;
+    }
+    return $localize`:Agents panel subtitle:${this.roster.readyCount()} of ${this.roster.total()} ready to run`;
+  });
+
+  protected configuredLabel(pct: number): string {
+    return $localize`:Aria label for agent configuration progress:${pct}% configured`;
+  }
 
   ngOnInit(): void {
     // Health and the roster belong to the shell, which loads both at startup

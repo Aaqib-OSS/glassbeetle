@@ -1,20 +1,20 @@
 <div class="view">
   <header class="view__head">
     <div>
-      <h1 class="view__title">Profile</h1>
-      <p class="view__subtitle">
+      <h1 class="view__title" i18n>Profile</h1>
+      <p class="view__subtitle" i18n>
         Who this workspace belongs to. There is no account and no sign-in — the profile lives in
         this installation's database, next to the agents.
       </p>
     </div>
 
     @if (profile(); as current) {
-      <span class="stamp">Updated {{ current.updatedAt | relativeTime }}</span>
+      <span class="stamp" i18n>Updated {{ current.updatedAt | relativeTime }}</span>
     }
   </header>
 
   @if (loading()) {
-    <gb-panel icon="person" title="Identity">
+    <gb-panel icon="person" title="Identity" i18n-title>
       <div class="loading">
         <gb-skeleton width="3.5rem" height="3.5rem" radius="50%" />
         <div class="loading__lines">
@@ -24,16 +24,22 @@
       </div>
     </gb-panel>
   } @else if (error(); as failure) {
-    <gb-panel icon="error" title="The profile could not be read">
+    <gb-panel icon="error" title="The profile could not be read" i18n-title>
       <p class="failure">{{ failure.message }}</p>
       <button matButton="filled" type="button" (click)="load()">
         <mat-icon>refresh</mat-icon>
-        Try again
+        <ng-container i18n>Try again</ng-container>
       </button>
     </gb-panel>
   } @else if (profile(); as current) {
     <form class="config" [formGroup]="form" (ngSubmit)="save()">
-      <gb-panel icon="person" title="Identity" subtitle="What the workspace calls you">
+      <gb-panel
+        icon="person"
+        title="Identity"
+        i18n-title
+        subtitle="What the workspace calls you"
+        i18n-subtitle
+      >
         <div class="identity">
           <gb-avatar [name]="avatarName()" [imageUrl]="avatarUrl()" size="large" />
 
@@ -41,9 +47,9 @@
             <p class="identity__name">{{ avatarName() }}</p>
             <p class="identity__hint">
               @if (current.hasPicture) {
-                JPEG, PNG, WebP or GIF, stored on this machine.
+                <ng-container i18n>JPEG, PNG, WebP or GIF, stored on this machine.</ng-container>
               } @else {
-                No picture yet. Initials are drawn from your name.
+                <ng-container i18n>No picture yet. Initials are drawn from your name.</ng-container>
               }
             </p>
 
@@ -54,13 +60,17 @@
                 } @else {
                   <mat-icon>photo_camera</mat-icon>
                 }
-                {{ current.hasPicture ? 'Replace picture' : 'Add picture' }}
+                @if (current.hasPicture) {
+                  <ng-container i18n>Replace picture</ng-container>
+                } @else {
+                  <ng-container i18n>Add picture</ng-container>
+                }
               </button>
 
               @if (current.hasPicture) {
                 <button matButton type="button" [disabled]="uploading()" (click)="removePicture()">
                   <mat-icon>delete</mat-icon>
-                  Remove
+                  <ng-container i18n>Remove</ng-container>
                 </button>
               }
             </div>
@@ -77,20 +87,20 @@
 
         <div class="fields">
           <mat-form-field>
-            <mat-label>Name</mat-label>
-            <input matInput formControlName="displayName" placeholder="Ada" />
-            <mat-hint>Seeded from this machine's account. Empty to unset.</mat-hint>
+            <mat-label i18n>Name</mat-label>
+            <input matInput formControlName="displayName" placeholder="Ada" i18n-placeholder />
+            <mat-hint i18n>Seeded from this machine's account. Empty to unset.</mat-hint>
             @if (form.controls.displayName.hasError('maxlength')) {
-              <mat-error>A name may be at most 120 characters.</mat-error>
+              <mat-error i18n>A name may be at most 120 characters.</mat-error>
             }
           </mat-form-field>
 
           <mat-form-field>
-            <mat-label>Pronouns</mat-label>
-            <input matInput formControlName="pronouns" placeholder="she/her" />
-            <mat-hint>Agents use these rather than inferring them from your name.</mat-hint>
+            <mat-label i18n>Pronouns</mat-label>
+            <input matInput formControlName="pronouns" placeholder="she/her" i18n-placeholder />
+            <mat-hint i18n>Agents use these rather than inferring them from your name.</mat-hint>
             @if (form.controls.pronouns.hasError('maxlength')) {
-              <mat-error>Pronouns may be at most 60 characters.</mat-error>
+              <mat-error i18n>Pronouns may be at most 60 characters.</mat-error>
             }
           </mat-form-field>
         </div>
@@ -99,23 +109,26 @@
       <gb-panel
         icon="menu_book"
         title="About you"
+        i18n-title
         subtitle="What every agent should know before it answers"
+        i18n-subtitle
       >
         <div class="fields">
           <mat-form-field>
-            <mat-label>About</mat-label>
+            <mat-label i18n>About</mat-label>
             <textarea
               matInput
               formControlName="about"
               rows="6"
               placeholder="What you work on, how you want to be addressed, what to avoid."
+              i18n-placeholder
             ></textarea>
-            <mat-hint>
+            <mat-hint i18n>
               Prepended to every completion, so it counts against the context window.
-              {{ aboutLength() }} / {{ maxAbout }}
+              {aboutLength(), plural, =1 {1 / {{ maxAbout }} character} other {{{aboutLength()}} / {{ maxAbout }} characters}}
             </mat-hint>
             @if (form.controls.about.hasError('maxlength')) {
-              <mat-error>About may be at most {{ maxAbout }} characters.</mat-error>
+              <mat-error i18n>About may be at most {{ maxAbout }} characters.</mat-error>
             }
           </mat-form-field>
         </div>
@@ -124,38 +137,42 @@
       <gb-panel
         icon="schedule"
         title="Language and time"
+        i18n-title
         subtitle='What an agent needs to answer in your words and resolve "tomorrow"'
+        i18n-subtitle
       >
         <div class="fields">
           <div class="row">
             <mat-form-field class="row__item">
-              <mat-label>Language</mat-label>
+              <mat-label i18n>Language</mat-label>
               <input
                 matInput
                 formControlName="locale"
                 placeholder="de-CH"
+                i18n-placeholder
                 spellcheck="false"
                 autocapitalize="off"
               />
-              <mat-hint>A BCP-47 tag. Empty to unset.</mat-hint>
+              <mat-hint i18n>A BCP-47 tag. Empty to unset.</mat-hint>
               @if (form.controls.locale.hasError('locale')) {
-                <mat-error>That is not a language tag this machine can resolve.</mat-error>
+                <mat-error i18n>That is not a language tag this machine can resolve.</mat-error>
               }
             </mat-form-field>
 
             <mat-form-field class="row__item">
-              <mat-label>Time zone</mat-label>
+              <mat-label i18n>Time zone</mat-label>
               <input
                 matInput
                 formControlName="timezone"
                 placeholder="Europe/Zurich"
+                i18n-placeholder
                 list="gb-timezones"
                 spellcheck="false"
                 autocapitalize="off"
               />
-              <mat-hint>An IANA zone name, not an offset. Empty to unset.</mat-hint>
+              <mat-hint i18n>An IANA zone name, not an offset. Empty to unset.</mat-hint>
               @if (form.controls.timezone.hasError('timezone')) {
-                <mat-error>
+                <mat-error i18n>
                   Use a zone name such as Europe/Zurich. A fixed offset does not track daylight
                   saving.
                 </mat-error>
@@ -166,7 +183,7 @@
           @if (machineDiffers()) {
             <button matButton type="button" class="detect" (click)="useMachineSettings()">
               <mat-icon>my_location</mat-icon>
-              Use this machine's settings
+              <ng-container i18n>Use this machine's settings</ng-container>
             </button>
           }
         </div>
@@ -181,14 +198,16 @@
       <gb-panel
         icon="shield_person"
         title="Prompt sharing"
+        i18n-title
         subtitle="Whether agents are told who they are talking to"
+        i18n-subtitle
       >
         <div class="sharing">
-          <mat-slide-toggle formControlName="includeInPrompts">
+          <mat-slide-toggle formControlName="includeInPrompts" i18n>
             Include my profile in prompts
           </mat-slide-toggle>
 
-          <p class="sharing__text">
+          <p class="sharing__text" i18n>
             While this is on, your name, pronouns and the text above are sent with every completion.
             For a model running on this machine that stays here; for a hosted provider it goes to a
             third party. Turn it off and agents see nothing about you — including when you write to
@@ -200,11 +219,11 @@
       <div class="actions">
         <span class="actions__state">
           @if (form.dirty) {
-            Unsaved changes
+            <ng-container i18n>Unsaved changes</ng-container>
           }
         </span>
 
-        <button matButton type="button" [disabled]="saving() || form.pristine" (click)="reset()">
+        <button matButton type="button" [disabled]="saving() || form.pristine" (click)="reset()" i18n>
           Discard
         </button>
         <button matButton="filled" type="submit" [disabled]="saving() || form.invalid">
@@ -213,7 +232,7 @@
           } @else {
             <mat-icon>check</mat-icon>
           }
-          Save changes
+          <ng-container i18n>Save changes</ng-container>
         </button>
       </div>
     </form>

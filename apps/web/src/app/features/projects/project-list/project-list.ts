@@ -97,13 +97,15 @@ export class ProjectList {
     });
   }
 
+  protected moreActionsAriaLabel(name: string): string {
+    return $localize`:Aria label for more actions:More actions for ${name}`;
+  }
+
   protected async remove(project: Project): Promise<void> {
     const confirmed = await confirm(this.dialog, {
-      title: 'Delete project?',
-      message:
-        `“${project.name}” will be deleted. Its conversations and artifacts are kept ` +
-        `and become unfiled.`,
-      confirmLabel: 'Delete',
+      title: $localize`:Delete project dialog title:Delete project?`,
+      message: $localize`:Delete project dialog message:“${project.name}” will be deleted. Its conversations and artifacts are kept and become unfiled.`,
+      confirmLabel: $localize`:Delete project dialog confirm button:Delete`,
     });
 
     if (!confirmed) {
@@ -112,12 +114,12 @@ export class ProjectList {
 
     try {
       await firstValueFrom(this.projects.remove(project.id));
-      this.notify.success('Project deleted.');
+      this.notify.success($localize`:Success notification:Project deleted.`);
       this.list.reloadAfterRemoval();
       // The sidebar groups by project, and its chats just became unfiled.
       this.conversations.refresh();
     } catch (error) {
-      this.notify.error(error, 'Could not delete the project.');
+      this.notify.error(error, $localize`:Error notification:Could not delete the project.`);
     }
   }
 }

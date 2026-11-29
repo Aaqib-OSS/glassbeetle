@@ -1,13 +1,13 @@
 <div class="view">
   <header class="view__head">
     <div>
-      <h1 class="view__title">System prompts</h1>
-      <p class="view__subtitle">
+      <h1 class="view__title" i18n>System prompts</h1>
+      <p class="view__subtitle" i18n>
         Reusable instruction templates. An agent links to one and adds its own instructions on top.
       </p>
     </div>
 
-    <button matButton="filled" (click)="openEditor(null)">
+    <button matButton="filled" (click)="openEditor(null)" i18n>
       <mat-icon>add</mat-icon>
       New prompt
     </button>
@@ -21,7 +21,9 @@
           class="search__input"
           type="search"
           placeholder="Filter by name"
+          i18n-placeholder
           aria-label="Filter prompts by name"
+          i18n-aria-label
           [value]="list.searchTerm()"
           (input)="list.setSearch($any($event.target).value)"
         />
@@ -30,6 +32,7 @@
             matIconButton
             class="search__clear"
             aria-label="Clear the filter"
+            i18n-aria-label
             (click)="list.clearSearch()"
           >
             <mat-icon>close</mat-icon>
@@ -37,8 +40,8 @@
         }
       </div>
 
-      <span class="toolbar__count mono">
-        {{ list.total() }} {{ list.total() === 1 ? 'template' : 'templates' }}
+      <span class="toolbar__count mono" i18n>
+        {list.total(), plural, =1 {1 template} other {{{list.total()}} templates}}
       </span>
     </div>
 
@@ -56,9 +59,9 @@
     } @else if (list.error(); as error) {
       <div class="blank">
         <mat-icon class="blank__icon">cloud_off</mat-icon>
-        <p class="blank__title">Could not load system prompts</p>
+        <p class="blank__title" i18n>Could not load system prompts</p>
         <p class="blank__text">{{ error.message }}</p>
-        <button matButton="filled" (click)="list.reload()">
+        <button matButton="filled" (click)="list.reload()" i18n>
           <mat-icon>refresh</mat-icon>
           Try again
         </button>
@@ -67,19 +70,19 @@
       @if (list.search()) {
         <div class="blank">
           <mat-icon class="blank__icon">search_off</mat-icon>
-          <p class="blank__title">No matching prompts</p>
-          <p class="blank__text">Nothing matches “{{ list.search() }}”.</p>
-          <button matButton (click)="list.clearSearch()">Clear the filter</button>
+          <p class="blank__title" i18n>No matching prompts</p>
+          <p class="blank__text" i18n>Nothing matches “{{ list.search() }}”.</p>
+          <button matButton (click)="list.clearSearch()" i18n>Clear the filter</button>
         </div>
       } @else {
         <div class="blank">
           <mat-icon class="blank__icon">article</mat-icon>
-          <p class="blank__title">No system prompts yet</p>
-          <p class="blank__text">
+          <p class="blank__title" i18n>No system prompts yet</p>
+          <p class="blank__text" i18n>
             A system prompt is the base instruction an agent starts from. Several agents can share
             one.
           </p>
-          <button matButton="filled" (click)="openEditor(null)">
+          <button matButton="filled" (click)="openEditor(null)" i18n>
             <mat-icon>add</mat-icon>
             New prompt
           </button>
@@ -97,7 +100,9 @@
                 <span class="row__desc">{{ prompt.content }}</span>
               </span>
 
-              <span class="row__size mono"> {{ prompt.content.length | number }} chars </span>
+              <span class="row__size mono" i18n>
+                {prompt.content.length, plural, =1 {1 char} other {{{prompt.content.length | number}} chars}}
+              </span>
 
               <time class="row__time" [attr.datetime]="prompt.updatedAt" [title]="prompt.updatedAt">
                 {{ prompt.updatedAt | relativeTime }}
@@ -107,7 +112,7 @@
             <button
               matIconButton
               [matMenuTriggerFor]="menu"
-              [attr.aria-label]="'More actions for ' + prompt.name"
+              [attr.aria-label]="moreActionsAriaLabel(prompt.name)"
             >
               <mat-icon>more_vert</mat-icon>
             </button>
@@ -115,19 +120,19 @@
             <mat-menu #menu>
               <button mat-menu-item (click)="openEditor(prompt)">
                 <mat-icon>edit</mat-icon>
-                <span>Edit</span>
+                <span i18n>Edit</span>
               </button>
               <button mat-menu-item (click)="copyContent(prompt)">
                 <mat-icon>content_copy</mat-icon>
-                <span>Copy instructions</span>
+                <span i18n>Copy instructions</span>
               </button>
               <button mat-menu-item (click)="duplicate(prompt)">
                 <mat-icon>file_copy</mat-icon>
-                <span>Duplicate</span>
+                <span i18n>Duplicate</span>
               </button>
               <button mat-menu-item class="danger" (click)="remove(prompt)">
                 <mat-icon>delete</mat-icon>
-                <span>Delete</span>
+                <span i18n>Delete</span>
               </button>
             </mat-menu>
           </li>

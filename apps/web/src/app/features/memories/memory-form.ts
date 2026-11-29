@@ -70,7 +70,11 @@ export class MemoryForm {
 
   protected readonly contentLength = signal(this.data.memory?.content.length ?? 0);
 
-  protected readonly title = computed(() => (this.editing ? 'Edit memory' : 'New memory'));
+  protected readonly tagHint = $localize`:Tag input hint:Tags group related memories and can be filtered on.`;
+
+  protected readonly title = computed(() =>
+    this.editing ? $localize`:Dialog title:Edit memory` : $localize`:Dialog title:New memory`,
+  );
 
   protected onContentInput(value: string): void {
     this.contentLength.set(value.length);
@@ -102,12 +106,16 @@ export class MemoryForm {
     request.subscribe({
       next: (memory) => {
         this.saving.set(false);
-        this.notify.success(existing ? 'Memory saved.' : 'Memory added.');
+        this.notify.success(
+          existing
+            ? $localize`:Success notification:Memory saved.`
+            : $localize`:Success notification:Memory added.`,
+        );
         this.dialogRef.close(memory);
       },
       error: (error: unknown) => {
         this.saving.set(false);
-        this.notify.error(error, 'Could not save the memory.');
+        this.notify.error(error, $localize`:Error notification:Could not save the memory.`);
       },
     });
   }

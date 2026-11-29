@@ -8,34 +8,39 @@
 <mat-dialog-content>
   <form class="form" [formGroup]="form" (ngSubmit)="save()">
     <mat-form-field class="form__field">
-      <mat-label>Memory</mat-label>
+      <mat-label i18n>Memory</mat-label>
       <textarea
         matInput
         formControlName="content"
         rows="8"
         [maxlength]="maxLength"
         placeholder="Prefers TypeScript over Python for backend services."
+        i18n-placeholder
         cdkFocusInitial
         (input)="onContentInput($any($event.target).value)"
       ></textarea>
-      <mat-hint>{{ contentLength() }} / {{ maxLength }} characters</mat-hint>
+      <mat-hint i18n>{contentLength(), plural, =1 {1 / {{ maxLength }} character} other {{{contentLength()}} / {{ maxLength }} characters}}</mat-hint>
       @if (form.controls.content.hasError('required')) {
-        <mat-error>A memory needs some content.</mat-error>
+        <mat-error i18n>A memory needs some content.</mat-error>
       }
     </mat-form-field>
 
     <app-tag-input
       [tags]="tags()"
       (tagsChange)="tags.set($event)"
-      hint="Tags group related memories and can be filtered on."
+      [hint]="tagHint"
     />
   </form>
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">
-  <button matButton [disabled]="saving()" (click)="dialogRef.close()">Cancel</button>
+  <button matButton [disabled]="saving()" (click)="dialogRef.close()" i18n>Cancel</button>
   <button matButton="filled" [disabled]="saving() || form.invalid" (click)="save()">
     <mat-icon>save</mat-icon>
-    {{ editing ? 'Save' : 'Add' }}
+    @if (editing) {
+      <ng-container i18n>Save</ng-container>
+    } @else {
+      <ng-container i18n>Add</ng-container>
+    }
   </button>
 </mat-dialog-actions>

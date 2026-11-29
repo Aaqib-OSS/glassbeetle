@@ -64,18 +64,25 @@ export class ArtifactDetail {
   protected readonly loading = signal(true);
   protected readonly error = signal<ApiError | null>(null);
 
+  protected readonly artifactNotFoundTitle = $localize`:Error title:Artifact not found`;
+  protected readonly loadArtifactErrorTitle = $localize`:Error title:Could not load this artifact`;
+  protected readonly artifactNotFoundText = $localize`:Error message:It may have been deleted in another window.`;
+
   protected readonly icon = computed(() => artifactIcon(this.artifact()?.type ?? ''));
 
   protected readonly agentName = computed(() => {
     const agentId = this.artifact()?.agentId;
     return agentId
-      ? (this.roster.agents().find((agent) => agent.id === agentId)?.name ?? 'Agent')
+      ? (this.roster.agents().find((agent) => agent.id === agentId)?.name ??
+          $localize`:Agent fallback:Agent`)
       : null;
   });
 
   protected readonly projectName = computed(() => {
     const projectId = this.artifact()?.projectId;
-    return projectId ? (this.conversations.projectName(projectId) ?? 'Project') : null;
+    return projectId
+      ? (this.conversations.projectName(projectId) ?? $localize`:Project fallback:Project`)
+      : null;
   });
 
   protected readonly fileUrl = computed(() => {
@@ -119,9 +126,9 @@ export class ArtifactDetail {
 
     try {
       await navigator.clipboard.writeText(content);
-      this.notify.success('Copied.');
+      this.notify.success($localize`:Success notification:Copied.`);
     } catch (error) {
-      this.notify.error(error, 'Could not copy to the clipboard.');
+      this.notify.error(error, $localize`:Error notification:Could not copy to the clipboard.`);
     }
   }
 
@@ -132,9 +139,9 @@ export class ArtifactDetail {
     }
 
     const confirmed = await confirm(this.dialog, {
-      title: 'Delete artifact?',
-      message: `“${artifact.title}” and every stored version of it will be deleted. This cannot be undone.`,
-      confirmLabel: 'Delete',
+      title: $localize`:Delete artifact dialog title:Delete artifact?`,
+      message: $localize`:Delete artifact dialog message:“${artifact.title}” and every stored version of it will be deleted. This cannot be undone.`,
+      confirmLabel: $localize`:Delete artifact dialog confirm button:Delete`,
     });
 
     if (!confirmed) {
@@ -143,10 +150,10 @@ export class ArtifactDetail {
 
     try {
       await firstValueFrom(this.artifacts.remove(artifact.id));
-      this.notify.success('Artifact deleted.');
+      this.notify.success($localize`:Success notification:Artifact deleted.`);
       void this.router.navigate(['/artifacts']);
     } catch (error) {
-      this.notify.error(error, 'Could not delete the artifact.');
+      this.notify.error(error, $localize`:Error notification:Could not delete the artifact.`);
     }
   }
 

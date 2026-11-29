@@ -6,24 +6,24 @@
         <gb-skeleton width="20rem" height="0.75rem" />
       </div>
     </header>
-    <gb-panel icon="description" title="Content">
+    <gb-panel icon="description" title="Content" i18n-title>
       <gb-skeleton width="70%" height="0.8125rem" />
     </gb-panel>
   } @else if (error(); as failure) {
     <div class="blank">
       <mat-icon class="blank__icon">{{ failure.status === 404 ? 'draft' : 'cloud_off' }}</mat-icon>
       <p class="blank__title">
-        {{ failure.status === 404 ? 'Artifact not found' : 'Could not load this artifact' }}
+        {{ failure.status === 404 ? artifactNotFoundTitle : loadArtifactErrorTitle }}
       </p>
       <p class="blank__text">
         {{
-          failure.status === 404 ? 'It may have been deleted in another window.' : describe(failure)
+          failure.status === 404 ? artifactNotFoundText : describe(failure)
         }}
       </p>
       <div class="blank__actions">
-        <a matButton routerLink="/artifacts">All artifacts</a>
+        <a matButton routerLink="/artifacts" i18n>All artifacts</a>
         @if (failure.status !== 404) {
-          <button matButton="filled" (click)="load(artifactId())">
+          <button matButton="filled" (click)="load(artifactId())" i18n>
             <mat-icon>refresh</mat-icon>
             Try again
           </button>
@@ -43,24 +43,29 @@
           <span class="dot" aria-hidden="true">·</span>
           <span class="mono">v{{ current.version }}</span>
           <span class="dot" aria-hidden="true">·</span>
-          <time [attr.datetime]="current.updatedAt" [title]="current.updatedAt">
+          <time [attr.datetime]="current.updatedAt" [title]="current.updatedAt" i18n>
             updated {{ current.updatedAt | relativeTime }}
           </time>
         </p>
       </div>
 
-      <button matIconButton [matMenuTriggerFor]="menu" aria-label="More actions for this artifact">
+      <button
+        matIconButton
+        [matMenuTriggerFor]="menu"
+        aria-label="More actions for this artifact"
+        i18n-aria-label
+      >
         <mat-icon>more_vert</mat-icon>
       </button>
 
       <mat-menu #menu>
         <a mat-menu-item routerLink="/artifacts">
           <mat-icon>arrow_back</mat-icon>
-          <span>All artifacts</span>
+          <span i18n>All artifacts</span>
         </a>
         <button mat-menu-item class="danger" (click)="remove()">
           <mat-icon>delete</mat-icon>
-          <span>Delete artifact</span>
+          <span i18n>Delete artifact</span>
         </button>
       </mat-menu>
     </header>
@@ -69,44 +74,51 @@
          exists: an artifact outlives its chat, its agent and its project. -->
     <ul class="origin">
       <li class="origin__item">
-        <span class="origin__label">Conversation</span>
+        <span class="origin__label" i18n>Conversation</span>
         @if (current.chatId) {
-          <a class="origin__link" [routerLink]="['/chats', current.chatId]">
+          <a class="origin__link" [routerLink]="['/chats', current.chatId]" i18n>
             <mat-icon>chat_bubble</mat-icon>
             Open the chat
           </a>
         } @else {
-          <span class="unset">No longer linked</span>
+          <span class="unset" i18n>No longer linked</span>
         }
       </li>
       <li class="origin__item">
-        <span class="origin__label">Produced by</span>
+        <span class="origin__label" i18n>Produced by</span>
         @if (current.agentId) {
           <a class="origin__link" [routerLink]="['/agents', current.agentId]">
             <mat-icon>graph_3</mat-icon>
             {{ agentName() }}
           </a>
         } @else {
-          <span class="unset">Unknown</span>
+          <span class="unset" i18n>Unknown</span>
         }
       </li>
       <li class="origin__item">
-        <span class="origin__label">Project</span>
+        <span class="origin__label" i18n>Project</span>
         @if (current.projectId) {
           <a class="origin__link" [routerLink]="['/projects', current.projectId]">
             <mat-icon>folder</mat-icon>
             {{ projectName() }}
           </a>
         } @else {
-          <span class="unset">Unfiled</span>
+          <span class="unset" i18n>Unfiled</span>
         }
       </li>
     </ul>
 
-    <gb-panel [icon]="icon()" title="Content" flush>
+    <gb-panel [icon]="icon()" title="Content" i18n-title flush>
       <ng-container panel-actions>
         @if (current.content) {
-          <button matIconButton matTooltip="Copy" aria-label="Copy the content" (click)="copy()">
+          <button
+            matIconButton
+            matTooltip="Copy"
+            i18n-matTooltip
+            aria-label="Copy the content"
+            i18n-aria-label
+            (click)="copy()"
+          >
             <mat-icon>content_copy</mat-icon>
           </button>
         }
@@ -114,7 +126,9 @@
           <a
             matIconButton
             matTooltip="Open the stored file"
+            i18n-matTooltip
             aria-label="Open the stored file"
+            i18n-aria-label
             [href]="url"
             target="_blank"
             rel="noopener"
@@ -131,16 +145,16 @@
       } @else if (fileUrl()) {
         <div class="blank blank--compact">
           <mat-icon class="blank__icon">draft</mat-icon>
-          <p class="blank__title">Stored as a file</p>
-          <p class="blank__text">
+          <p class="blank__title" i18n>Stored as a file</p>
+          <p class="blank__text" i18n>
             This artifact is kept as a file rather than as text, so it is opened rather than shown
             here.
           </p>
         </div>
       } @else {
         <div class="blank blank--compact">
-          <p class="blank__title">No content</p>
-          <p class="blank__text">Nothing has been stored for this artifact yet.</p>
+          <p class="blank__title" i18n>No content</p>
+          <p class="blank__text" i18n>Nothing has been stored for this artifact yet.</p>
         </div>
       }
     </gb-panel>
