@@ -62,6 +62,9 @@ Code is one of several, and not the one we are shortest on:
   chose differently is not. Early objections are a gift.
 - **Design work.** Issues labelled [`type:design`][label-design] are RFCs
   looking for a proposal, not an implementation.
+- **Translate the application.** Translate the UI into your language. No build setup
+  or code knowledge is required — see the [Internationalization guide](docs/i18n.md)
+  for how to pick up and translate `apps/web/src/locale/messages.xlf`.
 
 Routine dependency updates are opened automatically by Dependabot. Please do
 not open manual version-bump pull requests; reviewing and testing the automated
@@ -383,14 +386,20 @@ Read [`apps/web/README.md`](apps/web/README.md) first — specifically the part
 about what the UI deliberately does not invent.
 
 Screens live in `apps/web/src/app/features/<area>/`, shared services in
-`core/`, reusable components in `shared/`. The one rule that is unusual enough
-to repeat here: **do not render data the API cannot back.** Where the schema
-promises more than the API serves, the UI says so on screen rather than
-mocking it — agents show configuration readiness instead of an invented run
-state, the spending screen states that nothing writes `usage_events` yet, and
-model assignment is disabled with its reason given. A plausible-looking
-placeholder is worse than an honest empty state, because it cannot be told
-apart from a working feature.
+`core/`, reusable components in `shared/`.
+
+Mark user-visible strings for translation using `i18n` attributes in templates
+and `$localize` in TypeScript, using proper ICU message syntax for plurals and
+counts. Run `npm run extract-i18n` to update `apps/web/src/locale/messages.xlf`.
+Read [`docs/i18n.md`](docs/i18n.md) for conventions and examples.
+
+The one rule that is unusual enough to repeat here: **do not render data the
+API cannot back.** Where the schema promises more than the API serves, the UI
+says so on screen rather than mocking it — agents show configuration readiness
+instead of an invented run state, the spending screen states that nothing writes
+`usage_events` yet, and model assignment is disabled with its reason given. A
+plausible-looking placeholder is worse than an honest empty state, because it
+cannot be told apart from a working feature.
 
 ## Claiming an issue
 

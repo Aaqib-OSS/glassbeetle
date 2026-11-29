@@ -8,6 +8,8 @@ describes work that has not shipped.
 
 - [API conventions](api-conventions.md): Read before adding an endpoint to
   follow the routing, validation, response, and security rules.
+- [Internationalization](i18n.md): Read before adding or extracting UI strings,
+  translating to new languages, or understanding desktop locale packaging.
 - [Testing](testing.md): Read before writing an API integration test to use
   the isolated database harness and production request pipeline.
 - [Logging](logging.md): Read when adding request diagnostics so correlation
