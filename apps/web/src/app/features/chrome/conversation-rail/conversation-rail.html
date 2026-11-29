@@ -30,6 +30,13 @@
   }
 </ul>
 
+@if (roster.truncated()) {
+  <p class="chats__empty">
+    Agent details loaded for {{ roster.agents().length }} of {{ roster.total() }} agents.
+    <a routerLink="/agents" (click)="navigated.emit()">View all agents</a>
+  </p>
+}
+
 <section class="chats" aria-label="Conversations">
   <div class="chats__head">
     <h2 class="chats__title">Conversations</h2>
