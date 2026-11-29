@@ -267,6 +267,15 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "ammarkaskar",
+      "name": "Ammar Kaskar",
+      "avatar_url": "https://avatars.githubusercontent.com/u/100083301?v=4",
+      "profile": "https://github.com/ammarkaskar",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs",
