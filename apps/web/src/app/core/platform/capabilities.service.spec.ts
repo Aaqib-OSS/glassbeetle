@@ -141,17 +141,26 @@ describe('CapabilitiesService', () => {
       });
     });
 
-    it('probes each surface with a single-row GET', () => {
+    it('probes list surfaces with limit=1 and analytics with no limit', () => {
       const { capabilities, httpMock } = setup();
 
       capabilities.probe();
 
-      for (const url of Object.values(SURFACE_URLS)) {
-        const request = httpMock.expectOne((r) => r.url === url);
-        expect(request.request.method).toBe('GET');
-        expect(request.request.params.get('limit')).toBe('1');
-        request.flush({ data: [] });
-      }
+      const projects = httpMock.expectOne((r) => r.url === SURFACE_URLS.projects);
+      expect(projects.request.method).toBe('GET');
+      expect(projects.request.params.get('limit')).toBe('1');
+      projects.flush({ data: [] });
+
+      const artifacts = httpMock.expectOne((r) => r.url === SURFACE_URLS.artifacts);
+      expect(artifacts.request.method).toBe('GET');
+      expect(artifacts.request.params.get('limit')).toBe('1');
+      artifacts.flush({ data: [] });
+
+      const analytics = httpMock.expectOne((r) => r.url === SURFACE_URLS.analytics);
+      expect(analytics.request.method).toBe('GET');
+      expect(analytics.request.params.get('limit')).toBeNull();
+      analytics.flush({ data: [] });
+
       probeRequest(httpMock).flush({ data: [], total: 0 });
     });
 
