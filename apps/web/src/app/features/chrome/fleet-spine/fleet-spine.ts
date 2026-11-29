@@ -58,6 +58,10 @@ export class FleetSpine {
     const context = { modelsAvailable: this.capabilities.modelsAvailable() };
     const levels = this.roster.agents().map((agent) => readinessOf(agent, context).level);
 
+    if (this.roster.truncated()) {
+      return [];
+    }
+
     if (levels.length === 0) {
       return [{ level: 'unguided', share: 1 }];
     }
@@ -81,6 +85,10 @@ export class FleetSpine {
     const total = this.roster.total();
     if (total === 0) {
       return 'No agents in this workspace yet';
+    }
+
+    if (this.roster.truncated()) {
+      return `${total} agents · readiness known for ${this.roster.agents().length} loaded agents only`;
     }
 
     return `${this.roster.readyCount()} of ${total} agents configured`;

@@ -36,6 +36,7 @@ const RING = 2 * Math.PI * 7;
         matTooltipPosition="below"
         (click)="openRoster()"
       >
+        @if (!roster.truncated()) {
         <svg class="ring" viewBox="0 0 18 18" aria-hidden="true">
           <circle class="ring__track" cx="9" cy="9" r="7" />
           <circle
@@ -47,8 +48,13 @@ const RING = 2 * Math.PI * 7;
             [style.stroke-dashoffset]="dashOffset()"
           />
         </svg>
+        }
         <span class="fleet__count mono">
-          {{ roster.readyCount() }}<span class="fleet__of">/{{ roster.total() }}</span>
+          @if (roster.truncated()) {
+            {{ roster.total() }} agents
+          } @else {
+            {{ roster.readyCount() }}<span class="fleet__of">/{{ roster.total() }}</span>
+          }
         </span>
         <span class="sr-only">{{ summary() }}</span>
       </button>
@@ -118,7 +124,7 @@ export class FleetStatus {
 
   /** True when there is nothing to act on, which the ring renders calmly. */
   protected readonly settled = computed(
-    () => this.roster.loaded() && this.attention().length === 0,
+    () => this.roster.loaded() && !this.roster.truncated() && this.attention().length === 0,
   );
 
   private readonly fraction = computed(() => {
@@ -139,6 +145,9 @@ export class FleetStatus {
     }
 
     const outstanding = this.attention().length;
+    if (this.roster.truncated()) {
+      return `${total} agents · showing ${this.roster.agents().length} · ${outstanding} loaded agents need attention`;
+    }
     return outstanding === 0
       ? `All ${total} agents configured`
       : `${this.roster.readyCount()} of ${total} configured · ${outstanding} need attention`;

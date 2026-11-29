@@ -19,6 +19,7 @@ export class AgentRosterService {
   private readonly capabilities = inject(CapabilitiesService);
 
   private readonly _agents = signal<readonly Agent[]>([]);
+  private readonly _total = signal(0);
   private readonly _loading = signal(false);
   private readonly _loaded = signal(false);
 
@@ -26,7 +27,8 @@ export class AgentRosterService {
   readonly loading = this._loading.asReadonly();
   readonly loaded = this._loaded.asReadonly();
 
-  readonly total = computed(() => this._agents().length);
+  readonly total = this._total.asReadonly();
+  readonly truncated = computed(() => this.total() > this.agents().length);
 
   readonly readyCount = computed(
     () => this._agents().filter((agent) => readinessOf(agent).level === 'ready').length,
@@ -46,6 +48,7 @@ export class AgentRosterService {
     this.api.list({ limit: 100, sort: 'name', order: 'asc' }).subscribe({
       next: (page) => {
         this._agents.set(page.items);
+        this._total.set(page.total);
         this._loading.set(false);
         this._loaded.set(true);
       },
@@ -53,6 +56,7 @@ export class AgentRosterService {
         // The rail degrades to its navigation links; the screen the user is on
         // reports the failure in its own right.
         this._agents.set([]);
+        this._total.set(0);
         this._loading.set(false);
         this._loaded.set(true);
       },

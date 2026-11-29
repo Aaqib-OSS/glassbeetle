@@ -117,7 +117,7 @@ function writeStored(key: string, value: string): void {
 })
 export class ConversationRail {
   private readonly router = inject(Router);
-  private readonly roster = inject(AgentRosterService);
+  protected readonly roster = inject(AgentRosterService);
   private readonly runs = inject(ChatRunsService);
   protected readonly conversations = inject(ConversationsService);
   protected readonly theme = inject(ThemeService);

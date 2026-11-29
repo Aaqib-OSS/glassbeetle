@@ -133,6 +133,7 @@ function setup(options: SetupOptions = {}) {
     loaded: signal(rosterLoaded),
     loading: signal(false),
     total: signal(rosterTotal),
+    truncated: signal(rosterTotal > 100 && rosterTotal > agentsList.length),
     readyCount: signal(readyCount),
     refresh: vi.fn(),
   };
@@ -291,6 +292,18 @@ describe('Overview', () => {
       const attention = root.querySelector('.attention');
       expect(attention?.textContent?.trim()).toBe('2 need attention');
     });
+  });
+
+  it('labels readiness as partial when the workspace exceeds the roster limit', () => {
+    const agents = Array.from({ length: 100 }, (_, i) => createAgent({ id: `a${i}` }));
+    const { root } = setup({ agents, total: 105 });
+    const subtitle = root.querySelector('.view__subtitle')?.textContent;
+    expect(subtitle).toContain('105');
+    expect(subtitle).toContain('showing 100');
+    expect(subtitle).not.toContain('all configured');
+    expect(root.querySelector('.grid__roster .panel__subtitle')?.textContent).toContain(
+      '100 of 100 loaded agents ready to run',
+    );
   });
 
   describe('Agents roster panel', () => {
