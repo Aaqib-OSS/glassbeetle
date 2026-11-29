@@ -73,15 +73,6 @@ export class AgentMemoryPanel {
     this.list.clearSearch();
   }
 
-  protected memorySubtitle(): string {
-    if (!this.list.loadedOnce()) {
-      return $localize`:Loading state:Loading…`;
-    }
-    const total = this.list.total();
-    const agentName = this.agent().name;
-    return $localize`:Private memory subtitle with count and agent name:{total, plural, =1 {1 entry · ${agentName} only} other {${total} entries · ${agentName} only}}`;
-  }
-
   protected filterByTagTooltip(tag: string): string {
     return $localize`:Tooltip to filter memories by tag:Filter by ${tag}`;
   }

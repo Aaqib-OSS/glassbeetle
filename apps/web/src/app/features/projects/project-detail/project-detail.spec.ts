@@ -34,8 +34,8 @@ function project(overrides: Partial<Project> = {}): Project {
   };
 }
 
-function page() {
-  return { items: [], total: 0, limit: 50, offset: 0 };
+function page(total = 0) {
+  return { items: [], total, limit: 50, offset: 0 };
 }
 
 function choose(file: File): Event {
@@ -49,7 +49,10 @@ interface DetailInternals {
   removeImage(): Promise<void>;
 }
 
-function setup(current: Project = project()) {
+function setup(
+  current: Project = project(),
+  counts: { chatTotal?: number; artifactTotal?: number } = {},
+) {
   const notify = { success: vi.fn(), error: vi.fn() };
 
   TestBed.resetTestingModule();
@@ -76,8 +79,8 @@ function setup(current: Project = project()) {
   fixture.detectChanges();
 
   httpMock.expectOne(DETAIL_URL).flush(current);
-  httpMock.expectOne((request) => request.url === CHATS_URL).flush(page());
-  httpMock.expectOne((request) => request.url === ARTIFACTS_URL).flush(page());
+  httpMock.expectOne((request) => request.url === CHATS_URL).flush(page(counts.chatTotal));
+  httpMock.expectOne((request) => request.url === ARTIFACTS_URL).flush(page(counts.artifactTotal));
   fixture.detectChanges();
 
   return {
@@ -237,5 +240,25 @@ describe('ProjectDetail', () => {
     expect(element.querySelector('.head__identity img')?.getAttribute('src')).toBe(
       projects.imageUrl(stored),
     );
+  });
+
+  it('renders singular chat and artifact counts in panel subtitles', () => {
+    const { element } = setup(project(), { chatTotal: 1, artifactTotal: 1 });
+    const subtitles = Array.from(element.querySelectorAll('.panel__subtitle')).map((el) =>
+      el.textContent?.trim(),
+    );
+
+    expect(subtitles).toContain('1 chat');
+    expect(subtitles).toContain('1 artifact');
+  });
+
+  it('renders plural chat and artifact counts in panel subtitles', () => {
+    const { element } = setup(project(), { chatTotal: 3, artifactTotal: 2 });
+    const subtitles = Array.from(element.querySelectorAll('.panel__subtitle')).map((el) =>
+      el.textContent?.trim(),
+    );
+
+    expect(subtitles).toContain('3 chats');
+    expect(subtitles).toContain('2 artifacts');
   });
 });

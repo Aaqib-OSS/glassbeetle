@@ -10,6 +10,7 @@ import { MatIconModule } from '@angular/material/icon';
  *
  * ```html
  * <gb-panel title="Roster" subtitle="4 agents">
+ *   <ng-container panel-subtitle>…</ng-container>
  *   <ng-container panel-actions><button matIconButton>…</button></ng-container>
  *   …body…
  * </gb-panel>
@@ -30,6 +31,8 @@ import { MatIconModule } from '@angular/material/icon';
             <h2 class="panel__title">{{ title() }}</h2>
             @if (subtitle()) {
               <p class="panel__subtitle">{{ subtitle() }}</p>
+            } @else {
+              <p class="panel__subtitle"><ng-content select="[panel-subtitle]" /></p>
             }
           </div>
 
@@ -90,6 +93,10 @@ import { MatIconModule } from '@angular/material/icon';
       color: var(--mat-sys-on-surface-variant);
       font-size: 0.75rem;
       line-height: 1.3;
+    }
+
+    .panel__subtitle:empty {
+      display: none;
     }
 
     .panel__actions {
