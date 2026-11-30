@@ -524,4 +524,24 @@ describe('BackupSchedulerService', () => {
 
     vi.useRealTimers();
   });
+
+  it('returns null nextDueAt when scheduled backups are disabled', () => {
+    setPolicy({ enabled: false, frequency: 'daily' });
+    expect(schedulerService.getNextDueAt()).toBeNull();
+  });
+
+  it('returns the current time when the policy is enabled and no scheduled backup exists', () => {
+    setPolicy({ enabled: true, frequency: 'daily' });
+    expect(schedulerService.getNextDueAt()).toBe('2026-06-01T12:00:00.000Z');
+  });
+
+  it('returns last scheduled created_at plus the policy frequency', async () => {
+    setPolicy({ enabled: true, frequency: 'daily' });
+    const backup = await backupsService.createBackup({ trigger: 'scheduled' });
+    dbService.run(
+      "UPDATE backups SET created_at = '2026-06-01T08:00:00.000Z' WHERE id = ?",
+      [backup.id],
+    );
+    expect(schedulerService.getNextDueAt()).toBe('2026-06-02T08:00:00.000Z');
+  });
 });

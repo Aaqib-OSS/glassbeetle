@@ -8,7 +8,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { fromDbBoolean } from '../../../common/persistence/row-mapping.js';
-import { nowIso } from '../../../common/persistence/timestamps.js';
+import { nowIso, toIso } from '../../../common/persistence/timestamps.js';
 import { AppConfigService } from '../../../config/app-config.service.js';
 import { DatabaseService } from '../../../database/database.service.js';
 import type { BackupPolicyRow } from '../backup-policy/backup-policy.types.js';
@@ -355,6 +355,55 @@ export class BackupSchedulerService
       lastRunError: this.lastRunError,
       consecutiveFailures: this.consecutiveFailures,
     };
+  }
+
+  /**
+   * Returns when the next scheduled backup becomes due, as an absolute ISO-8601
+   * UTC timestamp.
+   *
+   * Derived from the newest scheduled backup's `created_at` plus the policy
+   * frequency. Returns null when scheduled backups are disabled, the policy
+   * row is missing, or the frequency is invalid. When no scheduled backup
+   * exists (or its timestamp is unparseable) and the policy is enabled, the
+   * current time is returned because a run is due immediately. The timestamp
+   * may be in the past when a run is overdue.
+   */
+  getNextDueAt(): string | null {
+    let policy: BackupPolicyRow | undefined;
+    try {
+      policy = this.databaseService.get<BackupPolicyRow>(
+        `SELECT id, enabled, frequency, retention_count, target_directory, updated_at
+         FROM backup_policy
+         WHERE id = 1`,
+      );
+    } catch {
+      return null;
+    }
+
+    if (!policy || !fromDbBoolean(policy.enabled)) {
+      return null;
+    }
+
+    const frequencyMs = FREQUENCY_DURATIONS_MS[policy.frequency];
+    if (!frequencyMs) {
+      return null;
+    }
+
+    const lastBackupRow = this.databaseService.get<{ created_at: string }>(
+      `SELECT created_at FROM backups WHERE trigger = 'scheduled' ORDER BY created_at DESC, id DESC LIMIT 1`,
+    );
+    const now = this.clock();
+
+    if (!lastBackupRow) {
+      return toIso(now);
+    }
+
+    const lastBackupTimeMs = Date.parse(lastBackupRow.created_at);
+    if (Number.isNaN(lastBackupTimeMs)) {
+      return toIso(now);
+    }
+
+    return toIso(new Date(lastBackupTimeMs + frequencyMs));
   }
 
   /**

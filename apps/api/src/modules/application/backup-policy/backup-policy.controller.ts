@@ -15,8 +15,14 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { ApiErrorResponseDto } from '../../../common/http/api-error.js';
+import { BackupSchedulerService } from '../backups/backup-scheduler.service.js';
 import { BackupPolicyService } from './backup-policy.service.js';
-import { BackupPolicyResponseDto, UpdateBackupPolicyDto } from './dto/index.js';
+import {
+  BackupPolicyResponseDto,
+  BackupSchedulerStatusResponseDto,
+  presentLastRunError,
+  UpdateBackupPolicyDto,
+} from './dto/index.js';
 
 /**
  * Controller exposing `/application/backup-policy`.
@@ -31,7 +37,10 @@ import { BackupPolicyResponseDto, UpdateBackupPolicyDto } from './dto/index.js';
 @ApiTags('application')
 @Controller('application/backup-policy')
 export class BackupPolicyController {
-  constructor(private readonly backupPolicyService: BackupPolicyService) {}
+  constructor(
+    private readonly backupPolicyService: BackupPolicyService,
+    private readonly backupSchedulerService: BackupSchedulerService,
+  ) {}
 
   /**
    * `GET /application/backup-policy` — retrieve current backup policy.
@@ -58,6 +67,45 @@ The internal row \`id\` is never exposed.`,
   })
   async getPolicy(): Promise<BackupPolicyResponseDto> {
     return this.backupPolicyService.getPolicy();
+  }
+
+  /**
+   * `GET /application/backup-policy/status`: retrieve scheduled backup health.
+   */
+  @Get('status')
+  @ApiOperation({
+    summary: 'Retrieve scheduled backup status',
+    description: `Returns the in-memory health of the backup scheduler without changing policy or triggering a run.
+
+- \`isRunning\`: whether a scheduled backup check or run is currently in progress.
+- \`isStarted\`: whether the background scheduler has been started.
+- \`lastRunAttemptAt\` / \`lastSuccessfulRunAt\`: ISO-8601 UTC timestamps, or null.
+- \`lastRunStatus\`: 'success', 'failure', or null if no run has occurred.
+- \`lastRunError\`: path-stripped message for the last failure, or null.
+- \`code\`: stable machine-readable failure reason, or null when there is no last error.
+- \`consecutiveFailures\`: failures since the last success (0 after a successful run).
+- \`nextDueAt\`: absolute ISO-8601 UTC time when the next scheduled backup is due, or null when scheduled backups are disabled. May be in the past when a run is overdue.
+
+This endpoint does not add fields to \`GET /application/backup-policy\`. Status is not persisted across restarts. Filesystem paths are never returned in \`lastRunError\`.`,
+  })
+  @ApiOkResponse({
+    description: 'The current backup scheduler status',
+    type: BackupSchedulerStatusResponseDto,
+  })
+  getSchedulerStatus(): BackupSchedulerStatusResponseDto {
+    const status = this.backupSchedulerService.getStatus();
+    const presented = presentLastRunError(status.lastRunError);
+    return {
+      isRunning: status.isRunning,
+      isStarted: status.isStarted,
+      lastRunAttemptAt: status.lastRunAttemptAt,
+      lastSuccessfulRunAt: status.lastSuccessfulRunAt,
+      lastRunStatus: status.lastRunStatus,
+      lastRunError: presented.lastRunError,
+      code: presented.code,
+      consecutiveFailures: status.consecutiveFailures,
+      nextDueAt: this.backupSchedulerService.getNextDueAt(),
+    };
   }
 
   /**
