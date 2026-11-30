@@ -1,5 +1,7 @@
 export * from './agents.models';
 export * from './agents.service';
+export * from './analytics.models';
+export * from './analytics.service';
 export * from './api-error';
 export * from './artifacts.models';
 export * from './artifacts.service';

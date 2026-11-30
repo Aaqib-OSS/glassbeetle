@@ -173,8 +173,8 @@ describe('App shell', () => {
   /**
    * Answers the capability probe the shell fires on startup.
    *
-   * A 404 is the real response from an API whose providers module is still an
-   * empty controller, which is what the UI has to behave correctly for.
+   * A 404 is what an API without a models endpoint answers, which is what the
+   * UI has to behave correctly for.
    */
   function answerProbe(modelsAvailable = false) {
     answerSurfaceProbes(httpMock);

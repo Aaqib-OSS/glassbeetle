@@ -14,22 +14,32 @@ import {
   MAX_LIMIT_USD,
   type UpdateBudgetInput,
 } from '../../core/api/budget.models';
+import { forkJoin } from 'rxjs';
+
+import type { UsageEventType } from '../../core/api/analytics.models';
+import { AnalyticsService } from '../../core/api/analytics.service';
 import { BudgetService } from '../../core/api/budget.service';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { SpendService } from '../../core/workspace/spend.service';
 import { UserProfileService } from '../../core/workspace/user-profile.service';
+
+/**
+ * The usage events that are model calls, and so the ones a cost belongs to.
+ * The log also records agents and artifacts being created, never with a cost.
+ */
+const MODEL_CALL_EVENTS: readonly UsageEventType[] = ['chat_completion', 'chat_compaction'];
 import { Panel } from '../../shared/ui/panel';
 import { Skeleton } from '../../shared/ui/skeleton';
 
 /**
  * Spending: the budget, and what has gone against it this period.
  *
- * The screen is honest about the half of this that does not work yet. Costs
- * are read from `usage_events`, which only the inference module writes — and
- * that module is an empty controller, so every installation reads zero. The
- * budget is stored and the arithmetic is real; what is missing is anything
- * that spends money. Saying so is better than a meter the user slowly works
- * out is decorative.
+ * The screen is honest about what the usage log can say. Costs are read from
+ * `usage_events`, which every completion and compaction writes, but a call can
+ * be recorded without a cost, and only calls with one count. So a zero means
+ * either that nothing ran or that calls ran unpriced, and the notice reads the
+ * period's usage totals to say which. Saying so is better than a meter the user
+ * slowly works out is decorative.
  */
 @Component({
   selector: 'app-budget',
@@ -49,6 +59,7 @@ import { Skeleton } from '../../shared/ui/skeleton';
 })
 export class Budget {
   private readonly api = inject(BudgetService);
+  private readonly analytics = inject(AnalyticsService);
   private readonly notify = inject(NotificationService);
   private readonly formBuilder = inject(FormBuilder);
   private readonly profile = inject(UserProfileService);
@@ -59,6 +70,16 @@ export class Budget {
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly error = signal<ApiError | null>(null);
+
+  /**
+   * Usage totals for the current period, read only while nothing with a cost
+   * has been recorded: they tell "nothing ran" apart from "calls ran with no
+   * cost". Null until read, and after a failed read, in which case the notice
+   * says only what is true either way.
+   */
+  protected readonly periodUsage = signal<{ calls: number; unpriced: number } | null>(null);
+  protected readonly unpricedCalls = computed(() => this.periodUsage()?.unpriced ?? 0);
+  protected readonly nothingRan = computed(() => this.periodUsage()?.calls === 0);
 
   protected readonly periods = BUDGET_PERIODS;
   protected readonly periodLabel = BUDGET_PERIOD_LABEL;
@@ -131,11 +152,35 @@ export class Budget {
         this.spend.set(budget);
         this.reset();
         this.loading.set(false);
+        this.loadPeriodUsage(budget);
       },
       error: (error: unknown) => {
         this.error.set(toApiError(error));
         this.loading.set(false);
       },
+    });
+  }
+
+  /** Reads the period's usage totals when the budget alone cannot say why it reads zero. */
+  private loadPeriodUsage(budget: { callCount: number; periodStart: string }): void {
+    this.periodUsage.set(null);
+
+    if (budget.callCount > 0) {
+      return;
+    }
+
+    // The usage endpoint filters on one event type at a time.
+    forkJoin(
+      MODEL_CALL_EVENTS.map((eventType) =>
+        this.analytics.usage({ from: budget.periodStart, eventType }),
+      ),
+    ).subscribe({
+      next: (responses) =>
+        this.periodUsage.set({
+          calls: responses.reduce((sum, usage) => sum + usage.totals.eventCount, 0),
+          unpriced: responses.reduce((sum, usage) => sum + usage.totals.unknownCostEventCount, 0),
+        }),
+      error: () => this.periodUsage.set(null),
     });
   }
 
@@ -170,6 +215,7 @@ export class Budget {
         this.spend.set(budget);
         this.form.markAsPristine();
         this.reset();
+        this.loadPeriodUsage(budget);
         this.notify.success($localize`:Notification:Budget saved.`);
       },
       error: (error: unknown) => {

@@ -361,8 +361,8 @@ apps/api/src/modules/<area>/
 
 1. **Check the schema.** `data/` very likely already has your table. If it does
    not, add the SQL file and register it in `MIGRATION_FILE_SEQUENCE`.
-2. **Find the module.** Most of them already exist as empty controllers
-   waiting for exactly this.
+2. **Find the module.** Look in `apps/api/src/modules` first: the area you
+   are working on very likely has one already.
 3. **Write the DTOs**, with `class-validator` decorators. Validation happens at
    the global pipe, not in your service.
 4. **Implement the service**, then the controller. SQL stays in the service;
@@ -396,8 +396,9 @@ Read [`docs/i18n.md`](docs/i18n.md) for conventions and examples.
 The one rule that is unusual enough to repeat here: **do not render data the
 API cannot back.** Where the schema promises more than the API serves, the UI
 says so on screen rather than mocking it — agents show configuration readiness
-instead of an invented run state, the spending screen states that nothing writes
-`usage_events` yet, and model assignment is disabled with its reason given. A
+instead of an invented run state, the spending screen says whether a zero means
+nothing ran or calls ran with no recorded cost, and model assignment is disabled
+with its reason given. A
 plausible-looking placeholder is worse than an honest empty state, because it
 cannot be told apart from a working feature.
 

@@ -17,9 +17,9 @@ export interface Agent {
   readonly maxTokens: number | null;
   readonly modelParams: Record<string, unknown> | null;
   /**
-   * Whether a profile picture has been uploaded. The stored path is never
-   * exposed, and the API has no endpoint to read the image back yet, so the UI
-   * can only show that one exists.
+   * Whether a profile picture has been uploaded, and so whether the UI should
+   * request it from `GET /agents/:agentId/picture` (`AgentsService.pictureUrl`).
+   * The stored path itself is never exposed.
    */
   readonly hasPicture: boolean;
   readonly createdAt: string;

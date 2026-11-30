@@ -36,8 +36,9 @@ const PER_COLLECTION = 15;
  * A change feed for the workspace, assembled from the timestamps every
  * resource already carries.
  *
- * This is a record of what *changed*, not of what agents have *done*: there is
- * no event log in the API, and `usage_events` has no endpoint. Every row here
+ * This is a record of what *changed*, not of what agents have *done*: the API
+ * keeps no log of changes, and the usage log behind `/analytics/activity`
+ * counts model calls per time bucket rather than listing them. Every row here
  * is a real `created_at` or `updated_at` from a real resource, so the feed is
  * honest about being a configuration history — which is the only history that
  * currently exists.

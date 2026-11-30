@@ -26,11 +26,12 @@ interface MemoryLayer {
  * Everything this agent is configured to draw on, laid out as the layers it is
  * built from.
  *
- * This is a view of the agent's configured inputs, not a rendered prompt. No
- * endpoint composes a final prompt — there is no inference module yet — so
- * presenting one would be inventing a server behaviour that does not exist.
- * What the screen shows is real and checkable: each layer's actual content,
- * its size, and where it comes from.
+ * This is a view of the agent's configured inputs, not a rendered prompt. The
+ * API does assemble one, `GET /chats/:chatId/completions/context`, but per
+ * chat: it adds the chat's summary and history to these layers, and this
+ * screen belongs to the agent rather than to a chat. What the screen shows is
+ * real and checkable: each layer's actual content, its size, and where it
+ * comes from.
  */
 @Component({
   selector: 'app-agent-context',
