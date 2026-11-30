@@ -54,6 +54,13 @@ jobs:
       - name: Run oxlint
         run: npm run lint -w @glassbeetle/web
 
+      - name: Check for ICU syntax inside $localize literals
+        run: |
+          if grep -rnE '\$localize`[^`]*\b(plural|select),' apps/web/src; then
+            echo "Found ICU plural/select inside TypeScript \$localize literal; move it to an Angular template."
+            exit 1
+          fi
+
   build:
     name: Build API & Web
     runs-on: ubuntu-latest

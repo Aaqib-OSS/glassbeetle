@@ -61,9 +61,6 @@ export class AgentContext {
 
   protected readonly previewSize = PREVIEW_SIZE;
 
-  protected readonly everyAgentScope = $localize`:Scope label:every agent`;
-  protected readonly thisAgentScope = $localize`:Scope label:this agent only`;
-
   protected readonly personality = computed(() => this.agent().personality);
   protected readonly instructions = computed(() => this.agent().instructions);
 
@@ -99,49 +96,6 @@ export class AgentContext {
 
   constructor() {
     effect(() => this.load(this.agent().id));
-  }
-
-  /** Describes a memory layer by how much is in it and who can see it. */
-  protected memorySubtitle(layer: MemoryLayer | null, scope: string): string {
-    if (!layer) {
-      return $localize`:Loading state:Loading…`;
-    }
-
-    if (layer.failed) {
-      return $localize`:Error state:Unavailable`;
-    }
-
-    const count = layer.total;
-    const entries = $localize`:Memory entry count:{count, plural, =1 {1 entry} other {${count} entries}}`;
-    return `${entries} · ${scope}`;
-  }
-
-  protected systemPromptSubtitle(): string {
-    const prompt = this.systemPrompt();
-    if (!prompt) {
-      return $localize`:System prompt subtitle when absent:No template linked`;
-    }
-    const chars = prompt.content.length;
-    const charCount = $localize`:Character count:{chars, plural, =1 {1 character} other {${chars} characters}}`;
-    return `${prompt.name} · ${charCount}`;
-  }
-
-  protected personalitySubtitle(): string {
-    const p = this.personality();
-    if (!p) {
-      return $localize`:Subtitle when personality not set:Not set`;
-    }
-    const chars = p.length;
-    return $localize`:Character count:{chars, plural, =1 {1 character} other {${chars} characters}}`;
-  }
-
-  protected instructionsSubtitle(): string {
-    const inst = this.instructions();
-    if (!inst) {
-      return $localize`:Subtitle when instructions not set:Not set`;
-    }
-    const chars = inst.length;
-    return $localize`:Character count:{chars, plural, =1 {1 character} other {${chars} characters}}`;
   }
 
   protected remaining(total: number): number {

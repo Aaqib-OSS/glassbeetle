@@ -144,7 +144,9 @@ export class ChatInspector {
         this.compacting.set(false);
         const count = chat.compactedMessagesCount;
         this.notify.success(
-          $localize`:Compacted messages count:{count, plural, =1 {Compacted 1 message into the summary.} other {Compacted ${count} messages into the summary.}}`,
+          count === 1
+            ? $localize`:Compacted 1 message notification:Compacted 1 message into the summary.`
+            : $localize`:Compacted messages count:Compacted ${count} messages into the summary.`,
         );
         this.compacted.emit(chat);
       },

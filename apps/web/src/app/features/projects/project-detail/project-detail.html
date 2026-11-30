@@ -102,13 +102,12 @@
     </header>
 
     @if (contents(); as held) {
-      <gb-panel
-        icon="forum"
-        title="Conversations"
-        i18n-title
-        [subtitle]="chatSubtitle(held.chatTotal)"
-        flush
-      >
+      <gb-panel icon="forum" title="Conversations" i18n-title flush>
+        <ng-container panel-subtitle>
+          @if (held.chatTotal) {
+            <ng-container i18n>{held.chatTotal, plural, =1 {1 chat} other {{{ held.chatTotal }} chats}}</ng-container>
+          }
+        </ng-container>
         @if (!chats().length) {
           <div class="blank blank--compact">
             <p class="blank__title" i18n>No conversations in this project</p>
@@ -155,13 +154,12 @@
         }
       </gb-panel>
 
-      <gb-panel
-        icon="inventory_2"
-        title="Artifacts"
-        i18n-title
-        [subtitle]="artifactSubtitle(held.artifactTotal)"
-        flush
-      >
+      <gb-panel icon="inventory_2" title="Artifacts" i18n-title flush>
+        <ng-container panel-subtitle>
+          @if (held.artifactTotal) {
+            <ng-container i18n>{held.artifactTotal, plural, =1 {1 artifact} other {{{ held.artifactTotal }} artifacts}}</ng-container>
+          }
+        </ng-container>
         @if (!artifacts().length) {
           <div class="blank blank--compact">
             <p class="blank__title" i18n>Nothing produced yet</p>

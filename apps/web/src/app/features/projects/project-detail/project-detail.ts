@@ -164,18 +164,6 @@ export class ProjectDetail {
   protected readonly replaceImageLabel = $localize`:Button label:Replace image`;
   protected readonly addImageLabel = $localize`:Button label:Add image`;
 
-  protected chatSubtitle(total: number): string | undefined {
-    return total
-      ? $localize`:Project chat count:{total, plural, =1 {1 chat} other {${total} chats}}`
-      : undefined;
-  }
-
-  protected artifactSubtitle(total: number): string | undefined {
-    return total
-      ? $localize`:Project artifact count:{total, plural, =1 {1 artifact} other {${total} artifacts}}`
-      : undefined;
-  }
-
   protected edit(): void {
     const project = this.project();
     if (!project) {
