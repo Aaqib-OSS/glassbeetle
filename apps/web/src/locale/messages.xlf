@@ -522,7 +522,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.html</context>
-          <context context-type="linenumber">144</context>
+          <context context-type="linenumber">162</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile.html</context>
@@ -541,22 +541,22 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.html</context>
-          <context context-type="linenumber">168</context>
+          <context context-type="linenumber">186,187</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile.html</context>
-          <context context-type="linenumber">236</context>
+          <context context-type="linenumber">236,237</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/teams/team-detail/team-detail.html</context>
-          <context context-type="linenumber">229</context>
+          <context context-type="linenumber">229,230</context>
         </context-group>
       </trans-unit>
       <trans-unit id="6359949159182998032" datatype="html">
         <source><x id="START_BLOCK_IF" equiv-text="@if (saving()) {"/><x id="START_TAG_MAT_ICON" ctype="x-mat_icon" equiv-text="&lt;mat-icon class=&quot;spin&quot;&gt;"/>progress_activity<x id="CLOSE_TAG_MAT_ICON" ctype="x-mat_icon" equiv-text="&lt;/mat-icon&gt;"/><x id="CLOSE_BLOCK_IF" equiv-text="}"/><x id="START_BLOCK_ELSE" equiv-text="@else {"/><x id="START_TAG_MAT_ICON_1" ctype="x-mat_icon_1" equiv-text="&lt;mat-icon&gt;"/>check<x id="CLOSE_TAG_MAT_ICON" ctype="x-mat_icon" equiv-text="&lt;/mat-icon&gt;"/><x id="CLOSE_BLOCK_ELSE" equiv-text="}"/> Save changes </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-config/agent-config.html</context>
-          <context context-type="linenumber">150,156</context>
+          <context context-type="linenumber">150,157</context>
         </context-group>
       </trans-unit>
       <trans-unit id="5643561794785412000" datatype="html">
@@ -582,7 +582,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.ts</context>
-          <context context-type="linenumber">161</context>
+          <context context-type="linenumber">206</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile.ts</context>
@@ -628,11 +628,11 @@
           <context context-type="linenumber">21,22</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="5912028103605301775" datatype="html">
-        <source><x id="START_TAG_MAT_ICON" ctype="x-mat_icon" equiv-text="&lt;mat-icon class=&quot;summary__note-icon&quot;&gt;"/>info<x id="CLOSE_TAG_MAT_ICON" ctype="x-mat_icon" equiv-text="&lt;/mat-icon&gt;"/> These are the inputs this agent is configured with. The API has no inference endpoint yet, so nothing here is a rendered prompt. </source>
+      <trans-unit id="1262452722933884050" datatype="html">
+        <source><x id="START_TAG_MAT_ICON" ctype="x-mat_icon" equiv-text="&lt;mat-icon class=&quot;summary__note-icon&quot;&gt;"/>info<x id="CLOSE_TAG_MAT_ICON" ctype="x-mat_icon" equiv-text="&lt;/mat-icon&gt;"/> These are the inputs this agent is configured with, layer by layer. The prompt a completion sends is assembled per chat, from these layers and the chat&apos;s own history. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">25,28</context>
+          <context context-type="linenumber">25,29</context>
         </context-group>
       </trans-unit>
       <trans-unit id="7334365919852052830" datatype="html">
@@ -836,11 +836,11 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-list/agent-list.html</context>
-          <context context-type="linenumber">64,67</context>
+          <context context-type="linenumber">64,68</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/artifacts/artifact-list/artifact-list.html</context>
-          <context context-type="linenumber">49,52</context>
+          <context context-type="linenumber">49,53</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-detail/chat-detail.html</context>
@@ -848,7 +848,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-list/chat-list.html</context>
-          <context context-type="linenumber">80,83</context>
+          <context context-type="linenumber">80,84</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-new/chat-new.html</context>
@@ -860,15 +860,15 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/projects/project-list/project-list.html</context>
-          <context context-type="linenumber">44,46</context>
+          <context context-type="linenumber">44,48</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/shared-memories/shared-memory-list.html</context>
-          <context context-type="linenumber">52,55</context>
+          <context context-type="linenumber">52,56</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/system-prompts/system-prompt-list.html</context>
-          <context context-type="linenumber">44,46</context>
+          <context context-type="linenumber">44,48</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/system-prompts/system-prompt-list.html</context>
@@ -876,7 +876,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/teams/team-list/team-list.html</context>
-          <context context-type="linenumber">45,48</context>
+          <context context-type="linenumber">45,49</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/teams/team-list/team-list.html</context>
@@ -1433,7 +1433,7 @@
         <source><x id="START_TAG_MAT_ICON" ctype="x-mat_icon" equiv-text="&lt;mat-icon&gt;"/>add<x id="CLOSE_TAG_MAT_ICON" ctype="x-mat_icon" equiv-text="&lt;/mat-icon&gt;"/> New agent </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-list/agent-list.html</context>
-          <context context-type="linenumber">11,13</context>
+          <context context-type="linenumber">11,14</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-list/agent-list.html</context>
@@ -1696,7 +1696,7 @@
         <source><x id="START_TAG_MAT_ICON" ctype="x-mat_icon" equiv-text="&lt;mat-icon&gt;"/>add<x id="CLOSE_TAG_MAT_ICON" ctype="x-mat_icon" equiv-text="&lt;/mat-icon&gt;"/> Add </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-memories/agent-memory-panel.html</context>
-          <context context-type="linenumber">11,13</context>
+          <context context-type="linenumber">11,15</context>
         </context-group>
       </trans-unit>
       <trans-unit id="2782745230222447528" datatype="html">
@@ -2280,7 +2280,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.html</context>
-          <context context-type="linenumber">101</context>
+          <context context-type="linenumber">119</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chrome/spend-meter/spend-meter.ts</context>
@@ -2309,130 +2309,165 @@
           <context context-type="linenumber">74</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="2117408091831594215" datatype="html">
+        <source>No cost recorded yet</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/budget/budget.html</context>
+          <context context-type="linenumber">37,38</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="640671259845230232" datatype="html">
+        <source> <x id="ICU" equiv-text="{unpricedCalls(), plural,
+                =1 {1 model call ran}
+                other {{{unpricedCalls()}} model calls ran}
+              }" xid="2557411179993998327"/> in this period, and the usage log holds their tokens but no cost. Only calls with a recorded cost count against the budget, so the figures below read zero. A budget set here does not stop a completion once it is reached. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/budget/budget.html</context>
+          <context context-type="linenumber">39,45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="8086353336481837589" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {1 model call ran} other {<x id="INTERPOLATION"/> model calls ran}}</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/budget/budget.html</context>
+          <context context-type="linenumber">39,41</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="2651880553915282938" datatype="html">
         <source>Nothing has been charged yet</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.html</context>
-          <context context-type="linenumber">35,36</context>
+          <context context-type="linenumber">48,49</context>
         </context-group>
-      </trans-unit>
-      <trans-unit id="3324517143996452944" datatype="html">
-        <source> Costs are read from the usage log, which the inference module writes when a completion runs. That module is an empty controller today, so no completion can be made and this period reads zero for every installation. A budget set here is stored and applies the moment completions ship — the arithmetic below is real, it has nothing to count. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.html</context>
-          <context context-type="linenumber">37,40</context>
+          <context context-type="linenumber">54,55</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="6523725842674179732" datatype="html">
+        <source> Costs are read from the usage log, which records every model call. Nothing has run in this period yet, so there is nothing to count. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/budget/budget.html</context>
+          <context context-type="linenumber">50,51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="8922841058066925243" datatype="html">
+        <source> Costs are read from the usage log, which records every model call. Nothing recorded in this period carries a cost yet. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/budget/budget.html</context>
+          <context context-type="linenumber">56,57</context>
         </context-group>
       </trans-unit>
       <trans-unit id="7273486253708370513" datatype="html">
         <source>This period</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.html</context>
-          <context context-type="linenumber">46</context>
+          <context context-type="linenumber">64</context>
         </context-group>
       </trans-unit>
       <trans-unit id="7417451930491771636" datatype="html">
         <source>Spent <x id="INTERPOLATION" equiv-text="{{ periodPhrase() }}"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.html</context>
-          <context context-type="linenumber">49,50</context>
+          <context context-type="linenumber">67,68</context>
         </context-group>
       </trans-unit>
       <trans-unit id="7191636398441386244" datatype="html">
         <source>Over budget</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.html</context>
-          <context context-type="linenumber">56</context>
+          <context context-type="linenumber">74</context>
         </context-group>
       </trans-unit>
       <trans-unit id="991066160113599649" datatype="html">
         <source>Remaining</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.html</context>
-          <context context-type="linenumber">58</context>
+          <context context-type="linenumber">76</context>
         </context-group>
       </trans-unit>
       <trans-unit id="6169480894344661837" datatype="html">
         <source>no limit</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.html</context>
-          <context context-type="linenumber">67</context>
+          <context context-type="linenumber">85</context>
         </context-group>
       </trans-unit>
       <trans-unit id="8667996505194874356" datatype="html">
         <source>Charged calls</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.html</context>
-          <context context-type="linenumber">75,76</context>
+          <context context-type="linenumber">93,94</context>
         </context-group>
       </trans-unit>
       <trans-unit id="7473541645030486712" datatype="html">
         <source>A ceiling for one period. Nothing is blocked when it is reached — the meter reports it.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.html</context>
-          <context context-type="linenumber">102,103</context>
+          <context context-type="linenumber">120,121</context>
         </context-group>
       </trans-unit>
       <trans-unit id="2485969382829178841" datatype="html">
         <source>Limit</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.html</context>
-          <context context-type="linenumber">108</context>
+          <context context-type="linenumber">126</context>
         </context-group>
       </trans-unit>
       <trans-unit id="8455279715757314157" datatype="html">
         <source>US dollars. Empty for no budget.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.html</context>
-          <context context-type="linenumber">119</context>
+          <context context-type="linenumber">137</context>
         </context-group>
       </trans-unit>
       <trans-unit id="7500910732861502147" datatype="html">
         <source>A budget of nothing is an empty field, not zero.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.html</context>
-          <context context-type="linenumber">121</context>
+          <context context-type="linenumber">139</context>
         </context-group>
       </trans-unit>
       <trans-unit id="6429134679725076472" datatype="html">
         <source>That is past the largest limit the API accepts.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.html</context>
-          <context context-type="linenumber">124</context>
+          <context context-type="linenumber">142</context>
         </context-group>
       </trans-unit>
       <trans-unit id="1507949699959470925" datatype="html">
         <source>Period</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.html</context>
-          <context context-type="linenumber">129</context>
+          <context context-type="linenumber">147</context>
         </context-group>
       </trans-unit>
       <trans-unit id="8305889161344693752" datatype="html">
         <source>Resets at midnight in your time zone.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.html</context>
-          <context context-type="linenumber">135</context>
+          <context context-type="linenumber">153</context>
         </context-group>
       </trans-unit>
       <trans-unit id="9160099302031718729" datatype="html">
         <source>Spending is still reported, it is simply not measured against anything</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.html</context>
-          <context context-type="linenumber">153,154</context>
+          <context context-type="linenumber">171,172</context>
         </context-group>
       </trans-unit>
       <trans-unit id="2038425411065043116" datatype="html">
         <source>Remove budget</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.html</context>
-          <context context-type="linenumber">157</context>
+          <context context-type="linenumber">175</context>
         </context-group>
       </trans-unit>
       <trans-unit id="7000649363168371045" datatype="html">
         <source>Save changes</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.html</context>
-          <context context-type="linenumber">176</context>
+          <context context-type="linenumber">194</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile.html</context>
@@ -2447,7 +2482,7 @@
         <source>this period</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.ts</context>
-          <context context-type="linenumber">78</context>
+          <context context-type="linenumber">99</context>
         </context-group>
         <note priority="1" from="description">Budget period phrase</note>
       </trans-unit>
@@ -2455,7 +2490,7 @@
         <source>Renews <x id="PH" equiv-text="at"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.ts</context>
-          <context context-type="linenumber">102</context>
+          <context context-type="linenumber">123</context>
         </context-group>
         <note priority="1" from="description">Budget renews subtitle</note>
       </trans-unit>
@@ -2463,7 +2498,7 @@
         <source>Renews —</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.ts</context>
-          <context context-type="linenumber">103</context>
+          <context context-type="linenumber">124</context>
         </context-group>
         <note priority="1" from="description">Budget renews subtitle</note>
       </trans-unit>
@@ -2471,7 +2506,7 @@
         <source><x id="PH" equiv-text="spent"/> of <x id="PH_1" equiv-text="limit"/> used</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.ts</context>
-          <context context-type="linenumber">107</context>
+          <context context-type="linenumber">128</context>
         </context-group>
         <note priority="1" from="description">Aria label for budget usage bar</note>
       </trans-unit>
@@ -2479,7 +2514,7 @@
         <source>Daily</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.ts</context>
-          <context context-type="linenumber">113</context>
+          <context context-type="linenumber">134</context>
         </context-group>
         <note priority="1" from="description">Budget period option</note>
       </trans-unit>
@@ -2487,7 +2522,7 @@
         <source>Weekly</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.ts</context>
-          <context context-type="linenumber">115</context>
+          <context context-type="linenumber">136</context>
         </context-group>
         <note priority="1" from="description">Budget period option</note>
       </trans-unit>
@@ -2495,7 +2530,7 @@
         <source>Monthly</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.ts</context>
-          <context context-type="linenumber">117</context>
+          <context context-type="linenumber">138</context>
         </context-group>
         <note priority="1" from="description">Budget period option</note>
       </trans-unit>
@@ -2503,7 +2538,7 @@
         <source>Budget saved.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.ts</context>
-          <context context-type="linenumber">173</context>
+          <context context-type="linenumber">219</context>
         </context-group>
         <note priority="1" from="description">Notification</note>
       </trans-unit>
@@ -2511,7 +2546,7 @@
         <source>Could not save the budget.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.ts</context>
-          <context context-type="linenumber">177</context>
+          <context context-type="linenumber">223</context>
         </context-group>
         <note priority="1" from="description">Notification</note>
       </trans-unit>
@@ -2519,7 +2554,7 @@
         <source>Budget removed. Spending is still reported.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.ts</context>
-          <context context-type="linenumber">192</context>
+          <context context-type="linenumber">238</context>
         </context-group>
         <note priority="1" from="description">Notification</note>
       </trans-unit>
@@ -2527,7 +2562,7 @@
         <source>Could not remove the budget.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/budget/budget.ts</context>
-          <context context-type="linenumber">196</context>
+          <context context-type="linenumber">242</context>
         </context-group>
         <note priority="1" from="description">Notification</note>
       </trans-unit>
@@ -2794,7 +2829,7 @@
         <source>Message</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-detail/chat-detail.html</context>
-          <context context-type="linenumber">427,428</context>
+          <context context-type="linenumber">428</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/composer/composer.ts</context>
@@ -3177,7 +3212,7 @@
         <source>Nothing has been produced in this conversation yet.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.html</context>
-          <context context-type="linenumber">146,147</context>
+          <context context-type="linenumber">146,148</context>
         </context-group>
       </trans-unit>
       <trans-unit id="1726363342938046830" datatype="html">
@@ -3278,7 +3313,7 @@
         <source><x id="START_TAG_MAT_ICON" ctype="x-mat_icon" equiv-text="&lt;mat-icon&gt;"/>add<x id="CLOSE_TAG_MAT_ICON" ctype="x-mat_icon" equiv-text="&lt;/mat-icon&gt;"/> New chat </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-list/chat-list.html</context>
-          <context context-type="linenumber">16,18</context>
+          <context context-type="linenumber">16,19</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-list/chat-list.html</context>
@@ -3724,7 +3759,7 @@
         <source> Agent details loaded for <x id="INTERPOLATION" equiv-text="{{ roster.agents().length }}"/> of <x id="INTERPOLATION_1" equiv-text="{{ roster.total() }}"/> agents. <x id="START_LINK" ctype="x-a" equiv-text="&lt;a routerLink=&quot;/agents&quot; (click)=&quot;navigated.emit()&quot;&gt;"/>View all agents<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chrome/conversation-rail/conversation-rail.html</context>
-          <context context-type="linenumber">35,39</context>
+          <context context-type="linenumber">35,40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="2107380426080326188" datatype="html">
@@ -3809,7 +3844,7 @@
           }" xid="4503903613069076010"/> <x id="START_TAG_MAT_ICON" ctype="x-mat_icon" equiv-text="&lt;mat-icon&gt;"/>arrow_forward<x id="CLOSE_TAG_MAT_ICON" ctype="x-mat_icon" equiv-text="&lt;/mat-icon&gt;"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chrome/conversation-rail/conversation-rail.html</context>
-          <context context-type="linenumber">178,184</context>
+          <context context-type="linenumber">178,185</context>
         </context-group>
       </trans-unit>
       <trans-unit id="7484467180337393305" datatype="html">
@@ -5031,7 +5066,7 @@
         <source> Use a zone name such as Europe/Zurich. A fixed offset does not track daylight saving. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile.html</context>
-          <context context-type="linenumber">179</context>
+          <context context-type="linenumber">179,180</context>
         </context-group>
       </trans-unit>
       <trans-unit id="2113884120558699167" datatype="html">
@@ -5417,7 +5452,7 @@
         <source><x id="START_TAG_MAT_ICON" ctype="x-mat_icon" equiv-text="&lt;mat-icon&gt;"/>add<x id="CLOSE_TAG_MAT_ICON" ctype="x-mat_icon" equiv-text="&lt;/mat-icon&gt;"/> New project </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/projects/project-list/project-list.html</context>
-          <context context-type="linenumber">11,13</context>
+          <context context-type="linenumber">11,14</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/projects/project-list/project-list.html</context>
@@ -5627,7 +5662,7 @@
         <source><x id="START_TAG_MAT_ICON" ctype="x-mat_icon" equiv-text="&lt;mat-icon&gt;"/>add<x id="CLOSE_TAG_MAT_ICON" ctype="x-mat_icon" equiv-text="&lt;/mat-icon&gt;"/> New prompt </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/system-prompts/system-prompt-list.html</context>
-          <context context-type="linenumber">11,13</context>
+          <context context-type="linenumber">11,14</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/system-prompts/system-prompt-list.html</context>
@@ -5842,8 +5877,8 @@
           <context context-type="linenumber">61</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="4827991727675150685" datatype="html">
-        <source>The order agents take their turn in. Nothing runs yet — there is no inference endpoint — so this is the sequence a team chat will use once there is one.</source>
+      <trans-unit id="6234807189193781590" datatype="html">
+        <source>The order agents take their turn in. A team chat on the sequential strategy, the default, runs them in this order.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/teams/team-detail/team-detail.html</context>
           <context context-type="linenumber">62,64</context>
@@ -5923,7 +5958,7 @@
         <source>What this team is called and what it is for</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/teams/team-detail/team-detail.html</context>
-          <context context-type="linenumber">182,183</context>
+          <context context-type="linenumber">182,184</context>
         </context-group>
       </trans-unit>
       <trans-unit id="9077041052082707909" datatype="html">
@@ -6106,7 +6141,7 @@
         <source><x id="START_TAG_MAT_ICON" ctype="x-mat_icon" equiv-text="&lt;mat-icon&gt;"/>add<x id="CLOSE_TAG_MAT_ICON" ctype="x-mat_icon" equiv-text="&lt;/mat-icon&gt;"/> New team </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/teams/team-list/team-list.html</context>
-          <context context-type="linenumber">12,14</context>
+          <context context-type="linenumber">12,15</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/teams/team-list/team-list.html</context>

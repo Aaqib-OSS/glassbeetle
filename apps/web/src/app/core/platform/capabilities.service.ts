@@ -6,8 +6,10 @@ import { ApiClient } from '../api/api-base';
 /**
  * Which parts of the platform the running API actually serves.
  *
- * Several NestJS modules exist with empty controllers, so their routes return
- * 404. That matters beyond hiding a nav entry: `agents.model_id` is a foreign
+ * Every module under `apps/api/src/modules` serves routes today, but the UI is
+ * built and shipped separately from the API and can be pointed at one that
+ * does not serve a surface, which then answers 404. That matters beyond hiding
+ * a nav entry: `agents.model_id` is a foreign
  * key into `models`, and the agents endpoint rejects any value that is not a
  * real model row with a 422 `MODEL_NOT_FOUND`. With no models endpoint there
  * is no way to create a model, so *no agent can be given one*.

@@ -3,9 +3,10 @@ import type { PageQuery } from './pagination';
 /**
  * A team as the API represents it (`GET /api/v1/teams/:teamId`).
  *
- * A team is an ordered roster of agents; the order is the turn order a
- * multi-agent chat would run them in. Nothing runs yet — there is no inference
- * module — so a team is configuration, the same way an agent is.
+ * A team is an ordered roster of agents. A team chat runs through the same
+ * completions endpoint as an agent's chat, and on the sequential strategy (the
+ * default) the roster order is the turn order. The team itself is
+ * configuration, the same way an agent is.
  */
 export interface Team {
   readonly id: string;

@@ -25,20 +25,38 @@
       </button>
     </gb-panel>
   } @else if (budget(); as current) {
-    <!-- The state of the feature, said plainly. Hardcoded rather than probed:
-         the repository knows that the inference module is an empty controller,
-         and four requests to rediscover it on every load would be waste. -->
+    <!-- The state of the feature, said plainly. Every model call writes a
+         usage event, but a call can be recorded without a cost, so a zero here
+         means one of two things: nothing ran, or calls ran and none of them
+         carries a cost. The period's usage totals say which. -->
     @if (!spend.hasRecordedSpend()) {
       <div class="notice">
         <mat-icon class="notice__icon">info</mat-icon>
         <div>
-          <p class="notice__title" i18n>Nothing has been charged yet</p>
-          <p class="notice__text" i18n>
-            Costs are read from the usage log, which the inference module writes when a completion
-            runs. That module is an empty controller today, so no completion can be made and this
-            period reads zero for every installation. A budget set here is stored and applies the
-            moment completions ship — the arithmetic below is real, it has nothing to count.
-          </p>
+          @if (unpricedCalls()) {
+            <p class="notice__title" i18n>No cost recorded yet</p>
+            <p class="notice__text" i18n>
+              {unpricedCalls(), plural,
+                =1 {1 model call ran}
+                other {{{unpricedCalls()}} model calls ran}
+              }
+              in this period, and the usage log holds their tokens but no cost. Only calls with a
+              recorded cost count against the budget, so the figures below read zero. A budget set
+              here does not stop a completion once it is reached.
+            </p>
+          } @else if (nothingRan()) {
+            <p class="notice__title" i18n>Nothing has been charged yet</p>
+            <p class="notice__text" i18n>
+              Costs are read from the usage log, which records every model call. Nothing has run in
+              this period yet, so there is nothing to count.
+            </p>
+          } @else {
+            <p class="notice__title" i18n>Nothing has been charged yet</p>
+            <p class="notice__text" i18n>
+              Costs are read from the usage log, which records every model call. Nothing recorded in
+              this period carries a cost yet.
+            </p>
+          }
         </div>
       </div>
     }
