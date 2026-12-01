@@ -11,19 +11,12 @@ import { ThemeService } from '../../../core/theme/theme.service';
 import { AgentRosterService } from '../../../core/workspace/agent-roster.service';
 import { ChatRunsService } from '../../../core/workspace/chat-runs.service';
 import { ConversationsService } from '../../../core/workspace/conversations.service';
+import { PRIMARY_LINKS, WORKSPACE_LINKS, type RailLink } from '../../../core/workspace/shortcuts';
 import { RelativeTimePipe } from '../../../shared/relative-time/relative-time.pipe';
 import { Skeleton } from '../../../shared/ui/skeleton';
 import { WorkspaceMenu } from '../workspace-menu/workspace-menu';
 
-/** A destination in the rail, with the digit it answers to. */
-export interface RailLink {
-  readonly path: string;
-  readonly label: string;
-  readonly icon: string;
-  readonly shortcut?: string;
-  /** Matches only the path itself, for a link whose children are their own places. */
-  readonly exact?: boolean;
-}
+export { PRIMARY_LINKS, WORKSPACE_LINKS, type RailLink };
 
 /** What a conversation is doing, when it is doing anything worth a mark. */
 type ChatState = 'running' | 'failed' | 'unseen' | null;
@@ -51,28 +44,6 @@ const DAY = 24 * 60 * 60 * 1000;
 /** Where the rail keeps which sections the user folded away. */
 const COLLAPSED_KEY = 'glassbeetle.rail.collapsed';
 const WORKSPACE_KEY = 'glassbeetle.rail.workspace';
-
-/** The places chats are worked in, which get the rail's first rows. */
-export const PRIMARY_LINKS: readonly RailLink[] = [
-  { path: '/chats', label: $localize`Chats`, icon: 'forum', shortcut: '1', exact: true },
-  { path: '/projects', label: $localize`Projects`, icon: 'folder', shortcut: '2' },
-  { path: '/agents', label: $localize`Agents`, icon: 'graph_3', shortcut: '3' },
-  { path: '/artifacts', label: $localize`Artifacts`, icon: 'inventory_2', shortcut: '4' },
-];
-
-/**
- * What agents are configured from, and how the workspace is doing. Needed,
- * but not where the work happens — so they sit at the foot of the rail, where
- * they can be folded away, instead of sharing its first rows with the
- * conversations.
- */
-export const WORKSPACE_LINKS: readonly RailLink[] = [
-  { path: '/teams', label: $localize`Teams`, icon: 'groups', shortcut: '5' },
-  { path: '/memory', label: $localize`Shared memory`, icon: 'database', shortcut: '6' },
-  { path: '/prompts', label: $localize`System prompts`, icon: 'article', shortcut: '7' },
-  { path: '/overview', label: $localize`Overview`, icon: 'space_dashboard', shortcut: '8' },
-  { path: '/budget', label: $localize`Spending`, icon: 'payments' },
-];
 
 function readStored(key: string): string | null {
   try {

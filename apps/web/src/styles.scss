@@ -270,9 +270,11 @@ pre,
   box-shadow: var(--gb-glass-rim), var(--gb-shadow-raised) !important;
 }
 
-// The command palette supplies its own chrome, so the dialog around it is only
-// a frame: no padding, and a radius the palette's own edges follow.
-.gb-palette-panel {
+// The command palette and shortcuts overlay supply their own chrome, so the
+// dialog around them is only a frame: no padding, and a radius their own edges
+// follow.
+.gb-palette-panel,
+.gb-shortcuts-panel {
   .mat-mdc-dialog-surface {
     border-radius: var(--gb-radius-sheet) !important;
     overflow: hidden;

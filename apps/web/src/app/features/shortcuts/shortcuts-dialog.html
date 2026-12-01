@@ -1,0 +1,37 @@
+<div class="shortcuts">
+  <header class="shortcuts__head">
+    <mat-icon class="shortcuts__icon" aria-hidden="true">keyboard</mat-icon>
+    <h2 class="shortcuts__title" i18n>Keyboard shortcuts</h2>
+    <button
+      class="shortcuts__close"
+      type="button"
+      aria-label="Close"
+      i18n-aria-label
+      (click)="dialogRef.close()"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
+
+  <div class="shortcuts__body">
+    @for (group of groups; track group.id) {
+      <section class="shortcuts__group" [attr.aria-label]="group.label">
+        <h3 class="shortcuts__legend">{{ group.label }}</h3>
+        <ul class="shortcuts__list">
+          @for (entry of group.entries; track entry.id) {
+            <li class="shortcuts__row">
+              <mat-icon class="shortcuts__row-icon" aria-hidden="true">{{ entry.icon }}</mat-icon>
+              <span class="shortcuts__row-label">{{ entry.label }}</span>
+              <kbd class="shortcuts__key">{{ entry.keys }}</kbd>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  </div>
+
+  <footer class="shortcuts__footer">
+    <span i18n><kbd>?</kbd> toggle</span>
+    <span i18n><kbd>esc</kbd> close</span>
+  </footer>
+</div>

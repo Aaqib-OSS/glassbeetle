@@ -29,7 +29,14 @@ import { ConversationsService } from './core/workspace/conversations.service';
 import { ModelCatalogService } from './core/workspace/model-catalog.service';
 import { UserProfileService } from './core/workspace/user-profile.service';
 import { SpendService } from './core/workspace/spend.service';
+import {
+  COMMAND_SHORTCUTS,
+  PRIMARY_LINKS,
+  WORKSPACE_LINKS,
+  commandModifier,
+} from './core/workspace/shortcuts';
 import { CommandPalette } from './features/command-palette/command-palette';
+import { ShortcutsDialog, openShortcuts } from './features/shortcuts/shortcuts-dialog';
 import { FleetSpine } from './features/chrome/fleet-spine/fleet-spine';
 import { FleetStatus } from './features/chrome/fleet-status/fleet-status';
 import { WindowControls } from './features/chrome/window-controls/window-controls';
@@ -39,6 +46,19 @@ import { Avatar } from './shared/ui/avatar';
 
 /** Width at which the rail can sit beside the content instead of over it. */
 const WIDE_LAYOUT = '(min-width: 62rem)';
+
+const NON_TEXT_INPUT_TYPES = new Set([
+  'button',
+  'checkbox',
+  'color',
+  'file',
+  'hidden',
+  'image',
+  'radio',
+  'range',
+  'reset',
+  'submit',
+]);
 
 /**
  * The workspace shell: the deck along the top, a persistent rail carrying the
@@ -123,9 +143,7 @@ export class App implements OnInit {
    * `Ctrl+K` rather than `CtrlK` — while the macOS glyph reads correctly
    * straight against the letter.
    */
-  protected readonly commandKey = /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent)
-    ? '⌘'
-    : 'Ctrl+';
+  protected readonly commandKey = commandModifier();
 
   protected showRailTooltip(): string {
     return $localize`Show the rail  ${this.commandKey}:commandKey:B`;
@@ -273,6 +291,9 @@ export class App implements OnInit {
       case 'search':
         this.openPalette();
         break;
+      case 'show-shortcuts':
+        this.openShortcuts();
+        break;
       case 'toggle-sidebar':
         this.toggleRail();
         break;
@@ -288,15 +309,39 @@ export class App implements OnInit {
   }
 
   /**
-   * Opens the palette on ⌘K / Ctrl-K.
+   * Handles global keyboard chords and `?` for the shortcuts reference.
    *
    * Bound on the window rather than on an element so it works wherever focus
-   * is, which is the whole point of a command palette. It deliberately does
-   * not fire while a dialog is already open.
+   * is, which is the whole point of a command palette. Deliberately stands
+   * down while a dialog is already open, except that `?` closes the shortcuts
+   * overlay itself and never fires while typing in a text field.
    */
   @HostListener('window:keydown', ['$event'])
   protected onKeydown(event: KeyboardEvent): void {
-    if (!event.metaKey && !event.ctrlKey) {
+    if (this.isShortcutsKey(event)) {
+      if (this.isEditableTarget(event.target)) {
+        return;
+      }
+
+      const openShortcutsRef = this.dialog.openDialogs.find(
+        (ref) => ref.componentInstance instanceof ShortcutsDialog,
+      );
+      if (openShortcutsRef) {
+        event.preventDefault();
+        openShortcutsRef.close();
+        return;
+      }
+
+      if (this.dialog.openDialogs.length > 0) {
+        return;
+      }
+
+      event.preventDefault();
+      this.openShortcuts();
+      return;
+    }
+
+    if ((!event.metaKey && !event.ctrlKey) || event.altKey) {
       return;
     }
 
@@ -306,69 +351,70 @@ export class App implements OnInit {
       return;
     }
 
-    const action = this.shortcutFor(event);
-    if (!action) {
+    const key = event.key.toLowerCase();
+    const command = COMMAND_SHORTCUTS.find(
+      (entry) => entry.key.toLowerCase() === key && Boolean(entry.shift) === event.shiftKey,
+    );
+    if (command) {
+      event.preventDefault();
+      this.runAction(command.action);
       return;
     }
 
-    event.preventDefault();
-    this.runAction(action);
+    if (event.shiftKey) {
+      return;
+    }
+
+    const railLink = [...PRIMARY_LINKS, ...WORKSPACE_LINKS].find(
+      (link) => link.shortcut?.toLowerCase() === key,
+    );
+    if (railLink) {
+      event.preventDefault();
+      void this.router.navigate([railLink.path]);
+    }
   }
 
-  /**
-   * Maps a chord to an action.
-   *
-   * These live here rather than only in the native menu, so they work the same
-   * in a browser tab and so the menu documents the keyboard instead of being
-   * the only thing that implements it.
-   */
-  private shortcutFor(event: KeyboardEvent): ShellAction | null {
-    const key = event.key.toLowerCase();
+  private isShortcutsKey(event: KeyboardEvent): boolean {
+    // Match the produced '?' character so layouts where '?' is not Shift+/
+    // (such as Shift+ß on QWERTZ) work too; layouts that cannot emit '?' fail
+    // quietly and remain reachable via the workspace menu.
+    return (
+      event.key === '?' &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      !event.isComposing &&
+      !event.repeat
+    );
+  }
 
-    if (event.shiftKey) {
-      switch (key) {
-        case 'a':
-          return 'new-agent';
-        case 'm':
-          return 'new-memory';
-        case 'p':
-          return 'new-prompt';
-        case 'l':
-          return 'toggle-theme';
-        default:
-          return null;
-      }
+  private isEditableTarget(target: EventTarget | null): boolean {
+    if (!(target instanceof Element)) {
+      return false;
     }
 
-    switch (key) {
-      case 'k':
-        return 'search';
-      case 'b':
-        return 'toggle-sidebar';
-      // Starting a conversation is the thing done most, so it gets the key
-      // every app gives to "new".
-      case 'n':
-        return 'new-chat';
-      // The digits follow the rail from top to bottom.
-      case '1':
-        return 'go-chats';
-      case '2':
-        return 'go-projects';
-      case '3':
-        return 'go-agents';
-      case '4':
-        return 'go-artifacts';
-      case '5':
-        return 'go-teams';
-      case '6':
-        return 'go-memory';
-      case '7':
-        return 'go-prompts';
-      case '8':
-        return 'go-overview';
-      default:
-        return null;
+    if (
+      (target instanceof HTMLElement && target.isContentEditable) ||
+      target.closest(
+        '[contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"]',
+      )
+    ) {
+      return true;
     }
+
+    if (target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) {
+      return true;
+    }
+
+    if (target instanceof HTMLInputElement) {
+      return !NON_TEXT_INPUT_TYPES.has(target.type);
+    }
+
+    return target.closest('[role="textbox"], [role="combobox"], [role="searchbox"]') !== null;
+  }
+
+  protected openShortcuts(): void {
+    openShortcuts(this.dialog);
   }
 
   protected openPalette(): void {

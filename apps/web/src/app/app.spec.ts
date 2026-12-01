@@ -1,15 +1,19 @@
 import { LiveAnnouncer } from '@angular/cdk/a11y';
+import { OverlayContainer } from '@angular/cdk/overlay';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideLocationMocks } from '@angular/common/testing';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { provideRouter, Router } from '@angular/router';
-import { EMPTY } from 'rxjs';
+import { EMPTY, firstValueFrom } from 'rxjs';
 import { vi } from 'vitest';
 
 import { environment } from '../environments/environment';
 import { App } from './app';
 import { DesktopService } from './core/desktop/desktop.service';
+import { PRIMARY_LINKS, WORKSPACE_LINKS } from './core/workspace/shortcuts';
 import { ApiStatusService } from './features/api-status/api-status.service';
 
 @Component({ template: '' })
@@ -156,8 +160,11 @@ describe('App shell', () => {
         provideRouter([
           { path: 'overview', title: 'Overview · Glassbeetle', component: TestRoute },
           { path: 'teams', title: 'Teams · Glassbeetle', component: TestRoute },
+          { path: 'chats', title: 'Chats · Glassbeetle', component: TestRoute },
           { path: 'chats/:chatId', title: 'Chat · Glassbeetle', component: TestRoute },
+          { path: 'agents', title: 'Agents · Glassbeetle', component: TestRoute },
         ]),
+        provideLocationMocks(),
         provideHttpClient(),
         provideHttpClientTesting(),
       ],
@@ -490,6 +497,193 @@ describe('App shell', () => {
       (fixture.nativeElement as HTMLElement).querySelectorAll('a[href]'),
     ).map((link) => link.getAttribute('href'));
     expect(hrefs).toContain('/agents');
+  });
+
+  describe('keyboard shortcuts overlay', () => {
+    let overlay: HTMLElement;
+    let originalScroll: PropertyDescriptor | undefined;
+
+    beforeEach(() => {
+      overlay = TestBed.inject(OverlayContainer).getContainerElement();
+      originalScroll = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView');
+      Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+        configurable: true,
+        value: vi.fn(),
+      });
+    });
+
+    afterEach(() => {
+      if (originalScroll) {
+        Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', originalScroll);
+      } else {
+        Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+      }
+    });
+
+    function shortcutsDialog(): HTMLElement | null {
+      return overlay.querySelector('app-shortcuts-dialog');
+    }
+
+    function dispatchWindowKey(
+      init: KeyboardEventInit,
+      target: EventTarget = window,
+    ): KeyboardEvent {
+      const event = new KeyboardEvent('keydown', {
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      });
+      target.dispatchEvent(event);
+      return event;
+    }
+
+    it('opens on ?, traps focus, and closes on Escape while restoring focus', async () => {
+      const fixture = render();
+      const dialog = TestBed.inject(MatDialog);
+      const element = fixture.nativeElement as HTMLElement;
+      const searchButton = element.querySelector<HTMLButtonElement>('button.command')!;
+      searchButton.focus();
+      expect(document.activeElement).toBe(searchButton);
+
+      const openEvent = dispatchWindowKey({ key: '?', shiftKey: true });
+      fixture.detectChanges();
+      const ref = dialog.openDialogs[0]!;
+      await firstValueFrom(ref.afterOpened());
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      expect(openEvent.defaultPrevented).toBe(true);
+      const dialogEl = shortcutsDialog();
+      expect(dialogEl).not.toBeNull();
+      // Focus moves inside the trapped dialog container.
+      const closeButton = dialogEl!.querySelector<HTMLButtonElement>('.shortcuts__close')!;
+      expect(document.activeElement).toBe(closeButton);
+      expect(overlay.querySelector('.cdk-focus-trap-anchor')).not.toBeNull();
+
+      // Escape closes the dialog and returns focus to where it came from.
+      const closed = firstValueFrom(ref.afterClosed());
+      const escapeEvent = dispatchWindowKey({ key: 'Escape', keyCode: 27 }, closeButton);
+      expect(escapeEvent.defaultPrevented).toBe(true);
+      fixture.detectChanges();
+      await closed;
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      expect(shortcutsDialog()).toBeNull();
+      expect(document.activeElement).toBe(searchButton);
+    });
+
+    it('toggles closed when ? is pressed while open', async () => {
+      const fixture = render();
+      const dialog = TestBed.inject(MatDialog);
+
+      dispatchWindowKey({ key: '?' });
+      fixture.detectChanges();
+      const ref = dialog.openDialogs[0]!;
+      await firstValueFrom(ref.afterOpened());
+      expect(shortcutsDialog()).not.toBeNull();
+
+      const closed = firstValueFrom(ref.afterClosed());
+      const closeEvent = dispatchWindowKey({ key: '?' });
+      fixture.detectChanges();
+      await closed;
+      fixture.detectChanges();
+      expect(closeEvent.defaultPrevented).toBe(true);
+      expect(shortcutsDialog()).toBeNull();
+    });
+
+    it('does nothing when ? is typed in a text input or inside the command palette', async () => {
+      const fixture = render({
+        chats: [
+          chat({ id: 'c1' }),
+          chat({ id: 'c2' }),
+          chat({ id: 'c3' }),
+          chat({ id: 'c4' }),
+          chat({ id: 'c5' }),
+          chat({ id: 'c6' }),
+          chat({ id: 'c7' }),
+        ],
+      });
+      const element = fixture.nativeElement as HTMLElement;
+      const filterInput = element.querySelector<HTMLInputElement>('input.filter__input')!;
+      filterInput.focus();
+
+      const inputEvent = dispatchWindowKey({ key: '?', shiftKey: true }, filterInput);
+      fixture.detectChanges();
+      expect(inputEvent.defaultPrevented).toBe(false);
+      expect(shortcutsDialog()).toBeNull();
+
+      // Open the command palette and type ? into its search field.
+      dispatchWindowKey({ key: 'k', metaKey: true });
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      const paletteInput = overlay.querySelector<HTMLInputElement>('input.palette__input')!;
+      expect(paletteInput).not.toBeNull();
+      const paletteEvent = dispatchWindowKey({ key: '?', shiftKey: true }, paletteInput);
+      fixture.detectChanges();
+
+      expect(paletteEvent.defaultPrevented).toBe(false);
+      expect(shortcutsDialog()).toBeNull();
+
+      TestBed.inject(MatDialog).closeAll();
+      fixture.detectChanges();
+    });
+
+    it('is reachable from the workspace menu', async () => {
+      const fixture = render();
+      const element = fixture.nativeElement as HTMLElement;
+      const menuTrigger = element.querySelector<HTMLButtonElement>('app-workspace-menu .trigger')!;
+
+      menuTrigger.click();
+      fixture.detectChanges();
+
+      // Opening the workspace menu requests memory & prompt counts.
+      httpMock
+        .expectOne((req) => req.url.endsWith('/memories'))
+        .flush({ items: [], total: 0, limit: 1, offset: 0 });
+      httpMock
+        .expectOne((req) => req.url.endsWith('/system-prompts'))
+        .flush({ items: [], total: 0, limit: 1, offset: 0 });
+
+      const shortcutButton = Array.from(overlay.querySelectorAll<HTMLButtonElement>('.action')).find(
+        (btn) => btn.textContent?.includes('Keyboard shortcuts'),
+      );
+      expect(shortcutButton).toBeDefined();
+
+      shortcutButton!.click();
+      fixture.detectChanges();
+      const dialog = TestBed.inject(MatDialog);
+      const ref = dialog.openDialogs[0]!;
+      await firstValueFrom(ref.afterOpened());
+      fixture.detectChanges();
+
+      expect(shortcutsDialog()).not.toBeNull();
+
+      // Closing returns focus to the workspace menu trigger rather than losing it.
+      const closed = firstValueFrom(ref.afterClosed());
+      dialog.closeAll();
+      fixture.detectChanges();
+      await closed;
+      fixture.detectChanges();
+      expect(document.activeElement).toBe(menuTrigger);
+    });
+
+    it('navigates to rail destinations using shortcuts derived from PRIMARY_LINKS and WORKSPACE_LINKS', async () => {
+      const fixture = render();
+      const router = TestBed.inject(Router);
+      const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+      const firstPrimary = PRIMARY_LINKS.find((link) => link.shortcut)!;
+      const firstWorkspace = WORKSPACE_LINKS.find((link) => link.shortcut)!;
+
+      dispatchWindowKey({ key: firstPrimary.shortcut!, metaKey: true });
+      expect(navigate).toHaveBeenCalledWith([firstPrimary.path]);
+
+      dispatchWindowKey({ key: firstWorkspace.shortcut!, ctrlKey: true });
+      expect(navigate).toHaveBeenCalledWith([firstWorkspace.path]);
+      expect(fixture).toBeTruthy();
+    });
   });
 });
 
