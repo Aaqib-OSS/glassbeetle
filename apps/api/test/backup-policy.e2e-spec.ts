@@ -338,8 +338,8 @@ describe('Backup policy endpoints (e2e)', () => {
         })
         .expect(400);
 
-      expect(res.body.message).toMatch(
-        /Target directory must be an absolute path: "relative\/backup\/dir"/,
+      expect(res.body.message).toBe(
+        'Target directory must be an absolute path',
       );
     });
 
@@ -374,9 +374,8 @@ describe('Backup policy endpoints (e2e)', () => {
         })
         .expect(400);
 
-      expect(res.body.message).toMatch(
-        new RegExp(`Target directory does not exist: "${nonExistent}"`),
-      );
+      expect(res.body.code).toBe('TARGET_DIRECTORY_MISSING');
+      expect(res.body.message).toBe('Target directory does not exist');
     });
 
     it('returns 400 when targetDirectory points at a regular file', async () => {
@@ -394,9 +393,8 @@ describe('Backup policy endpoints (e2e)', () => {
         })
         .expect(400);
 
-      expect(res.body.message).toMatch(
-        new RegExp(`Target path is not a directory: "${fileTarget}"`),
-      );
+      expect(res.body.code).toBe('TARGET_PATH_NOT_A_DIRECTORY');
+      expect(res.body.message).toBe('Target path is not a directory');
     });
 
     it('returns 400 when targetDirectory is a read-only directory', async () => {
@@ -418,9 +416,8 @@ describe('Backup policy endpoints (e2e)', () => {
             })
             .expect(400);
 
-          expect(res.body.message).toMatch(
-            new RegExp(`Target directory is not writable: "${readOnlyDir}"`),
-          );
+          expect(res.body.code).toBe('TARGET_DIRECTORY_NOT_WRITABLE');
+          expect(res.body.message).toBe('Target directory is not writable');
         } finally {
           fs.chmodSync(readOnlyDir, 0o755);
         }
