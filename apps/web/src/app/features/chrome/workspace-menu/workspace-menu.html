@@ -1,4 +1,5 @@
 <button
+  #trigger
   class="trigger"
   type="button"
   cdkOverlayOrigin
@@ -166,6 +167,15 @@
           </button>
         </div>
       </div>
+    </section>
+
+    <!-- ── Shortcuts ──────────────────────────────────────────────── -->
+    <section class="panel__block">
+      <button class="action" type="button" (click)="openShortcuts()">
+        <mat-icon class="action__icon">keyboard</mat-icon>
+        <span class="action__label" i18n>Keyboard shortcuts</span>
+        <kbd class="action__key">?</kbd>
+      </button>
     </section>
 
     <!-- ── Links ──────────────────────────────────────────────────── -->

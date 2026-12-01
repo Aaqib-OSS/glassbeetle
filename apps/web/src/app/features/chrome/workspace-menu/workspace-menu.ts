@@ -1,13 +1,16 @@
 import { OverlayModule, type ConnectedPosition } from '@angular/cdk/overlay';
 import {
   Component,
+  ElementRef,
   OnInit,
   booleanAttribute,
   computed,
   inject,
   input,
   signal,
+  viewChild,
 } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { Router } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
@@ -17,9 +20,11 @@ import { SystemPromptsService } from '../../../core/api/system-prompts.service';
 import { DesktopService } from '../../../core/desktop/desktop.service';
 import { ThemeService } from '../../../core/theme/theme.service';
 import { AgentRosterService } from '../../../core/workspace/agent-roster.service';
+import { COMMAND_SHORTCUTS, formatCommandShortcut } from '../../../core/workspace/shortcuts';
 import { SpendService } from '../../../core/workspace/spend.service';
 import { BUDGET_PERIOD_LABEL } from '../../../core/api/budget.models';
 import { ApiStatusService } from '../../api-status/api-status.service';
+import { openShortcuts } from '../../shortcuts/shortcuts-dialog';
 
 /**
  * The workspace control in the window chrome: the product mark, and behind it
@@ -38,8 +43,10 @@ import { ApiStatusService } from '../../api-status/api-status.service';
 })
 export class WorkspaceMenu implements OnInit {
   private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
   private readonly memories = inject(SharedMemoriesService);
   private readonly prompts = inject(SystemPromptsService);
+  private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
 
   protected readonly status = inject(ApiStatusService);
   protected readonly roster = inject(AgentRosterService);
@@ -50,41 +57,19 @@ export class WorkspaceMenu implements OnInit {
   protected readonly apiDocsUrl = 'http://localhost:3000/api/docs';
   protected readonly repositoryUrl = 'https://github.com/Open-Glassbeetle/glassbeetle';
 
-  /** The platform's modifiers, so the panel does not promise macOS chords. */
-  private readonly mac = /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
-  private readonly cmd = this.mac ? '⌘' : 'Ctrl+';
-  private readonly shift = this.mac ? '⇧' : 'Shift+';
-
   protected readonly settingsLabel = $localize`Settings`;
   protected readonly workspaceLabel = $localize`Workspace`;
 
-  protected readonly createActions = [
-    {
-      path: '/chats/new',
-      label: $localize`Chat`,
-      icon: 'edit_square',
-      key: `${this.cmd}N`,
-      direct: true,
-    },
-    {
-      path: '/agents',
-      label: $localize`Agent`,
-      icon: 'graph_3',
-      key: `${this.cmd}${this.shift}A`,
-    },
-    {
-      path: '/memory',
-      label: $localize`Shared memory`,
-      icon: 'database',
-      key: `${this.cmd}${this.shift}M`,
-    },
-    {
-      path: '/prompts',
-      label: $localize`System prompt`,
-      icon: 'article',
-      key: `${this.cmd}${this.shift}P`,
-    },
-  ];
+  protected readonly createActions = COMMAND_SHORTCUTS.filter(
+    (cmd): cmd is typeof cmd & { readonly route: NonNullable<typeof cmd.route> } =>
+      cmd.group === 'create' && Boolean(cmd.route),
+  ).map((cmd) => ({
+    path: cmd.route.path,
+    label: cmd.menuLabel ?? cmd.label,
+    icon: cmd.icon,
+    key: formatCommandShortcut(cmd.key, { shift: cmd.shift }),
+    direct: cmd.route.direct,
+  }));
 
   /**
    * Drops the trigger's own border and fill, for when it is placed inside a
@@ -158,6 +143,14 @@ export class WorkspaceMenu implements OnInit {
   protected go(path: string, queryParams?: Record<string, unknown>): void {
     this.close();
     void this.router.navigate([path], queryParams ? { queryParams } : {});
+  }
+
+  protected openShortcuts(): void {
+    this.close();
+    // Move focus back to the persistent trigger before opening the dialog so
+    // MatDialog returns focus to it rather than to a destroyed overlay node.
+    this.trigger().nativeElement.focus();
+    openShortcuts(this.dialog);
   }
 
   /**

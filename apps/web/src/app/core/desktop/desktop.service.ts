@@ -33,6 +33,7 @@ export type ShellAction =
   | 'go-memory'
   | 'go-prompts'
   | 'search'
+  | 'show-shortcuts'
   | 'toggle-sidebar'
   | 'toggle-theme';
 
