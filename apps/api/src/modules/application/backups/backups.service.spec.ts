@@ -499,6 +499,41 @@ describe('BackupsService', () => {
     writeSpy.mockRestore();
   });
 
+  it('returns BACKUP_FAILED without the raw error, which still reaches the log', async () => {
+    const leaked =
+      "ENOSPC: no space left on device, write '/Users/someone/secret-project/glassbeetle.db'";
+    const writeSpy = vi
+      .spyOn(fs.promises, 'writeFile')
+      .mockRejectedValueOnce(new Error(leaked));
+    const logSpy = vi
+      .spyOn(
+        (
+          backupsService as unknown as {
+            logger: { error: (m: string) => void };
+          }
+        ).logger,
+        'error',
+      )
+      .mockImplementation(() => undefined);
+
+    const error = await backupsService.createBackup().catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(InternalServerErrorException);
+    expect((error as InternalServerErrorException).getResponse()).toEqual({
+      code: 'BACKUP_FAILED',
+      message: 'Backup creation failed',
+    });
+    expect(
+      JSON.stringify((error as InternalServerErrorException).getResponse()),
+    ).not.toContain('/Users/');
+    expect(logSpy.mock.calls.some(([m]) => String(m).includes(leaked))).toBe(
+      true,
+    );
+
+    writeSpy.mockRestore();
+    logSpy.mockRestore();
+  });
+
   it('throws BadRequestException when target directory does not exist or is unwritable', async () => {
     const invalidDir = path.join(tempBaseDir, 'non-existent-directory-12345');
     dbService.run(

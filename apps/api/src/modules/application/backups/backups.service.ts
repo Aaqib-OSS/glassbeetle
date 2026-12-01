@@ -42,6 +42,7 @@ import {
   BACKUP_TRIGGERS,
   BackupResponseDto,
 } from './dto/backup-response.dto.js';
+import { stripFilesystemPaths } from '../backup-policy/dto/backup-scheduler-status-response.dto.js';
 import { ListBackupsQueryDto } from './dto/list-backups-query.dto.js';
 import { RestoreBackupResponseDto } from './dto/restore-backup-response.dto.js';
 
@@ -311,9 +312,12 @@ export class BackupsService {
         throw error;
       }
 
-      throw new InternalServerErrorException(
-        `Backup creation failed: ${error instanceof Error ? error.message : String(error)}`,
-      );
+      // The raw error is logged in full above. It can carry the target path
+      // (Node's fs errors quote it), so the response carries only the code.
+      throw new InternalServerErrorException({
+        code: 'BACKUP_FAILED',
+        message: 'Backup creation failed',
+      });
     } finally {
       // Always remove temporary staging directory
       try {
@@ -712,7 +716,7 @@ export class BackupsService {
       } catch (tarErr) {
         throw new UnprocessableEntityException({
           code: 'CORRUPT_ARCHIVE',
-          message: `Backup archive is corrupt or malformed: ${tarErr instanceof Error ? tarErr.message : String(tarErr)}`,
+          message: `Backup archive is corrupt or malformed: ${stripFilesystemPaths(tarErr instanceof Error ? tarErr.message : String(tarErr))}`,
         });
       }
 
@@ -747,7 +751,7 @@ export class BackupsService {
       } catch (extractErr) {
         throw new UnprocessableEntityException({
           code: 'CORRUPT_ARCHIVE',
-          message: `Failed to extract backup archive: ${extractErr instanceof Error ? extractErr.message : String(extractErr)}`,
+          message: `Failed to extract backup archive: ${stripFilesystemPaths(extractErr instanceof Error ? extractErr.message : String(extractErr))}`,
         });
       }
 
@@ -824,7 +828,7 @@ export class BackupsService {
       } catch (dbOpenErr) {
         throw new UnprocessableEntityException({
           code: 'CORRUPT_DATABASE_SNAPSHOT',
-          message: `Extracted database.sqlite cannot be opened: ${dbOpenErr instanceof Error ? dbOpenErr.message : String(dbOpenErr)}`,
+          message: `Extracted database.sqlite cannot be opened: ${stripFilesystemPaths(dbOpenErr instanceof Error ? dbOpenErr.message : String(dbOpenErr))}`,
         });
       }
 
@@ -865,7 +869,7 @@ export class BackupsService {
         }
         throw new UnprocessableEntityException({
           code: 'DATABASE_INTEGRITY_CHECK_FAILED',
-          message: `Database integrity check failed: ${dbErr instanceof Error ? dbErr.message : String(dbErr)}`,
+          message: `Database integrity check failed: ${stripFilesystemPaths(dbErr instanceof Error ? dbErr.message : String(dbErr))}`,
         });
       } finally {
         readOnlyDb.close();
@@ -1167,9 +1171,12 @@ export class BackupsService {
         throw error;
       }
 
-      throw new InternalServerErrorException(
-        `Restore failed; pre-restore state was rolled back and is intact: ${error instanceof Error ? error.message : String(error)}`,
-      );
+      // Logged in full above; the response must not echo a filesystem path.
+      throw new InternalServerErrorException({
+        code: 'RESTORE_FAILED',
+        message:
+          'Restore failed; pre-restore state was rolled back and is intact',
+      });
     } finally {
       if (stagingExtractDir && existsSync(stagingExtractDir)) {
         await fs.promises
@@ -1442,24 +1449,27 @@ export class BackupsService {
 
       const resolved = path.resolve(sanitized);
       if (!existsSync(resolved)) {
-        throw new BadRequestException(
-          `Configured backup target directory does not exist: "${resolved}"`,
-        );
+        throw new BadRequestException({
+          code: 'TARGET_DIRECTORY_MISSING',
+          message: 'Configured backup target directory does not exist',
+        });
       }
 
       const stat = fs.statSync(resolved);
       if (!stat.isDirectory()) {
-        throw new BadRequestException(
-          `Configured backup target path is not a directory: "${resolved}"`,
-        );
+        throw new BadRequestException({
+          code: 'TARGET_PATH_NOT_A_DIRECTORY',
+          message: 'Configured backup target path is not a directory',
+        });
       }
 
       try {
         fs.accessSync(resolved, fs.constants.W_OK);
       } catch {
-        throw new BadRequestException(
-          `Configured backup target directory is not writable: "${resolved}"`,
-        );
+        throw new BadRequestException({
+          code: 'TARGET_DIRECTORY_NOT_WRITABLE',
+          message: 'Configured backup target directory is not writable',
+        });
       }
 
       return resolved;
@@ -1476,9 +1486,10 @@ export class BackupsService {
     try {
       fs.accessSync(defaultDir, fs.constants.W_OK);
     } catch {
-      throw new BadRequestException(
-        `Default backup directory is not writable: "${defaultDir}"`,
-      );
+      throw new BadRequestException({
+        code: 'TARGET_DIRECTORY_NOT_WRITABLE',
+        message: 'Default backup directory is not writable',
+      });
     }
 
     return defaultDir;

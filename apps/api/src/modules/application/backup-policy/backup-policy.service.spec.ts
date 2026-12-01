@@ -308,9 +308,7 @@ describe('BackupPolicyService', () => {
             retentionCount: 7,
             targetDirectory: 'relative/path/to/backups',
           }),
-        ).rejects.toThrowError(
-          /Target directory must be an absolute path: "relative\/path\/to\/backups"/,
-        );
+        ).rejects.toThrowError(/^Target directory must be an absolute path$/);
       });
 
       it('rejects a targetDirectory containing null bytes', async () => {
@@ -336,9 +334,12 @@ describe('BackupPolicyService', () => {
             retentionCount: 7,
             targetDirectory: nonExistent,
           }),
-        ).rejects.toThrowError(
-          new RegExp(`Target directory does not exist: "${nonExistent}"`),
-        );
+        ).rejects.toMatchObject({
+          response: {
+            code: 'TARGET_DIRECTORY_MISSING',
+            message: 'Target directory does not exist',
+          },
+        });
       });
 
       it('rejects a targetDirectory pointing at a file rather than a directory', async () => {
@@ -352,9 +353,12 @@ describe('BackupPolicyService', () => {
             retentionCount: 7,
             targetDirectory: filePath,
           }),
-        ).rejects.toThrowError(
-          new RegExp(`Target path is not a directory: "${filePath}"`),
-        );
+        ).rejects.toMatchObject({
+          response: {
+            code: 'TARGET_PATH_NOT_A_DIRECTORY',
+            message: 'Target path is not a directory',
+          },
+        });
       });
 
       it('rejects a read-only targetDirectory with a message naming the problem', async () => {
@@ -372,9 +376,12 @@ describe('BackupPolicyService', () => {
                 retentionCount: 7,
                 targetDirectory: readOnlyDir,
               }),
-            ).rejects.toThrowError(
-              new RegExp(`Target directory is not writable: "${readOnlyDir}"`),
-            );
+            ).rejects.toMatchObject({
+              response: {
+                code: 'TARGET_DIRECTORY_NOT_WRITABLE',
+                message: 'Target directory is not writable',
+              },
+            });
           } finally {
             fs.chmodSync(readOnlyDir, 0o755);
           }

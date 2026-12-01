@@ -177,7 +177,26 @@ export function stripFilesystemPaths(message: string): string {
     return quoted;
   });
 
-  stripped = stripped.replace(/(^|[\s:(])(?:\/[^\s:"']+)+/g, '$1[path]');
-  stripped = stripped.replace(/(^|[\s:(])[A-Za-z]:\\[^\s"']+/g, '$1[path]');
+  // Node's fs errors quote the path in single quotes
+  // (`ENOENT: no such file or directory, open '/Users/…'`). Only a quote that
+  // opens after a delimiter counts, so an apostrophe in a word does not.
+  stripped = stripped.replace(
+    /(^|[\s:(=[,])'([^'\n]*)'/g,
+    (quoted, lead: string, inner: string) =>
+      /[/\\]/.test(inner) || /^[A-Za-z]:/.test(inner)
+        ? `${lead}'[path]'`
+        : quoted,
+  );
+
+  // Unquoted paths after a space, `:`, `(`, `=`, `[` or `,`. A closing `)` or
+  // `]` ends the path, so `(/path)` keeps its parenthesis.
+  stripped = stripped.replace(
+    /(^|[\s:(=[,])(?:\/[^\s:"'()[\]]+)+/g,
+    '$1[path]',
+  );
+  stripped = stripped.replace(
+    /(^|[\s:(=[,])[A-Za-z]:\\[^\s"'()[\]]+/g,
+    '$1[path]',
+  );
   return stripped;
 }

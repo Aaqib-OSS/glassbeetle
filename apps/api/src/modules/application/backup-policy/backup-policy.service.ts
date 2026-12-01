@@ -186,7 +186,7 @@ export class BackupPolicyService {
 
     if (!path.isAbsolute(targetDirectory)) {
       throw new BadRequestException(
-        `Target directory must be an absolute path: "${targetDirectory}"`,
+        'Target directory must be an absolute path',
       );
     }
 
@@ -196,23 +196,26 @@ export class BackupPolicyService {
     try {
       stat = fs.statSync(resolved);
     } catch {
-      throw new BadRequestException(
-        `Target directory does not exist: "${resolved}"`,
-      );
+      throw new BadRequestException({
+        code: 'TARGET_DIRECTORY_MISSING',
+        message: 'Target directory does not exist',
+      });
     }
 
     if (!stat.isDirectory()) {
-      throw new BadRequestException(
-        `Target path is not a directory: "${resolved}"`,
-      );
+      throw new BadRequestException({
+        code: 'TARGET_PATH_NOT_A_DIRECTORY',
+        message: 'Target path is not a directory',
+      });
     }
 
     try {
       fs.accessSync(resolved, fs.constants.W_OK);
     } catch {
-      throw new BadRequestException(
-        `Target directory is not writable: "${resolved}"`,
-      );
+      throw new BadRequestException({
+        code: 'TARGET_DIRECTORY_NOT_WRITABLE',
+        message: 'Target directory is not writable',
+      });
     }
 
     return resolved;
