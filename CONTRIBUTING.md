@@ -99,7 +99,7 @@ the schema already anticipates.
 
 | What | Why |
 | --- | --- |
-| Node.js 24, ≥ 24.15.0 within that major | API and frontend. `.nvmrc` pins the version used by all four CI jobs; `nvm install` and `nvm use` select it. See the [toolchain notes](README.md#toolchain-notes). |
+| Node.js 24, ≥ 24.15.0 within that major | API and frontend. `.nvmrc` pins the version used by all Node CI jobs; `nvm install` and `nvm use` select it. See the [toolchain notes](README.md#toolchain-notes). |
 | A Rust toolchain ([`rustup`](https://rustup.rs)) | Only for the Tauri desktop shell. |
 | Tauri 2 platform prerequisites | [Tauri's prerequisites page](https://v2.tauri.app/start/prerequisites/). On macOS this is the Xcode Command Line Tools. |
 
@@ -294,7 +294,20 @@ npm run build                             # type-check both apps the way CI does
 
 [CI](.github/workflows/ci.yml) runs lint, build, unit tests, e2e tests
 and desktop Rust checks on every pull request and on pushes to `main` and
-`develop`. The desktop job installs the Tauri 2 Linux prerequisites (on
+`develop`.
+
+**OS matrix and merge policy.** `build`, `unit-tests`, and `e2e-tests` run
+across `ubuntu-latest`, `macos-latest`, and `windows-latest` with
+`fail-fast: false` so every platform runs to completion and reports its full
+test counts (`npm ci` with native `better-sqlite3`, per-user data directories,
+temp-dir/file-storage paths, and `npm run stop`). `lint` and `lint-web` stay on
+`ubuntu-latest` only because `oxlint` does not vary by OS. `ubuntu-latest` is
+the required, blocking check; `macos-latest` and `windows-latest` run with
+`continue-on-error: true` so platform-specific regressions are surfaced and
+filed without blocking unrelated pull requests. Each job pins Node from
+`.nvmrc` and uses `actions/setup-node` `cache: 'npm'` (keyed per runner OS).
+
+The desktop job installs the Tauri 2 Linux prerequisites (on
 Linux), pins Rust 1.100.0, restores the Cargo registry and build cache, and
 runs formatting and Clippy checks against the committed lockfile, with Clippy
 warnings failing the job. It uses `cargo clippy`
