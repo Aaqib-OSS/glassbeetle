@@ -62,9 +62,19 @@ jobs:
           fi
 
   build:
-    name: Build API & Web
-    runs-on: ubuntu-latest
+    name: Build API & Web (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # Angular builds are largely platform-independent, but `npm ci`
+        # installs native/platform binaries (better-sqlite3, esbuild, swc)
+        # per OS and ABI.
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    # Keep Linux as the required merge gate while macOS/Windows report
+    # platform findings without blocking unrelated PRs.
+    continue-on-error: ${{ matrix.os != 'ubuntu-latest' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -87,9 +97,16 @@ jobs:
         run: npm run docs:api
 
   unit-tests:
-    name: Unit Tests
-    runs-on: ubuntu-latest
+    name: Unit Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # Exercises better-sqlite3, per-user data directories, and the
+        # cross-platform `npm run stop` entrypoint across all three OSes.
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    continue-on-error: ${{ matrix.os != 'ubuntu-latest' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -107,9 +124,16 @@ jobs:
         run: npm test
 
   e2e-tests:
-    name: E2E Integration Tests
-    runs-on: ubuntu-latest
+    name: E2E Integration Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # Exercises real SQLite temp-dir handling, file storage, and path
+        # semantics across Linux, macOS, and Windows.
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    continue-on-error: ${{ matrix.os != 'ubuntu-latest' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
