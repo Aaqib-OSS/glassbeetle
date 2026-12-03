@@ -32,28 +32,100 @@ pub const MENU_EVENT: &str = "glassbeetle://menu";
 const API_DOCS_URL: &str = "http://localhost:3000/api/docs";
 const REPOSITORY_URL: &str = "https://github.com/Open-Glassbeetle/glassbeetle";
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct MenuItemSpec {
+    id: &'static str,
+    label: &'static str,
+    accelerator: Option<&'static str>,
+}
+
+// Starting a conversation is what the app is for, so it takes the key every
+// app gives to "new"; creating an agent moves to Shift.
+const NEW_CHAT: MenuItemSpec = MenuItemSpec {
+    id: "new-chat",
+    label: "New Chat",
+    accelerator: Some("CmdOrCtrl+N"),
+};
+const NEW_AGENT: MenuItemSpec = MenuItemSpec {
+    id: "new-agent",
+    label: "New Agent…",
+    accelerator: Some("CmdOrCtrl+Shift+A"),
+};
+const SEARCH: MenuItemSpec = MenuItemSpec {
+    id: "search",
+    label: "Search Workspace…",
+    accelerator: Some("CmdOrCtrl+K"),
+};
+const TOGGLE_SIDEBAR: MenuItemSpec = MenuItemSpec {
+    id: "toggle-sidebar",
+    label: "Toggle Sidebar",
+    accelerator: Some("CmdOrCtrl+B"),
+};
+const WORKSPACE_ACTIONS: &[MenuItemSpec] = &[NEW_CHAT, NEW_AGENT, SEARCH, TOGGLE_SIDEBAR];
+
+const API_DOCS: MenuItemSpec = MenuItemSpec {
+    id: "api-docs",
+    label: "API Reference",
+    accelerator: None,
+};
+const REPOSITORY: MenuItemSpec = MenuItemSpec {
+    id: "repository",
+    label: "Source Repository",
+    accelerator: None,
+};
+const HELP_ITEMS: &[MenuItemSpec] = &[API_DOCS, REPOSITORY];
+
+#[cfg(debug_assertions)]
+const DEVTOOLS: MenuItemSpec = MenuItemSpec {
+    id: "devtools",
+    label: "Developer Tools",
+    accelerator: Some("CmdOrCtrl+Alt+I"),
+};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum MenuRoute<'a> {
+    OpenUrl(&'a str),
+    #[cfg(debug_assertions)]
+    ToggleDevtools,
+    ForwardToFrontend(&'a str),
+}
+
+fn route_action(id: &str) -> MenuRoute<'_> {
+    match id {
+        id if id == API_DOCS.id => MenuRoute::OpenUrl(API_DOCS_URL),
+        id if id == REPOSITORY.id => MenuRoute::OpenUrl(REPOSITORY_URL),
+        #[cfg(debug_assertions)]
+        id if id == DEVTOOLS.id => MenuRoute::ToggleDevtools,
+        action => MenuRoute::ForwardToFrontend(action),
+    }
+}
+
+fn build_item<R: Runtime>(
+    app: &AppHandle<R>,
+    spec: MenuItemSpec,
+) -> tauri::Result<tauri::menu::MenuItem<R>> {
+    let builder = MenuItemBuilder::with_id(spec.id, spec.label);
+    let builder = match spec.accelerator {
+        Some(accel) => builder.accelerator(accel),
+        None => builder,
+    };
+    builder.build(app)
+}
+
 /// Builds the menu.
 ///
 /// Accelerators match what the shell already binds, so the menu reflects the
 /// keyboard rather than competing with it.
 pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
-    // Starting a conversation is what the app is for, so it takes the key every
-    // app gives to "new"; creating an agent moves to Shift.
-    let new_chat = MenuItemBuilder::with_id("new-chat", "New Chat")
-        .accelerator("CmdOrCtrl+N")
-        .build(app)?;
-    let new_agent = MenuItemBuilder::with_id("new-agent", "New Agent…")
-        .accelerator("CmdOrCtrl+Shift+A")
-        .build(app)?;
-    let search = MenuItemBuilder::with_id("search", "Search Workspace…")
-        .accelerator("CmdOrCtrl+K")
-        .build(app)?;
-    let toggle_sidebar = MenuItemBuilder::with_id("toggle-sidebar", "Toggle Sidebar")
-        .accelerator("CmdOrCtrl+B")
-        .build(app)?;
+    let new_chat = build_item(app, WORKSPACE_ACTIONS[0])?;
+    let new_agent = build_item(app, WORKSPACE_ACTIONS[1])?;
+    let search = build_item(app, WORKSPACE_ACTIONS[2])?;
+    let toggle_sidebar = build_item(app, WORKSPACE_ACTIONS[3])?;
 
-    let api_docs = MenuItemBuilder::with_id("api-docs", "API Reference").build(app)?;
-    let repository = MenuItemBuilder::with_id("repository", "Source Repository").build(app)?;
+    let help_items: Vec<_> = HELP_ITEMS
+        .iter()
+        .map(|spec| build_item(app, *spec))
+        .collect::<tauri::Result<_>>()?;
 
     // The application menu is macOS-only. Elsewhere Quit belongs in the first
     // in-window submenu instead.
@@ -118,18 +190,17 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
 
     #[cfg(debug_assertions)]
     {
-        let devtools = MenuItemBuilder::with_id("devtools", "Developer Tools")
-            .accelerator("CmdOrCtrl+Alt+I")
-            .build(app)?;
+        let devtools = build_item(app, DEVTOOLS)?;
         window = window.separator().item(&devtools);
     }
 
     let window = window.build()?;
 
-    let help = SubmenuBuilder::new(app, "Help")
-        .item(&api_docs)
-        .item(&repository)
-        .build()?;
+    let mut help = SubmenuBuilder::new(app, "Help");
+    for item in &help_items {
+        help = help.item(item);
+    }
+    let help = help.build()?;
 
     let menu = Menu::new(app)?;
 
@@ -146,12 +217,11 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
 /// Anything the webview cannot do for itself is handled here; everything else
 /// is forwarded to the Angular shell, which owns the single implementation.
 pub fn handle<R: Runtime>(app: &AppHandle<R>, id: &str) {
-    match id {
-        "api-docs" => open(app, API_DOCS_URL),
-        "repository" => open(app, REPOSITORY_URL),
+    match route_action(id) {
+        MenuRoute::OpenUrl(url) => open(app, url),
 
         #[cfg(debug_assertions)]
-        "devtools" => {
+        MenuRoute::ToggleDevtools => {
             if let Some(window) = app.get_webview_window("main") {
                 if window.is_devtools_open() {
                     window.close_devtools();
@@ -161,7 +231,7 @@ pub fn handle<R: Runtime>(app: &AppHandle<R>, id: &str) {
             }
         }
 
-        action => {
+        MenuRoute::ForwardToFrontend(action) => {
             if let Err(error) = app.emit(MENU_EVENT, action) {
                 log::error!("could not deliver menu action '{action}': {error}");
             }

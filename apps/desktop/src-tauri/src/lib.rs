@@ -65,6 +65,14 @@ fn show_error_screen<R: Runtime>(
     }
 }
 
+fn validate_external_url(url: &str) -> Result<(), String> {
+    if !(url.starts_with("http://") || url.starts_with("https://")) {
+        return Err("only http and https URLs can be opened".into());
+    }
+
+    Ok(())
+}
+
 /// Opens a URL in the user's browser on the frontend's behalf.
 ///
 /// The scheme is checked here rather than trusted from the webview. The
@@ -73,9 +81,7 @@ fn show_error_screen<R: Runtime>(
 /// this app has a use for.
 #[tauri::command]
 fn open_external(app: tauri::AppHandle, url: String) -> Result<(), String> {
-    if !(url.starts_with("http://") || url.starts_with("https://")) {
-        return Err("only http and https URLs can be opened".into());
-    }
+    validate_external_url(&url)?;
 
     app.opener()
         .open_url(url, None::<&str>)
