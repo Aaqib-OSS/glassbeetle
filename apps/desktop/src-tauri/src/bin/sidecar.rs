@@ -264,3 +264,40 @@ fn main() {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn payload_hash_is_fixed_width_hex() {
+        let hash = compute_payload_hash();
+        assert_eq!(hash.len(), 16);
+        assert!(hash
+            .chars()
+            .all(|ch| ch.is_ascii_hexdigit() && !ch.is_ascii_uppercase()));
+        assert_eq!(hash, compute_payload_hash());
+    }
+
+    #[test]
+    fn cache_dir_includes_platform_segment_and_hash() {
+        let dir = get_cache_dir("deadbeef12345678");
+        assert_eq!(
+            dir.file_name().and_then(|s| s.to_str()),
+            Some("deadbeef12345678")
+        );
+        let normalized = dir.to_string_lossy().replace('\\', "/");
+        assert!(
+            normalized.contains("api-sidecar/deadbeef12345678"),
+            "unexpected cache dir layout: {normalized}"
+        );
+    }
+
+    #[cfg(not(has_payload))]
+    #[test]
+    fn unpack_payload_errors_when_no_payload_is_embedded() {
+        let dir = env::temp_dir().join("glassbeetle-sidecar-empty-test");
+        let err = unpack_payload(&dir).expect_err("empty payload should fail to unpack");
+        assert_eq!(err.kind(), io::ErrorKind::NotFound);
+    }
+}

@@ -55,3 +55,13 @@ pub fn round<R: Runtime>(window: &WebviewWindow<R>, radius: f64) {
 /// it to the compositor, so there is nothing to do elsewhere.
 #[cfg(not(target_os = "macos"))]
 pub fn round<R: Runtime>(_window: &WebviewWindow<R>, _radius: f64) {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn window_radius_matches_web_shell_token() {
+        assert_eq!(WINDOW_RADIUS, 32.0);
+    }
+}
