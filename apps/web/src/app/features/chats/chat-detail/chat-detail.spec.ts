@@ -18,6 +18,7 @@ import type { ChatContext, CompletionEvent } from '../../../core/api/completions
 import { CompletionsService } from '../../../core/api/completions.service';
 import type { Message, MessageRole, MessageStatus } from '../../../core/api/messages.models';
 import { AgentRosterService } from '../../../core/workspace/agent-roster.service';
+import { ChatDraftsService } from '../../../core/workspace/chat-drafts.service';
 import { ChatRunsService } from '../../../core/workspace/chat-runs.service';
 import { ConversationsService } from '../../../core/workspace/conversations.service';
 import { ModelCatalogService } from '../../../core/workspace/model-catalog.service';
@@ -201,6 +202,41 @@ function setup(
 
 function tick(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+function field(element: HTMLElement): HTMLTextAreaElement | null {
+  return element.querySelector<HTMLTextAreaElement>('gb-composer textarea');
+}
+
+/** Types into the composer the way a person does: the field, then an input event. */
+function type(element: HTMLElement, value: string): void {
+  const input = field(element);
+
+  if (!input) {
+    throw new Error('the composer is not on screen');
+  }
+
+  input.value = value;
+  input.dispatchEvent(new Event('input'));
+}
+
+/** Opens another chat, the way the router does, and answers its reads. */
+function open(
+  fixture: ReturnType<typeof configure>['fixture'],
+  httpMock: HttpTestingController,
+  chatId: string,
+  current: Chat = chat({ id: chatId }),
+  items: Message[] = [],
+): void {
+  fixture.componentRef.setInput('chatId', chatId);
+  fixture.detectChanges();
+
+  const base = `${environment.apiBaseUrl}/chats/${chatId}`;
+  httpMock.expectOne(base).flush(current);
+  httpMock
+    .expectOne((candidate) => candidate.url === `${base}/messages`)
+    .flush({ items, total: items.length, limit: 50, offset: 0 });
+  fixture.detectChanges();
 }
 
 function text(element: Element | null | undefined): string {
@@ -666,6 +702,92 @@ describe('ChatDetail', () => {
       fixture.destroy();
 
       expect(view).toHaveBeenCalledWith(null);
+    });
+  });
+
+  describe('an unsent turn', () => {
+    it('is still there after opening another chat and coming back', () => {
+      const { fixture, httpMock, element } = setup(chat(), []);
+
+      type(element, 'half a thought');
+      fixture.detectChanges();
+
+      open(fixture, httpMock, 'c2');
+      expect(field(element)?.value).toBe('');
+
+      open(fixture, httpMock, 'c1', chat(), []);
+      expect(field(element)?.value).toBe('half a thought');
+      // Continued from where it was left, not from the start of the line.
+      expect(field(element)?.selectionStart).toBe('half a thought'.length);
+    });
+
+    it('belongs to its own chat, so two chats hold two drafts', () => {
+      const { fixture, httpMock, element } = setup(chat(), []);
+
+      type(element, 'first chat');
+      fixture.detectChanges();
+
+      open(fixture, httpMock, 'c2');
+      type(element, 'second chat');
+      fixture.detectChanges();
+
+      open(fixture, httpMock, 'c1', chat(), []);
+      expect(field(element)?.value).toBe('first chat');
+
+      open(fixture, httpMock, 'c2');
+      expect(field(element)?.value).toBe('second chat');
+    });
+
+    it('holds the empty screen back while there is something to send', () => {
+      const { fixture, element } = setup(chat(), []);
+
+      expect(element.textContent).toContain('Nothing has been said yet');
+
+      type(element, 'draft');
+      fixture.detectChanges();
+
+      expect(element.textContent).not.toContain('Nothing has been said yet');
+    });
+
+    it('is cleared in the chat it was sent in, and left alone in the others', async () => {
+      const { component, fixture, httpMock, element } = setup();
+      const drafts = TestBed.inject(ChatDraftsService);
+      drafts.set('c1', 'And the second source?');
+      drafts.set('c2', 'other chat');
+
+      type(element, 'And the second source?');
+      fixture.detectChanges();
+
+      const sending = component.send('And the second source?');
+      httpMock
+        .expectOne((candidate) => candidate.url === MESSAGES_URL)
+        .flush(message(3, 'user', 'And the second source?'));
+      await sending;
+      fixture.detectChanges();
+
+      expect(drafts.get('c1')).toBe('');
+      expect(drafts.get('c2')).toBe('other chat');
+    });
+
+    it('is kept when the send failed, so it outlives the screen', async () => {
+      const { component, fixture, httpMock, element } = setup();
+      const drafts = TestBed.inject(ChatDraftsService);
+
+      type(element, 'Lost?');
+      fixture.detectChanges();
+
+      const sending = component.send('Lost?');
+      httpMock
+        .expectOne((candidate) => candidate.url === MESSAGES_URL)
+        .flush(
+          { statusCode: 500, error: 'Error', code: 'INTERNAL', message: 'Database is locked.' },
+          { status: 500, statusText: 'Server Error' },
+        );
+      await sending;
+      fixture.detectChanges();
+
+      expect(field(element)?.value).toBe('Lost?');
+      expect(drafts.get('c1')).toBe('Lost?');
     });
   });
 

@@ -193,7 +193,7 @@
           </div>
         } @else {
           <div class="column">
-            @if (!turns().length && !liveTurns().length && !run()) {
+            @if (!turns().length && !liveTurns().length && !run() && !draft()) {
               <div class="opening">
                 <p class="opening__title" i18n>Nothing has been said yet</p>
                 <p class="opening__text">
