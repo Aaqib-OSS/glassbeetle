@@ -225,3 +225,63 @@ pub fn run() {
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use tauri::Emitter;
+
+    #[test]
+    fn shell_constants_match_frontend_contract() {
+        assert_eq!(MAIN_WINDOW, "main");
+        assert_eq!(READY_EVENT, "glassbeetle://ready");
+        assert_eq!(READY_TIMEOUT, Duration::from_secs(4));
+    }
+
+    #[test]
+    fn validate_external_url_allows_only_http_and_https() {
+        assert!(validate_external_url("http://localhost:3000/api/docs").is_ok());
+        assert!(validate_external_url("https://github.com/Open-Glassbeetle/glassbeetle").is_ok());
+
+        for disallowed in [
+            "",
+            "example.com",
+            "file:///etc/passwd",
+            "javascript:alert(1)",
+            "data:text/html,hi",
+            "ftp://example.com/archive.tar.gz",
+            "HTTP://example.com",
+        ] {
+            let err = validate_external_url(disallowed)
+                .expect_err(&format!("expected '{disallowed}' to be rejected"));
+            assert_eq!(err, "only http and https URLs can be opened");
+        }
+    }
+
+    #[test]
+    fn ready_event_listener_fires_once_on_emit() {
+        let app = tauri::test::mock_app();
+        let fired = Arc::new(AtomicBool::new(false));
+        let flag = Arc::clone(&fired);
+
+        app.once(READY_EVENT, move |_| {
+            flag.store(true, Ordering::SeqCst);
+        });
+
+        app.emit(READY_EVENT, ()).expect("ready event should emit");
+        assert!(fired.load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn reveal_and_error_screen_are_safe_when_main_window_is_absent() {
+        let app = tauri::test::mock_app();
+        reveal(app.handle());
+        show_error_screen(
+            app.handle(),
+            "Port 3000 is already in use",
+            "Another process is listening.",
+            Some("npm run stop"),
+        );
+    }
+}

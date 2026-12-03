@@ -248,3 +248,170 @@ fn open<R: Runtime>(app: &AppHandle<R>, url: &str) {
         log::error!("could not open {url}: {error}");
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashSet;
+    use std::sync::{Arc, Mutex};
+    use tauri::Listener;
+
+    /// Every action id that the native menu forwards to the Angular shell over
+    /// `glassbeetle://menu`, kept in lockstep with `ShellAction` in
+    /// `apps/web/src/app/core/desktop/desktop.service.ts`.
+    const EXPECTED_SHELL_ACTION_IDS: &[&str] =
+        &["new-chat", "new-agent", "search", "toggle-sidebar"];
+
+    #[test]
+    fn menu_event_constant_matches_frontend_contract() {
+        assert_eq!(MENU_EVENT, "glassbeetle://menu");
+    }
+
+    #[test]
+    fn workspace_action_ids_are_unique_and_match_shell_contract() {
+        let ids: Vec<&str> = WORKSPACE_ACTIONS.iter().map(|spec| spec.id).collect();
+        let unique: HashSet<&str> = ids.iter().copied().collect();
+        assert_eq!(unique.len(), ids.len(), "menu action ids must be unique");
+        assert_eq!(ids, EXPECTED_SHELL_ACTION_IDS);
+        assert!(WORKSPACE_ACTIONS
+            .iter()
+            .all(|spec| spec.accelerator.is_some()));
+    }
+
+    #[test]
+    fn route_action_routes_rust_owned_items_locally_and_forwards_shell_actions() {
+        assert_eq!(route_action("api-docs"), MenuRoute::OpenUrl(API_DOCS_URL));
+        assert_eq!(
+            route_action("repository"),
+            MenuRoute::OpenUrl(REPOSITORY_URL)
+        );
+        #[cfg(debug_assertions)]
+        assert_eq!(route_action("devtools"), MenuRoute::ToggleDevtools);
+
+        for &id in EXPECTED_SHELL_ACTION_IDS {
+            assert_eq!(route_action(id), MenuRoute::ForwardToFrontend(id));
+        }
+
+        // All help items are handled in Rust rather than forwarded.
+        for item in HELP_ITEMS {
+            assert!(
+                matches!(route_action(item.id), MenuRoute::OpenUrl(_)),
+                "expected help item '{}' to open externally",
+                item.id
+            );
+        }
+    }
+
+    #[test]
+    fn handle_emits_menu_event_with_action_id_for_shell_actions() {
+        let app = tauri::test::mock_app();
+        let received = Arc::new(Mutex::new(Vec::<String>::new()));
+        let sink = Arc::clone(&received);
+
+        app.listen(MENU_EVENT, move |event| {
+            let payload: String =
+                serde_json::from_str(event.payload()).expect("menu event payload is a JSON string");
+            sink.lock().unwrap().push(payload);
+        });
+
+        for spec in WORKSPACE_ACTIONS {
+            handle(app.handle(), spec.id);
+        }
+
+        let emitted = received.lock().unwrap().clone();
+        assert_eq!(emitted, EXPECTED_SHELL_ACTION_IDS);
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    fn handle_devtools_does_not_emit_menu_event() {
+        let app = tauri::test::mock_app();
+        let received = Arc::new(Mutex::new(Vec::<String>::new()));
+        let sink = Arc::clone(&received);
+
+        app.listen(MENU_EVENT, move |event| {
+            sink.lock().unwrap().push(event.payload().to_string());
+        });
+
+        handle(app.handle(), DEVTOOLS.id);
+        assert!(
+            received.lock().unwrap().is_empty(),
+            "devtools must be handled in Rust, not emitted to {MENU_EVENT}"
+        );
+    }
+
+    // `muda` (Tauri's menu backend on macOS) creates `NSMenuItem` instances and
+    // panics if called off the AppKit main thread, which `cargo test`'s worker
+    // threads do not run on. On Linux and Windows we can still drive `build()`
+    // directly against `mock_app()`.
+    #[cfg(not(target_os = "macos"))]
+    #[test]
+    fn build_creates_expected_submenus_and_items() {
+        use tauri::menu::MenuItemKind;
+
+        fn collect_items<R: Runtime>(menu: &Menu<R>) -> Vec<(String, String)> {
+            fn walk_submenu<R: Runtime>(
+                submenu: &tauri::menu::Submenu<R>,
+                out: &mut Vec<(String, String)>,
+            ) {
+                for item in submenu.items().expect("submenu items should be readable") {
+                    match item {
+                        MenuItemKind::MenuItem(entry) => {
+                            let text = entry.text().expect("menu item text should be readable");
+                            out.push((entry.id().as_ref().to_string(), text));
+                        }
+                        MenuItemKind::Submenu(nested) => walk_submenu(&nested, out),
+                        MenuItemKind::Predefined(_)
+                        | MenuItemKind::Check(_)
+                        | MenuItemKind::Icon(_) => {}
+                    }
+                }
+            }
+
+            let mut out = Vec::new();
+            for item in menu
+                .items()
+                .expect("top-level menu items should be readable")
+            {
+                if let MenuItemKind::Submenu(submenu) = item {
+                    walk_submenu(&submenu, &mut out);
+                }
+            }
+            out
+        }
+
+        let app = tauri::test::mock_app();
+        let menu = build(app.handle()).expect("menu should build against mock runtime");
+
+        let top_level_titles: Vec<String> = menu
+            .items()
+            .expect("top-level items")
+            .into_iter()
+            .filter_map(|item| match item {
+                MenuItemKind::Submenu(sub) => sub.text().ok(),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            top_level_titles,
+            vec!["Workspace", "Edit", "Window", "Help"]
+        );
+
+        let items = collect_items(&menu);
+        for spec in WORKSPACE_ACTIONS.iter().chain(HELP_ITEMS.iter()) {
+            assert!(
+                items
+                    .iter()
+                    .any(|(id, text)| id == spec.id && text == spec.label),
+                "expected menu item '{}' ({}) in built menu; found {items:?}",
+                spec.id,
+                spec.label
+            );
+        }
+
+        #[cfg(debug_assertions)]
+        assert!(items
+            .iter()
+            .any(|(id, text)| id == DEVTOOLS.id && text == DEVTOOLS.label));
+    }
+}

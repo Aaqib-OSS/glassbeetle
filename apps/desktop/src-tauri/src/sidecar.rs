@@ -266,3 +266,74 @@ impl Drop for SidecarManager {
         self.stop();
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn default_port_and_target_triple_are_configured() {
+        assert_eq!(DEFAULT_PORT, 3000);
+        let triple = current_target_triple();
+        assert!(!triple.is_empty());
+        assert_ne!(triple, "unknown");
+    }
+
+    #[test]
+    fn stop_is_idempotent_without_a_child_process() {
+        let manager = SidecarManager {
+            child: Mutex::new(None),
+            stopped: AtomicBool::new(false),
+        };
+        manager.stop();
+        assert!(manager.stopped.load(Ordering::SeqCst));
+        manager.stop();
+        assert!(manager.stopped.load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn port_and_health_probe_behave_correctly_on_loopback() {
+        let listener = match TcpListener::bind(("127.0.0.1", 0)) {
+            Ok(listener) => listener,
+            // Restricted sandboxes may forbid loopback binds.
+            Err(err) if err.kind() == std::io::ErrorKind::PermissionDenied => return,
+            Err(err) => panic!("unexpected bind error: {err}"),
+        };
+        let port = listener.local_addr().unwrap().port();
+        assert!(is_port_in_use(port));
+
+        // Verify loopback connect is permitted in this environment before running
+        // the TCP health probe test (restricted sandboxes forbid outbound connect).
+        let can_connect = match TcpStream::connect(("127.0.0.1", port)) {
+            Ok(stream) => {
+                drop(stream);
+                if let Ok((s, _)) = listener.accept() {
+                    drop(s);
+                }
+                true
+            }
+            Err(err) if err.kind() == std::io::ErrorKind::PermissionDenied => false,
+            Err(err) => panic!("unexpected connect error: {err}"),
+        };
+
+        if can_connect {
+            let server = thread::spawn(move || {
+                if let Ok((mut stream, _)) = listener.accept() {
+                    let mut req = [0u8; 256];
+                    let _ = stream.read(&mut req);
+                    let _ = stream.write_all(
+                        b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n{\"status\":\"ok\"}",
+                    );
+                }
+            });
+
+            assert!(probe_health(port));
+            let _ = server.join();
+        } else {
+            drop(listener);
+        }
+
+        assert!(!is_port_in_use(port));
+        assert!(!probe_health(port));
+    }
+}

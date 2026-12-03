@@ -319,6 +319,7 @@ To run the desktop checks locally from the repository root:
 ```bash
 cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check
 cargo clippy --locked --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets -- -D warnings
+cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked
 ```
 
 The Rust CI job runs on Ubuntu and macOS for pull requests and pushes to
