@@ -151,7 +151,7 @@ jobs:
         run: npm run test:e2e -w @glassbeetle/api
 
   desktop-rust:
-    name: Desktop Rust (fmt & clippy, ${{ matrix.os }})
+    name: Desktop Rust (fmt, clippy & test, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
@@ -159,7 +159,8 @@ jobs:
       matrix:
         # The window corner code in corners.rs and its objc2 dependency are
         # compiled only on macOS, so a Linux-only run never type-checks them.
-        os: [ubuntu-latest, macos-latest]
+        # Windows-only sidecar process and extraction paths need a Windows row.
+        os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -200,3 +201,6 @@ jobs:
 
       - name: Compile and lint desktop shell
         run: cargo clippy --locked --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets -- -D warnings
+
+      - name: Run desktop Rust tests
+        run: cargo test --locked --manifest-path apps/desktop/src-tauri/Cargo.toml
