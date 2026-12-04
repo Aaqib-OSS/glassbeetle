@@ -68,7 +68,8 @@ export const MIGRATION_FILE_SEQUENCE = [
  * They must be kept in step with `data/`. The files are authoritative when
  * present, so a change made only here is invisible to every developer running
  * from a checkout, and a change made only in `data/` is invisible to the
- * packaged application.
+ * packaged application. `fallback-sql.spec.ts` builds the schema from both and
+ * fails, naming the file, when they disagree.
  */
 const FALLBACK_SQL: Record<string, string> = {
   'system/global.sql': `PRAGMA foreign_keys = ON;`,
@@ -336,10 +337,15 @@ export function findDataDir(): string | null {
  *
  * @param relativePath - Entry from {@link MIGRATION_FILE_SEQUENCE}.
  * @param dataDir - Result of {@link findDataDir}, or `null`.
- * @returns The DDL, or an empty string when the path is in neither source. The
- * caller skips empty content rather than failing, so an entry added to the
- * sequence without its bundled fallback silently does nothing on a packaged
- * build.
+ * @returns The DDL, or an empty string when the path is in neither source.
+ * Returning `''` rather than throwing is deliberate, and the caller skips it. In
+ * a checkout the file under `data/` wins, so a missing bundled copy only shows
+ * up in a packaged build, on a user's machine. A throw there would stop the API
+ * from starting at all, since {@link runMigrations} runs when `DatabaseService`
+ * connects at startup. A skipped file costs only the tables and indexes it
+ * would have created. `fallback-sql.spec.ts` keeps the empty case from
+ * shipping: it fails when an entry in {@link MIGRATION_FILE_SEQUENCE} has no
+ * file or no bundled copy, or when the two build different schemas.
  */
 export function loadSqlContent(
   relativePath: string,
