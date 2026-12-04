@@ -178,6 +178,27 @@ describe('App shell', () => {
   });
 
   /**
+   * The chords answer the modifier the overlay advertises for the platform, so
+   * the specs state the platform rather than inheriting jsdom's empty one.
+   * The app is macOS-first, which is what the ⌘ cases assume.
+   */
+  function setPlatform(platform: string): void {
+    Object.defineProperty(navigator, 'platform', { configurable: true, value: platform });
+  }
+
+  function dispatchWindowKey(init: KeyboardEventInit, target: EventTarget = window): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+    target.dispatchEvent(event);
+    return event;
+  }
+
+  beforeEach(() => setPlatform('MacIntel'));
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'platform');
+  });
+
+  /**
    * Answers the capability probe the shell fires on startup.
    *
    * A 404 is what an API without a models endpoint answers, which is what the
@@ -524,19 +545,6 @@ describe('App shell', () => {
       return overlay.querySelector('app-shortcuts-dialog');
     }
 
-    function dispatchWindowKey(
-      init: KeyboardEventInit,
-      target: EventTarget = window,
-    ): KeyboardEvent {
-      const event = new KeyboardEvent('keydown', {
-        bubbles: true,
-        cancelable: true,
-        ...init,
-      });
-      target.dispatchEvent(event);
-      return event;
-    }
-
     it('opens on ?, traps focus, and closes on Escape while restoring focus', async () => {
       const fixture = render();
       const dialog = TestBed.inject(MatDialog);
@@ -646,9 +654,9 @@ describe('App shell', () => {
         .expectOne((req) => req.url.endsWith('/system-prompts'))
         .flush({ items: [], total: 0, limit: 1, offset: 0 });
 
-      const shortcutButton = Array.from(overlay.querySelectorAll<HTMLButtonElement>('.action')).find(
-        (btn) => btn.textContent?.includes('Keyboard shortcuts'),
-      );
+      const shortcutButton = Array.from(
+        overlay.querySelectorAll<HTMLButtonElement>('.action'),
+      ).find((btn) => btn.textContent?.includes('Keyboard shortcuts'));
       expect(shortcutButton).toBeDefined();
 
       shortcutButton!.click();
@@ -680,9 +688,72 @@ describe('App shell', () => {
       dispatchWindowKey({ key: firstPrimary.shortcut!, metaKey: true });
       expect(navigate).toHaveBeenCalledWith([firstPrimary.path]);
 
-      dispatchWindowKey({ key: firstWorkspace.shortcut!, ctrlKey: true });
+      dispatchWindowKey({ key: firstWorkspace.shortcut!, metaKey: true });
       expect(navigate).toHaveBeenCalledWith([firstWorkspace.path]);
       expect(fixture).toBeTruthy();
+    });
+
+    it('ignores the Control chords on an Apple platform, where the overlay advertises ⌘', () => {
+      const fixture = render();
+      const element = fixture.nativeElement as HTMLElement;
+      const railIsOpen = () => element.querySelector('.workspace--rail-open') !== null;
+      const openBefore = railIsOpen();
+
+      // Ctrl+B is "move back one character" in a macOS text field, not the rail.
+      const ctrlB = dispatchWindowKey({ key: 'b', ctrlKey: true });
+      fixture.detectChanges();
+      expect(ctrlB.defaultPrevented).toBe(false);
+      expect(railIsOpen()).toBe(openBefore);
+
+      // A chord wearing both modifiers is not one the overlay advertises either.
+      const both = dispatchWindowKey({ key: 'k', metaKey: true, ctrlKey: true });
+      fixture.detectChanges();
+      expect(both.defaultPrevented).toBe(false);
+      expect(overlay.querySelector('input.palette__input')).toBeNull();
+
+      // The advertised chord still works.
+      const metaB = dispatchWindowKey({ key: 'b', metaKey: true });
+      fixture.detectChanges();
+      expect(metaB.defaultPrevented).toBe(true);
+      expect(railIsOpen()).toBe(!openBefore);
+    });
+
+    it('keeps the Control chords working away from Apple platforms', () => {
+      setPlatform('Linux x86_64');
+      const fixture = render();
+      const element = fixture.nativeElement as HTMLElement;
+      const railIsOpen = () => element.querySelector('.workspace--rail-open') !== null;
+      const openBefore = railIsOpen();
+
+      const metaB = dispatchWindowKey({ key: 'b', metaKey: true });
+      fixture.detectChanges();
+      expect(metaB.defaultPrevented).toBe(false);
+      expect(railIsOpen()).toBe(openBefore);
+
+      const ctrlB = dispatchWindowKey({ key: 'b', ctrlKey: true });
+      fixture.detectChanges();
+      expect(ctrlB.defaultPrevented).toBe(true);
+      expect(railIsOpen()).toBe(!openBefore);
+    });
+
+    it('stands down chords that navigate while a text field has focus, and keeps the palette', () => {
+      const fixture = render();
+      const field = document.createElement('input');
+      document.body.appendChild(field);
+      field.focus();
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+      try {
+        const digit = dispatchWindowKey({ key: '2', metaKey: true }, field);
+        expect(digit.defaultPrevented).toBe(false);
+        expect(navigate).not.toHaveBeenCalled();
+
+        dispatchWindowKey({ key: 'k', metaKey: true }, field);
+        fixture.detectChanges();
+        expect(overlay.querySelector('input.palette__input')).not.toBeNull();
+      } finally {
+        field.remove();
+      }
     });
   });
 });

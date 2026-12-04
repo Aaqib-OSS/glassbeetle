@@ -34,6 +34,7 @@ import {
   PRIMARY_LINKS,
   WORKSPACE_LINKS,
   commandModifier,
+  isApplePlatform,
 } from './core/workspace/shortcuts';
 import { CommandPalette } from './features/command-palette/command-palette';
 import { ShortcutsDialog, openShortcuts } from './features/shortcuts/shortcuts-dialog';
@@ -341,9 +342,22 @@ export class App implements OnInit {
       return;
     }
 
-    if ((!event.metaKey && !event.ctrlKey) || event.altKey) {
+    // The overlay advertises ⌘ on Apple platforms and Ctrl everywhere else, so
+    // only that modifier is a chord here. On macOS the Control chords belong to
+    // the text system (Ctrl+B/K and Ctrl+digit move the caret), and a chord
+    // wearing both modifiers is not one the overlay advertises either.
+    const apple = isApplePlatform();
+    const commandHeld = apple ? event.metaKey : event.ctrlKey;
+    const strayModifier = apple ? event.ctrlKey : event.metaKey;
+    if (!commandHeld || strayModifier || event.altKey) {
       return;
     }
+
+    // A modified chord that leaves the page would throw away a draft the
+    // composer keeps only while it stays mounted (#459), so it stands down in a
+    // text field; the palette, rail and theme chords never navigate and still
+    // fire there, as they would in any desktop app.
+    const editable = this.isEditableTarget(event.target);
 
     // A dialog owns the keyboard while it is open; the palette in particular
     // would otherwise reopen on top of itself.
@@ -356,6 +370,9 @@ export class App implements OnInit {
       (entry) => entry.key.toLowerCase() === key && Boolean(entry.shift) === event.shiftKey,
     );
     if (command) {
+      if (editable && command.route) {
+        return;
+      }
       event.preventDefault();
       this.runAction(command.action);
       return;
@@ -368,7 +385,7 @@ export class App implements OnInit {
     const railLink = [...PRIMARY_LINKS, ...WORKSPACE_LINKS].find(
       (link) => link.shortcut?.toLowerCase() === key,
     );
-    if (railLink) {
+    if (railLink && !editable) {
       event.preventDefault();
       void this.router.navigate([railLink.path]);
     }
