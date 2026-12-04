@@ -7,6 +7,7 @@ import type { Project } from '../api/projects.models';
 import { ProjectsService } from '../api/projects.service';
 import type { Team } from '../api/teams.models';
 import { TeamsService } from '../api/teams.service';
+import { ChatDraftsService } from './chat-drafts.service';
 
 /** How many conversations the sidebar holds. The API's ceiling for one page. */
 export const SIDEBAR_CHAT_LIMIT = 100;
@@ -26,6 +27,7 @@ export const SIDEBAR_CHAT_LIMIT = 100;
  */
 @Injectable({ providedIn: 'root' })
 export class ConversationsService {
+  private readonly drafts = inject(ChatDraftsService);
   private readonly chatsApi = inject(ChatsService);
   private readonly teamsApi = inject(TeamsService);
   private readonly projectsApi = inject(ProjectsService);
@@ -127,8 +129,10 @@ export class ConversationsService {
     }
   }
 
-  /** Removes a deleted chat. */
+  /** Removes a deleted chat, and the unsent text that belonged to it. */
   drop(chatId: string): void {
+    this.drafts.forget(chatId);
+
     if (this._chats().some((entry) => entry.id === chatId)) {
       this._chats.update((chats) => chats.filter((entry) => entry.id !== chatId));
       this._total.update((total) => Math.max(0, total - 1));

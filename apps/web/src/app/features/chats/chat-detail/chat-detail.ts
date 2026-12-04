@@ -38,6 +38,7 @@ import type { PaginatedResponse } from '../../../core/api/pagination';
 import { NotificationService } from '../../../core/notifications/notification.service';
 import { AgentRosterService } from '../../../core/workspace/agent-roster.service';
 import { ChatRunsService, type RunDraft } from '../../../core/workspace/chat-runs.service';
+import { ChatDraftsService } from '../../../core/workspace/chat-drafts.service';
 import { ConversationsService } from '../../../core/workspace/conversations.service';
 import { ModelCatalogService } from '../../../core/workspace/model-catalog.service';
 import { UserProfileService } from '../../../core/workspace/user-profile.service';
@@ -149,6 +150,7 @@ export class ChatDetail {
   private readonly router = inject(Router);
   private readonly roster = inject(AgentRosterService);
   protected readonly conversations = inject(ConversationsService);
+  private readonly drafts = inject(ChatDraftsService);
   protected readonly user = inject(UserProfileService);
 
   private destroyed = false;
@@ -180,8 +182,16 @@ export class ChatDetail {
   /** What the model would be sent, for the header's gauge and the details. */
   protected readonly context = signal<ChatContext | null>(null);
 
-  /** What is typed in the composer, held here so a failed send can put it back. */
+  /**
+   * What is typed in the composer, held here so a failed send can put it back.
+   *
+   * The person's unsent text, not the run's `drafts` below: those are the turns
+   * the agent is producing. This one is kept in `ChatDraftsService`, so leaving
+   * the chat does not throw it away.
+   */
   protected readonly draft = signal('');
+  /** The chat `draft` currently belongs to, so a restore never leaks across chats. */
+  private draftChatId = '';
   /** True between Enter and the turn being stored. */
   protected readonly sending = signal(false);
 
@@ -197,6 +207,9 @@ export class ChatDetail {
 
   /**
    * The turns being written, kept on screen until what was stored is read.
+   *
+   * The run's drafts, not the composer's: what the agent is producing, not what
+   * the person has typed and not sent.
    *
    * A run is cleared from the service the moment it ends, a request before the
    * stored turns arrive. Holding the last drafts across that gap means the
@@ -450,6 +463,29 @@ export class ChatDetail {
   });
 
   constructor() {
+    // An unsent turn belongs to its chat, not to this screen: the composer is
+    // destroyed on every navigation, so the text is kept in ChatDraftsService.
+    // Restore first, then mirror. `draftChatId` keeps the mirror from writing
+    // the previous chat's text under the new chat's id in the flush where the
+    // route changes and both effects are dirty.
+    effect(() => {
+      const chatId = this.chatId();
+
+      if (this.draftChatId !== chatId) {
+        this.draftChatId = chatId;
+        this.draft.set(this.drafts.get(chatId));
+      }
+    });
+
+    effect(() => {
+      const chatId = this.chatId();
+      const text = this.draft();
+
+      if (this.draftChatId === chatId) {
+        this.drafts.set(chatId, text);
+      }
+    });
+
     // `switchMap` rather than a subscribe per id: navigating from one chat to
     // the next must not leave a slow first response overwriting the second.
     this.loads
@@ -612,6 +648,9 @@ export class ChatDetail {
         this.scrollToLatest();
       }
 
+      // The turn is stored, so the chat's draft is done. Only this chat's: the
+      // reader may have typed into another one while the request was in flight.
+      this.drafts.clear(chatId);
       this.conversations.touch(chatId);
       this.runs.start(chatId);
     } catch (error) {

@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { environment } from '../../../environments/environment';
 import type { Chat } from '../api/chats.models';
+import { ChatDraftsService } from './chat-drafts.service';
 import { ConversationsService } from './conversations.service';
 
 const API = environment.apiBaseUrl;
@@ -94,13 +95,18 @@ describe('ConversationsService', () => {
     expect(service.chats().map((entry) => entry.id)).toEqual(['c2', 'c1']);
   });
 
-  it('drops a deleted chat', () => {
+  it('drops a deleted chat, and the text that was left unsent in it', () => {
     const { service } = setup();
+    const drafts = TestBed.inject(ChatDraftsService);
+    drafts.set('c1', 'never sent');
+    drafts.set('c2', 'still typing');
 
     service.drop('c1');
 
     expect(service.chats().map((entry) => entry.id)).toEqual(['c2']);
     expect(service.total()).toBe(1);
+    expect(drafts.get('c1')).toBe('');
+    expect(drafts.get('c2')).toBe('still typing');
   });
 
   it('keeps what it had when a re-read fails', () => {
