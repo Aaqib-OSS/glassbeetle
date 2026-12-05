@@ -309,7 +309,7 @@ filed without blocking unrelated pull requests. Each job pins Node from
 
 The desktop job installs the Tauri 2 Linux prerequisites (on
 Linux), pins Rust 1.100.0, restores the Cargo registry and build cache, and
-runs formatting and Clippy checks against the committed lockfile, with Clippy
+runs formatting, Clippy and tests against the committed lockfile, with Clippy
 warnings failing the job. It uses `cargo clippy`
 rather than a full Tauri bundle build: Clippy compiles all Rust targets while
 avoiding the unrelated Angular build and installer packaging work.
@@ -322,11 +322,12 @@ cargo clippy --locked --manifest-path apps/desktop/src-tauri/Cargo.toml --all-ta
 cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked
 ```
 
-The Rust CI job runs on Ubuntu and macOS for pull requests and pushes to
-`main` and `develop`. The macOS leg is the only place the macOS-only code
-(`corners.rs` and its `objc2` dependency) is compiled. Its Cargo cache includes the registry, Git dependencies and the
-desktop `target/` directory; the cache key is tied to the runner OS, the
-pinned toolchain and `Cargo.lock`.
+The Rust CI job runs on Ubuntu, macOS and Windows for pull requests and pushes
+to `main` and `develop`. The macOS leg is the only place the macOS-only code
+(`corners.rs` and its `objc2` dependency) is compiled, while the Windows leg
+checks the Windows-only sidecar paths. Its Cargo cache includes the registry,
+Git dependencies and the desktop `target/` directory; the cache key is tied to
+the runner OS, the pinned toolchain and `Cargo.lock`.
 
 Two suites, split by filename:
 
