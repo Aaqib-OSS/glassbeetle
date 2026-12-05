@@ -2,9 +2,26 @@
   "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/crates/oxc_linter/src/rules.rs",
   "rules": {
     // Disabled for parity with apps/api and because external Angular CDK / event interfaces occasionally require `any`
-    "@typescript-eslint/no-explicit-any": "off"
+    "@typescript-eslint/no-explicit-any": "off",
+    "@typescript-eslint/no-floating-promises": "warn",
+    // Reactive forms take Angular's validators by reference (`[Validators.required]`). They are
+    // static methods that never read `this`, which is what `ignoreStatic` skips (8 findings, all
+    // `Validators.required`). Instance methods are still checked in source files.
+    "typescript/unbound-method": ["warn", { "ignoreStatic": true }]
   },
   "env": {
     "browser": true
-  }
+  },
+  "overrides": [
+    {
+      "files": ["**/*.spec.ts"],
+      "rules": {
+        // vi.mocked(...) and expect(...).toHaveBeenCalledWith(...) reference
+        // methods unbound in the specs (11 findings, all in composer.spec.ts).
+        // That idiom is safe for mocks, so the rule stays on for source files
+        // and is switched off for specs, as in apps/api.
+        "typescript/unbound-method": "off"
+      }
+    }
+  ]
 }

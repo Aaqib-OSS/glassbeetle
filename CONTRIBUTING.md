@@ -275,7 +275,9 @@ Or target one workspace: `npm run format -w @glassbeetle/api`,
 `cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml` when you touch
 it. A root `.editorconfig` covers the whole tree (the web copy remains for
 editors opened inside `apps/web/`). oxlint's rules live in
-`apps/api/oxlint.json` and `apps/web/oxlint.json`.
+`apps/api/.oxlintrc.json` and `apps/web/.oxlintrc.json`, and both workspaces
+lint with `--type-aware`, so the type-aware rules run on the API and the
+frontend alike.
 
 ## Tests, lint and formatting
 
