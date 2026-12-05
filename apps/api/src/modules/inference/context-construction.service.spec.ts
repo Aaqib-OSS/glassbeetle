@@ -12,6 +12,8 @@ import {
   ContextConstructionService,
   estimateMessageTokens,
   estimateTokens,
+  formatUserProfileLayer,
+  type UserProfilePromptRow,
 } from './context-construction.service.js';
 import type {
   BuildContextInput,
@@ -804,6 +806,7 @@ describe('ContextConstructionService (Pure assembly & fitting)', () => {
             "memorySeam": null,
             "personality": "Professional, analytical, and highly structured.",
             "promptTemplate": "You are an expert AI software engineer in Glassbeetle.",
+            "userProfile": null,
           },
           "systemPrompt": "You are an expert AI software engineer in Glassbeetle.
 
@@ -830,6 +833,112 @@ describe('ContextConstructionService (Pure assembly & fitting)', () => {
 // ===========================================================================
 // Database-Backed ContextConstructionService Tests
 // ===========================================================================
+describe('User profile layer', () => {
+  // 23:30 UTC on Friday 4 December is already Saturday in Zurich.
+  const NOW = new Date('2026-12-04T23:30:00Z');
+  const PROFILE: UserProfilePromptRow = {
+    display_name: 'Nathan',
+    pronouns: 'he/him',
+    about: 'Writes TypeScript at work.\nPrefers short answers.',
+    locale: 'de-CH',
+    timezone: 'Europe/Zurich',
+    include_in_prompts: 1,
+  };
+
+  it("renders every filled-in field, with today's date in the profile's time zone", () => {
+    expect(formatUserProfileLayer(PROFILE, NOW)).toBe(
+      [
+        'User profile:',
+        'Name: Nathan',
+        'Pronouns: he/him',
+        'Language: de-CH',
+        'Time zone: Europe/Zurich (today is Saturday, December 5, 2026)',
+        'About:',
+        'Writes TypeScript at work.',
+        'Prefers short answers.',
+      ].join('\n'),
+    );
+  });
+
+  it('leaves out the fields that are empty or whitespace', () => {
+    const layer = formatUserProfileLayer(
+      { ...PROFILE, pronouns: null, about: '   ', locale: '', timezone: null },
+      NOW,
+    );
+    expect(layer).toBe('User profile:\nName: Nathan');
+  });
+
+  it('passes an unknown time zone on as written, without a date', () => {
+    const layer = formatUserProfileLayer(
+      {
+        ...PROFILE,
+        display_name: null,
+        pronouns: null,
+        about: null,
+        locale: null,
+        timezone: 'Mars/Olympus',
+      },
+      NOW,
+    );
+    expect(layer).toBe('User profile:\nTime zone: Mars/Olympus');
+  });
+
+  it('returns null while include_in_prompts is off, with no row, and with nothing filled in', () => {
+    expect(
+      formatUserProfileLayer({ ...PROFILE, include_in_prompts: 0 }, NOW),
+    ).toBeNull();
+    expect(formatUserProfileLayer(undefined, NOW)).toBeNull();
+    expect(
+      formatUserProfileLayer(
+        {
+          display_name: null,
+          pronouns: null,
+          about: null,
+          locale: null,
+          timezone: null,
+          include_in_prompts: 1,
+        },
+        NOW,
+      ),
+    ).toBeNull();
+  });
+
+  it('places the profile after the instructions and before memory and the summary', () => {
+    const userProfile = formatUserProfileLayer(PROFILE, NOW);
+    const { systemPrompt, breakdown } = assembleSystemPrompt(
+      {
+        systemPromptTemplate: 'Template.',
+        personality: 'Persona.',
+        instructions: 'Rules.',
+        userProfile,
+        contextSummary: 'Earlier turns.',
+      },
+      '<memories>\nA fact.\n</memories>',
+    );
+
+    expect(breakdown.userProfile).toBe(userProfile);
+    expect(systemPrompt).toBe(
+      [
+        'Template.',
+        'Persona.',
+        'Rules.',
+        userProfile,
+        '<memories>\nA fact.\n</memories>',
+        'Context summary:\nEarlier turns.',
+      ].join('\n\n'),
+    );
+  });
+
+  it('leaves the prompt unchanged without a profile layer', () => {
+    const { systemPrompt, breakdown } = assembleSystemPrompt({
+      instructions: 'Rules.',
+      userProfile: '  ',
+    });
+    expect(systemPrompt).toBe('Rules.');
+    expect(breakdown.userProfile).toBeNull();
+  });
+});
+
 describe('ContextConstructionService (Database-backed integration)', () => {
   let db: DatabaseService;
   let fixtures: TestFixtures;
@@ -1047,5 +1156,78 @@ describe('ContextConstructionService (Database-backed integration)', () => {
     expect(inspected.messages[1].role).toBe('assistant');
     // Alice's own message must NOT have [Team Member: Alice]: banner
     expect(inspected.messages[1].content).toBe('Alice reply verbatim');
+  });
+});
+
+describe('ContextConstructionService (user profile from the database)', () => {
+  let db: DatabaseService;
+  let fixtures: TestFixtures;
+  let service: ContextConstructionService;
+
+  beforeEach(() => {
+    db = new DatabaseService();
+    db.connect(':memory:');
+    fixtures = new TestFixtures(db);
+    service = new ContextConstructionService(db);
+  });
+
+  afterEach(() => {
+    db.close();
+  });
+
+  it('puts the profile in the prompt while include_in_prompts is on, and nothing of it while off', () => {
+    const model = fixtures.createModel({ context_window: 4096 });
+    const agent = fixtures.createAgent({
+      model_id: model.id,
+      system_prompt_id: null,
+      personality: 'Casual tone',
+      instructions: 'Answer with brevity',
+    });
+    const chat = fixtures.createChat({ agent_id: agent.id });
+    const now = new Date().toISOString();
+    db.run(
+      `INSERT INTO user_profile (id, singleton, display_name, pronouns, about, locale, timezone, include_in_prompts, created_at, updated_at)
+       VALUES (?, 1, ?, ?, ?, ?, ?, 1, ?, ?)`,
+      [
+        'profile-1',
+        'Nathan',
+        'he/him',
+        'Writes TypeScript.',
+        'de-CH',
+        'Europe/Zurich',
+        now,
+        now,
+      ],
+    );
+
+    const on = service.buildForChat(chat, agent, model);
+    expect(on.systemDetails.userProfile).toMatch(
+      /^User profile:\nName: Nathan\nPronouns: he\/him\nLanguage: de-CH\nTime zone: Europe\/Zurich \(today is .+\)\nAbout:\nWrites TypeScript\.$/,
+    );
+    expect(on.systemPrompt).toBe(
+      `Casual tone\n\nAnswer with brevity\n\n${on.systemDetails.userProfile}`,
+    );
+
+    db.run(
+      'UPDATE user_profile SET include_in_prompts = 0 WHERE singleton = 1',
+    );
+    const off = service.buildForChat(chat, agent, model);
+    expect(off.systemDetails.userProfile).toBeNull();
+    expect(off.systemPrompt).toBe('Casual tone\n\nAnswer with brevity');
+  });
+
+  it('builds the same prompt as before when there is no profile row', () => {
+    const model = fixtures.createModel({ context_window: 4096 });
+    const agent = fixtures.createAgent({
+      model_id: model.id,
+      system_prompt_id: null,
+      personality: null,
+      instructions: 'Rules.',
+    });
+    const chat = fixtures.createChat({ agent_id: agent.id });
+
+    const assembled = service.buildForChat(chat, agent, model);
+    expect(assembled.systemDetails.userProfile).toBeNull();
+    expect(assembled.systemPrompt).toBe('Rules.');
   });
 });

@@ -703,6 +703,46 @@ describe('Chat Completions: Non-streaming execution (POST /api/v1/chats/:chatId/
       });
     });
 
+    it('reports the user profile in the context while includeInPrompts is on, and drops it when off', async () => {
+      const env = await setupValidEnvironment();
+
+      await testApp
+        .request()
+        .patch('/api/v1/user')
+        .send({
+          displayName: 'Nathan',
+          pronouns: 'he/him',
+          locale: 'de-CH',
+          timezone: 'Europe/Zurich',
+        })
+        .expect(200);
+
+      const on = await testApp
+        .request()
+        .get(`/api/v1/chats/${env.chat.id}/context`)
+        .expect(200);
+      expect(on.body.systemDetails.userProfile).toContain('Name: Nathan');
+      expect(on.body.systemDetails.userProfile).toContain('Pronouns: he/him');
+      expect(on.body.systemDetails.userProfile).toContain('Language: de-CH');
+      expect(on.body.systemDetails.userProfile).toContain(
+        'Time zone: Europe/Zurich (today is ',
+      );
+      expect(on.body.systemPrompt).toContain(on.body.systemDetails.userProfile);
+
+      await testApp
+        .request()
+        .patch('/api/v1/user')
+        .send({ includeInPrompts: false })
+        .expect(200);
+
+      const off = await testApp
+        .request()
+        .get(`/api/v1/chats/${env.chat.id}/context`)
+        .expect(200);
+      expect(off.body.systemDetails.userProfile).toBeNull();
+      expect(off.body.systemPrompt ?? '').not.toContain('Nathan');
+    });
+
     it('returns assembled context for inspection via GET /api/v1/chats/:chatId/context without invoking provider', async () => {
       const env = await setupValidEnvironment();
       const prompt = testApp.fixtures.createSystemPrompt({

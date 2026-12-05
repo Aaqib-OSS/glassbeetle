@@ -47,6 +47,7 @@ const CONTEXT: ChatContext = {
     promptTemplate: null,
     personality: null,
     instructions: 'Find sources.',
+    userProfile: null,
     memorySeam: null,
     contextSummary: null,
   },

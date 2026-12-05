@@ -56,6 +56,7 @@ export interface ContextSystemDetails {
   readonly promptTemplate: string | null;
   readonly personality: string | null;
   readonly instructions: string | null;
+  readonly userProfile: string | null;
   readonly memorySeam: string | null;
   readonly contextSummary: string | null;
 }

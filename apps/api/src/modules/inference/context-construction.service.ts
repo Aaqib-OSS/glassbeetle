@@ -116,8 +116,14 @@ export function estimateMessageTokens(message: AdapterMessage): number {
  * 2. Personality (`personality`): Free-text character description, tone of voice, demeanor.
  * 3. Instructions (`instructions`): Agent-specific directives and operational rules. Placed after
  *    personality so that specific operational constraints override or guide general persona traits.
- * 4. Semantic Memory Seam: Injected cross-chat persistent facts (see docs/rfc-semantic-memory.md).
- * 5. Context Summary (`contextSummary`): Synthesized summary of prior conversation turns
+ * 4. User Profile (`userProfile`): Who the agent is talking to: name, pronouns, language, time
+ *    zone with today's date there, and the user's own `about`. Present only while
+ *    `include_in_prompts` is on (docs/user-profile.md). Placed after the three layers that say who
+ *    the agent is and how it works, so a profile cannot read as a rule for the agent, and before
+ *    memory and the summary: it is the user's own account of themselves, which what the
+ *    conversations have established may refine.
+ * 5. Semantic Memory Seam: Injected cross-chat persistent facts (see docs/rfc-semantic-memory.md).
+ * 6. Context Summary (`contextSummary`): Synthesized summary of prior conversation turns
  *    produced by compaction, placed immediately before the active turns.
  *
  * Separation:
@@ -134,6 +140,7 @@ export function assembleSystemPrompt(
   const promptTemplate = sources.systemPromptTemplate?.trim() || null;
   const personality = sources.personality?.trim() || null;
   const instructions = sources.instructions?.trim() || null;
+  const userProfile = sources.userProfile?.trim() || null;
   const memorySeam = memorySeamContent?.trim() || null;
   const rawSummary = sources.contextSummary?.trim() || null;
   const contextSummary = rawSummary ? `Context summary:\n${rawSummary}` : null;
@@ -142,6 +149,7 @@ export function assembleSystemPrompt(
   if (promptTemplate) sections.push(promptTemplate);
   if (personality) sections.push(personality);
   if (instructions) sections.push(instructions);
+  if (userProfile) sections.push(userProfile);
   if (memorySeam) sections.push(memorySeam);
   if (contextSummary) sections.push(contextSummary);
 
@@ -153,11 +161,72 @@ export function assembleSystemPrompt(
       promptTemplate,
       personality,
       instructions,
+      userProfile,
       memorySeam,
       contextSummary: rawSummary,
       combined,
     },
   };
+}
+
+/** The `user_profile` columns the prompt's profile layer is rendered from. */
+export interface UserProfilePromptRow {
+  readonly display_name: string | null;
+  readonly pronouns: string | null;
+  readonly about: string | null;
+  readonly locale: string | null;
+  readonly timezone: string | null;
+  readonly include_in_prompts: number;
+}
+
+/**
+ * Renders the user profile as the system prompt's profile layer.
+ *
+ * Returns null when there is no row, while `include_in_prompts` is off, and when no field is
+ * filled in. The time zone line carries today's date in that zone, taken from `now`, so an agent
+ * can resolve "tomorrow"; an unknown zone is passed on as written, without a date.
+ */
+export function formatUserProfileLayer(
+  profile: UserProfilePromptRow | null | undefined,
+  now: Date,
+): string | null {
+  if (!profile || profile.include_in_prompts !== 1) return null;
+
+  const lines: string[] = [];
+  const name = profile.display_name?.trim();
+  if (name) lines.push(`Name: ${name}`);
+  const pronouns = profile.pronouns?.trim();
+  if (pronouns) lines.push(`Pronouns: ${pronouns}`);
+  const locale = profile.locale?.trim();
+  if (locale) lines.push(`Language: ${locale}`);
+  const timezone = profile.timezone?.trim();
+  if (timezone) {
+    const today = formatDateIn(now, timezone);
+    lines.push(
+      today
+        ? `Time zone: ${timezone} (today is ${today})`
+        : `Time zone: ${timezone}`,
+    );
+  }
+  const about = profile.about?.trim();
+  if (about) lines.push(`About:\n${about}`);
+
+  return lines.length > 0 ? `User profile:\n${lines.join('\n')}` : null;
+}
+
+/** Today's date in a time zone (`Friday, December 4, 2026`), or null for an unknown zone. */
+function formatDateIn(now: Date, timeZone: string): string | null {
+  try {
+    return new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    }).format(now);
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -418,7 +487,8 @@ export function buildContextPure(input: BuildContextInput): AssembledContext {
  *
  * Responsibilities:
  * 1. Reads agent persona (`agents.personality`), instructions (`agents.instructions`),
- *    and system prompt templates (`system_prompts.content`).
+ *    system prompt templates (`system_prompts.content`), and the user profile
+ *    (`user_profile`) while `include_in_prompts` is on.
  * 2. Fetches chat history in sequence order, filtering in-flight and errored rows.
  * 3. Incorporates compaction summaries (`chats.context_summary`).
  * 4. Estimates context size using a documented character-based heuristic.
@@ -486,7 +556,13 @@ export class ContextConstructionService {
       }
     }
 
-    // 3. Fetch message history in sequence order
+    // 3. Resolve the user profile layer; nothing is read into it while include_in_prompts is off
+    const profile = this.db.get<UserProfilePromptRow>(
+      'SELECT display_name, pronouns, about, locale, timezone, include_in_prompts FROM user_profile WHERE singleton = 1',
+    );
+    const userProfile = formatUserProfileLayer(profile, new Date());
+
+    // 4. Fetch message history in sequence order
     interface MessageWithAttributionRow extends MessageRow {
       agent_name?: string | null;
       agent_role?: string | null;
@@ -530,7 +606,7 @@ export class ContextConstructionService {
       tokenCount: row.token_count,
     }));
 
-    // 4. Assemble context via pure function
+    // 5. Assemble context via pure function
     const contextWindow =
       options?.contextWindow ?? model?.context_window ?? null;
 
@@ -539,6 +615,7 @@ export class ContextConstructionService {
         systemPromptTemplate,
         personality: agent.personality,
         instructions,
+        userProfile,
         contextSummary: chat.context_summary,
       },
       messages,

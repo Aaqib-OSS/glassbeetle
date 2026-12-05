@@ -34,11 +34,13 @@ Three consumers, in the order they will arrive:
 1. **The UI** — a name and an avatar in the deck, a greeting, and a face beside
    the user's own messages instead of a generic bubble.
 2. **Prompt assembly** — name, pronouns, locale, timezone and a free-text
-   `about` belong in the system prompt, so an agent writes in the user's
-   language, resolves "tomorrow" in the user's timezone, and does not have to
-   guess their pronouns. `InferenceService` is still an empty stub, so nothing
-   reads them yet: this is the reason the fields exist, not something the API
-   does today. `includeInPrompts` is the switch that assembly must honour.
+   `about` go into the system prompt as its user profile layer, so an agent
+   writes in the user's language, resolves "tomorrow" in the user's timezone
+   (the layer gives today's date there), and does not have to guess their
+   pronouns. `assembleSystemPrompt()` places the layer after the agent's
+   instructions and before memory, and `GET /chats/:chatId/context` reports it
+   as `systemDetails.userProfile`. While `includeInPrompts` is off, nothing
+   from the profile is read into the prompt.
 3. **Attribution** — `messages.role = 'user'` is already how a user turn is
    recorded. No foreign key is needed or wanted; the profile just gives that
    role a name to render.

@@ -18,6 +18,11 @@ export interface ContextSourceData {
   readonly personality?: string | null;
   /** Agent-specific instructions from agents.instructions */
   readonly instructions?: string | null;
+  /**
+   * The user profile layer, rendered from `user_profile` by `formatUserProfileLayer`.
+   * Absent while the user has `include_in_prompts` turned off.
+   */
+  readonly userProfile?: string | null;
   /** Compacted summary of prior conversation from chats.context_summary */
   readonly contextSummary?: string | null;
 }
@@ -103,6 +108,7 @@ export interface SystemPromptBreakdown {
   readonly promptTemplate: string | null;
   readonly personality: string | null;
   readonly instructions: string | null;
+  readonly userProfile: string | null;
   readonly memorySeam: string | null;
   readonly contextSummary: string | null;
   readonly combined: string | null;
