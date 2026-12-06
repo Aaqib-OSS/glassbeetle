@@ -89,6 +89,7 @@ export class ChatInspector {
       { label: $localize`:Context layer label:System prompt`, present: !!details?.promptTemplate },
       { label: $localize`:Context layer label:Personality`, present: !!details?.personality },
       { label: $localize`:Context layer label:Instructions`, present: !!details?.instructions },
+      { label: $localize`:Context layer label:Your profile`, present: !!details?.userProfile },
       { label: $localize`:Context layer label:Memory`, present: !!details?.memorySeam },
       {
         label: $localize`:Context layer label:Conversation summary`,
