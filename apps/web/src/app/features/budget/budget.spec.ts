@@ -76,7 +76,7 @@ function setup(budget: BudgetModel = BUDGET, usage: PeriodUsage | 'error' = {}) 
   // request per model-call event type.
   if (budget.callCount === 0) {
     const requests = httpMock.match((req) => req.url === USAGE_URL);
-    expect(requests.map((r) => r.request.params.get('eventType')).sort()).toEqual([
+    expect(requests.map((r) => r.request.params.get('eventType') ?? '').sort()).toEqual([
       'chat_compaction',
       'chat_completion',
     ]);

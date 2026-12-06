@@ -7,7 +7,7 @@
     "build": "ng build",
     "extract-i18n": "ng extract-i18n",
     "watch": "ng build --watch --configuration development",
-    "lint": "oxlint --deny-warnings src/",
+    "lint": "oxlint --type-aware --deny-warnings src/",
     "test": "ng test",
     "format": "prettier --write \"src/**/*.{ts,html,scss}\"",
     "format:check": "prettier --check \"src/**/*.{ts,html,scss}\""
