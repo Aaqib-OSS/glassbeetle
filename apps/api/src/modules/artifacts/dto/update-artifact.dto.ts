@@ -10,6 +10,7 @@ import {
 } from 'class-validator';
 import {
   ALLOWED_ARTIFACT_TYPES,
+  DisallowField,
   MAX_ARTIFACT_CONTENT_LENGTH,
   MAX_ARTIFACT_MIME_TYPE_LENGTH,
   MAX_ARTIFACT_TITLE_LENGTH,
@@ -92,24 +93,15 @@ export class UpdateArtifactDto extends PartialType(CreateArtifactDto) {
   @IsOptional()
   override content?: string | null;
 
-  @ApiPropertyOptional({
-    type: String,
-    description:
-      'Local storage relative path (explicit null clears it if content is set)',
-    example: 'artifacts/new-version.bin',
-    nullable: true,
-  })
-  @ValidateIf((_o, v) => v !== undefined && v !== null)
-  @Transform(trimString)
-  @IsString({ message: 'filePath must be a string' })
-  @IsOptional()
-  override filePath?: string | null;
+  @DisallowField(
+    'filePath is server-managed and cannot be supplied by the client; upload files via PUT /artifacts/:artifactId/content',
+  )
+  override filePath?: unknown;
 
-  @ValidateIf((_o, v) => v !== undefined && v !== null)
-  @Transform(trimString)
-  @IsString({ message: 'file_path must be a string' })
-  @IsOptional()
-  override file_path?: string | null;
+  @DisallowField(
+    'file_path is server-managed and cannot be supplied by the client; upload files via PUT /artifacts/:artifactId/content',
+  )
+  override file_path?: unknown;
 
   @ApiPropertyOptional({
     type: String,

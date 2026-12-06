@@ -37,7 +37,6 @@ import {
   type ListArtifactVersionsQueryDto,
   type ListArtifactsQueryDto,
   type UpdateArtifactDto,
-  BOTH_CONTENT_AND_FILE_ERROR_MESSAGE,
   NEITHER_CONTENT_NOR_FILE_ERROR_MESSAGE,
 } from './dto/index.js';
 
@@ -391,27 +390,12 @@ export class ArtifactsService {
    */
   async create(dto: CreateArtifactDto): Promise<ArtifactResponseDto> {
     const hasContent = dto.content !== undefined && dto.content !== null;
-    const effectiveFilePath = dto.filePath ?? dto.file_path;
-    const hasFilePath =
-      effectiveFilePath !== undefined && effectiveFilePath !== null;
-
-    if (hasContent && hasFilePath) {
-      throw new BadRequestException({
-        code: 'INVALID_ARTIFACT_CONTENT',
-        message: BOTH_CONTENT_AND_FILE_ERROR_MESSAGE,
-      });
-    }
-
-    if (!hasContent && !hasFilePath) {
+    if (!hasContent) {
       throw new BadRequestException({
         code: 'INVALID_ARTIFACT_CONTENT',
         message: NEITHER_CONTENT_NOR_FILE_ERROR_MESSAGE,
       });
     }
-
-    const normalizedFilePath = hasFilePath
-      ? this.assertFilePathClaimable(effectiveFilePath!)
-      : null;
 
     const created = this.db.transaction(() => {
       if (dto.projectId) {
@@ -453,14 +437,7 @@ export class ArtifactsService {
         }
       }
 
-      const row = mapCreateArtifactDtoToRow(
-        normalizedFilePath === null
-          ? dto
-          : Object.assign({}, dto, {
-              filePath: normalizedFilePath,
-              file_path: null,
-            }),
-      );
+      const row = mapCreateArtifactDtoToRow(dto);
 
       this.db.run(
         `INSERT INTO artifacts (id, project_id, chat_id, agent_id, title, type, mime_type, content, file_path, version, created_at, updated_at)
@@ -560,21 +537,7 @@ export class ArtifactsService {
       }
     }
 
-    const dtoFilePath = dto.filePath ?? dto.file_path;
-    const normalizedFilePath =
-      dtoFilePath !== undefined && dtoFilePath !== null
-        ? this.assertFilePathClaimable(dtoFilePath, id)
-        : undefined;
-
-    const updateResult = applyArtifactUpdates(
-      existing,
-      normalizedFilePath === undefined
-        ? dto
-        : Object.assign({}, dto, {
-            filePath: normalizedFilePath,
-            file_path: null,
-          }),
-    );
+    const updateResult = applyArtifactUpdates(existing, dto);
 
     if (!updateResult.hasChanges) {
       return mapArtifactRowToResponse(existing, { includeContent: true });

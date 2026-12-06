@@ -2,7 +2,6 @@ import { BadRequestException } from '@nestjs/common';
 import { newId } from '../../../common/persistence/identifiers.js';
 import { nowIso } from '../../../common/persistence/timestamps.js';
 import {
-  BOTH_CONTENT_AND_FILE_ERROR_MESSAGE,
   NEITHER_CONTENT_NOR_FILE_ERROR_MESSAGE,
 } from './artifact-validators.js';
 import type { ArtifactResponseDto } from './artifact-response.dto.js';
@@ -105,7 +104,6 @@ export function mapCreateArtifactDtoToRow(
   options?: CreateArtifactRowOptions,
 ): ArtifactRow {
   const timestamp = options?.now ?? nowIso();
-  const effectiveFilePath = dto.filePath ?? dto.file_path ?? null;
 
   return {
     id: options?.id ?? newId(),
@@ -116,7 +114,7 @@ export function mapCreateArtifactDtoToRow(
     type: dto.type,
     mime_type: dto.mimeType ?? null,
     content: dto.content ?? null,
-    file_path: effectiveFilePath,
+    file_path: null,
     version: options?.version ?? 1,
     created_at: timestamp,
     updated_at: timestamp,
@@ -208,29 +206,21 @@ export function applyArtifactUpdates(
 
   // Handle content vs filePath XOR rule
   const contentSpecified = dto.content !== undefined;
-  const dtoFilePath = dto.filePath !== undefined ? dto.filePath : dto.file_path;
-  const filePathSpecified = dtoFilePath !== undefined;
 
   let nextContent = existingRow.content;
   let nextFilePath = existingRow.file_path;
 
   if (contentSpecified) {
     nextContent = dto.content ?? null;
-  }
-  if (filePathSpecified) {
-    nextFilePath = dtoFilePath ?? null;
+    if (nextContent !== null && nextFilePath !== null) {
+      // Replacing a stored file with inline content clears the backing file reference.
+      nextFilePath = null;
+    }
   }
 
-  if (contentSpecified || filePathSpecified) {
+  if (contentSpecified) {
     const hasContent = nextContent !== null && nextContent !== undefined;
     const hasFilePath = nextFilePath !== null && nextFilePath !== undefined;
-
-    if (hasContent && hasFilePath) {
-      throw new BadRequestException({
-        code: 'INVALID_ARTIFACT_CONTENT',
-        message: BOTH_CONTENT_AND_FILE_ERROR_MESSAGE,
-      });
-    }
 
     if (!hasContent && !hasFilePath) {
       throw new BadRequestException({

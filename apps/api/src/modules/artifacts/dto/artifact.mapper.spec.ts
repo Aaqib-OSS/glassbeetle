@@ -132,32 +132,10 @@ describe('artifact.mapper', () => {
       expect(result.setClauses).toHaveLength(0);
     });
 
-    it('allows clearing content while setting filePath', () => {
-      const result = applyArtifactUpdates(sampleRow, {
-        content: null,
-        filePath: 'artifacts/new.bin',
-      });
-
-      expect(result.hasChanges).toBe(true);
-      expect(result.updatedRow.content).toBeNull();
-      expect(result.updatedRow.file_path).toBe('artifacts/new.bin');
-      expect(result.updatedRow.version).toBe(2);
-    });
-
-    it('rejects update that attempts to clear both content and filePath', () => {
+    it('rejects update that attempts to clear content without a backing file', () => {
       expect(() =>
         applyArtifactUpdates(sampleRow, {
           content: null,
-          filePath: null,
-        }),
-      ).toThrow(BadRequestException);
-    });
-
-    it('rejects update that attempts to set both content and filePath', () => {
-      expect(() =>
-        applyArtifactUpdates(sampleRow, {
-          content: 'text',
-          filePath: 'path/file.bin',
         }),
       ).toThrow(BadRequestException);
     });

@@ -81,8 +81,12 @@ export function DisallowField(
 }
 
 /**
- * Validates that an artifact creation payload specifies either inline text (`content`)
- * or a stored file reference (`filePath`), but never both and never neither.
+ * Validates that an artifact creation payload specifies inline text (`content`)
+ * or a stored file reference (`filePath`). Because `filePath` and `file_path`
+ * are server-managed and rejected by `@DisallowField`, client `POST /artifacts`
+ * requests must provide `content` (and `PUT /artifacts/:artifactId/content`
+ * replaces `content` with a stored file afterwards); an artifact with neither
+ * remains invalid.
  */
 export function ContentOrFilePathXor(validationOptions?: ValidationOptions) {
   return function (object: object, propertyName: string) {

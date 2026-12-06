@@ -96,6 +96,8 @@ describe('UpdateArtifactDto', () => {
       'updatedAt',
       'created_at',
       'updated_at',
+      'filePath',
+      'file_path',
     ]) {
       const errors = await validateDto({ [forbidden]: 'disallowed' });
       expect(errors.some((e) => e.property === forbidden)).toBe(true);

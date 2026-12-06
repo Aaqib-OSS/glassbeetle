@@ -31,14 +31,18 @@ describe('CreateArtifactDto', () => {
     expect(errors).toHaveLength(0);
   });
 
-  it('accepts a valid stored file artifact', async () => {
-    const errors = await validateDto({
-      title: 'Compiled Binary',
-      type: 'file',
-      filePath: 'artifacts/018f3a9e-0000-7000-8000-000000000001.bin',
-      mimeType: 'application/octet-stream',
-    });
-    expect(errors).toHaveLength(0);
+  it('rejects client-supplied filePath and file_path', async () => {
+    for (const field of ['filePath', 'file_path'] as const) {
+      const errors = await validateDto({
+        title: 'Compiled Binary',
+        type: 'file',
+        content: 'placeholder',
+        [field]: 'artifacts/018f3a9e-0000-7000-8000-000000000001.bin',
+      });
+      const err = errors.find((e) => e.property === field);
+      expect(err).toBeDefined();
+      expect(err?.constraints?.disallowField).toContain(field);
+    }
   });
 
   it('accepts valid foreign key references', async () => {
