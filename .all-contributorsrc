@@ -313,6 +313,15 @@
         "infra",
         "doc"
       ]
+    },
+    {
+      "login": "ryzetv7505",
+      "name": "RyZe",
+      "avatar_url": "https://avatars.githubusercontent.com/u/217974990?v=4",
+      "profile": "https://github.com/ryzetv7505",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs",

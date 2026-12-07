@@ -25,7 +25,7 @@ the `question` label.
 ## Contributors ✨
 
 <!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
-[![All Contributors](https://img.shields.io/badge/all_contributors-33-orange.svg?style=flat-square)](#contributors-)
+[![All Contributors](https://img.shields.io/badge/all_contributors-34-orange.svg?style=flat-square)](#contributors-)
 <!-- ALL-CONTRIBUTORS-BADGE:END -->
 
 Maintained by the [all-contributors](https://allcontributors.org) bot. Emoji
@@ -79,6 +79,7 @@ each one means.
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/Hashemsharaf90"><img src="https://avatars.githubusercontent.com/u/195555517?v=4&size=100" width="100px" height="100px" alt="Hashem Sharaf Ali Al-Yusufi "/><br /><sub><b>Hashem Sharaf Ali Al-Yusufi </b></sub></a><br /><a href="https://github.com/Open-Glassbeetle/glassbeetle/commits?author=Hashemsharaf90" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/omarelshamy25x"><img src="https://avatars.githubusercontent.com/u/154748714?v=4&size=100" width="100px" height="100px" alt="Omar Elshamy "/><br /><sub><b>Omar Elshamy </b></sub></a><br /><a href="https://github.com/Open-Glassbeetle/glassbeetle/commits?author=omarelshamy25x" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/NginxL"><img src="https://avatars.githubusercontent.com/u/8777777?v=4&size=100" width="100px" height="100px" alt="NginxL"/><br /><sub><b>NginxL</b></sub></a><br /><a href="#infra-NginxL" title="Infrastructure (Hosting, Build-Tools, etc)">🚇</a> <a href="https://github.com/Open-Glassbeetle/glassbeetle/commits?author=NginxL" title="Documentation">📖</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/ryzetv7505"><img src="https://avatars.githubusercontent.com/u/217974990?v=4&size=100" width="100px" height="100px" alt="RyZe"/><br /><sub><b>RyZe</b></sub></a><br /><a href="https://github.com/Open-Glassbeetle/glassbeetle/commits?author=ryzetv7505" title="Code">💻</a></td>
     </tr>
   </tbody>
 </table>
