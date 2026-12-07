@@ -61,6 +61,14 @@ jobs:
             exit 1
           fi
 
+      - name: Verify the translation catalogue is up to date
+        run: |
+          npm run extract-i18n
+          if ! git diff --exit-code -- apps/web/src/locale/messages.xlf; then
+            echo "apps/web/src/locale/messages.xlf is out of date with the current user-visible strings; run 'npm run extract-i18n' and commit the updated catalogue."
+            exit 1
+          fi
+
   build:
     name: Build API & Web (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
