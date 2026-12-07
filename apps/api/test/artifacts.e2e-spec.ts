@@ -296,48 +296,22 @@ describe('Artifacts Endpoints (e2e)', () => {
       expect(res.body.file_path).toBeUndefined();
     });
 
-    it('creates an artifact backed by a stored file', async () => {
-      const payload = {
-        title: 'Compiled Native Binary',
-        type: 'file',
-        mimeType: 'application/octet-stream',
-        filePath: 'artifacts/binary.bin',
-      };
-
-      const res = await testApp
-        .request()
-        .post('/api/v1/artifacts')
-        .send(payload)
-        .expect(201);
-
-      expect(res.body).toMatchObject({
-        title: payload.title,
-        type: payload.type,
-        hasFile: true,
-        content: null,
-      });
-      expect(res.body.file_path).toBeUndefined();
-      expect(res.body.filePath).toBeUndefined();
-    });
-
-    it('rejects a filePath that escapes the storage root (400)', async () => {
-      for (const filePath of [
-        '../outside.txt',
-        'artifacts/../../../etc/passwd',
-        '/etc/passwd',
-        'C:\\Windows\\System32\\cmd.exe',
-      ]) {
+    it('rejects client-supplied filePath and file_path on POST /artifacts (400)', async () => {
+      for (const field of ['filePath', 'file_path'] as const) {
         const res = await testApp
           .request()
           .post('/api/v1/artifacts')
           .send({
-            title: 'Escaping Artifact',
+            title: 'Decoy',
             type: 'file',
-            filePath,
+            content: 'placeholder',
+            [field]: 'artifacts/01a24d50-0000-7000-8000-000000000999.txt',
           })
           .expect(400);
 
-        expect(res.body.statusCode).toBe(400);
+        expect(res.body.details).toEqual(
+          expect.arrayContaining([expect.stringContaining(field)]),
+        );
       }
 
       expect(
@@ -345,67 +319,6 @@ describe('Artifacts Endpoints (e2e)', () => {
           'SELECT COUNT(*) as count FROM artifacts',
         )!.count,
       ).toBe(0);
-    });
-
-    it('rejects a filePath already owned by another artifact (400)', async () => {
-      const fileStorage = testApp.app.get(FileStorageService);
-      const stored = await fileStorage.write(
-        'artifacts',
-        Buffer.from('Owned by the first artifact'),
-      );
-
-      const first = await testApp
-        .request()
-        .post('/api/v1/artifacts')
-        .send({
-          title: 'Original Owner',
-          type: 'file',
-          filePath: stored.reference,
-        })
-        .expect(201);
-
-      await testApp
-        .request()
-        .post('/api/v1/artifacts')
-        .send({
-          title: 'Impostor',
-          type: 'file',
-          filePath: stored.reference,
-        })
-        .expect(400);
-
-      expect(
-        testApp.db.get<{ count: number }>(
-          'SELECT COUNT(*) as count FROM artifacts',
-        )!.count,
-      ).toBe(1);
-
-      await testApp
-        .request()
-        .delete(`/api/v1/artifacts/${first.body.id}`)
-        .expect(204);
-      expect(await fileStorage.exists(stored.reference)).toBe(false);
-    });
-
-    it('rejects a filePath already owned by another record (400)', async () => {
-      const fileStorage = testApp.app.get(FileStorageService);
-      const stored = await fileStorage.write(
-        'project-images',
-        Buffer.from('Owned by a project'),
-      );
-      testApp.fixtures.createProject({ image_path: stored.reference });
-
-      await testApp
-        .request()
-        .post('/api/v1/artifacts')
-        .send({
-          title: 'Project Image Claim',
-          type: 'file',
-          filePath: stored.reference,
-        })
-        .expect(400);
-
-      expect(await fileStorage.exists(stored.reference)).toBe(true);
     });
 
     it('creates an artifact linked to existing project, chat, and agent', async () => {
@@ -444,9 +357,7 @@ describe('Artifacts Endpoints (e2e)', () => {
         .expect(400);
 
       expect(res.body.details).toEqual(
-        expect.arrayContaining([
-          expect.stringContaining('cannot define both content and filePath'),
-        ]),
+        expect.arrayContaining([expect.stringContaining('filePath')]),
       );
     });
 
@@ -684,53 +595,23 @@ describe('Artifacts Endpoints (e2e)', () => {
       expect(res.body.updatedAt).toBe('2026-09-21T09:00:00.000Z');
     });
 
-    it('allows clearing content and setting filePath, and preserves XOR invariant', async () => {
+    it('rejects client-supplied filePath and file_path on PATCH /artifacts/:id (400)', async () => {
       const created = testApp.fixtures.createArtifact({
         content: 'Initial inline content',
         file_path: null,
       });
 
-      const res = await testApp
-        .request()
-        .patch(`/api/v1/artifacts/${created.id}`)
-        .send({
-          content: null,
-          filePath: 'artifacts/replacement.bin',
-        })
-        .expect(200);
+      for (const field of ['filePath', 'file_path'] as const) {
+        const res = await testApp
+          .request()
+          .patch(`/api/v1/artifacts/${created.id}`)
+          .send({ [field]: 'artifacts/replacement.bin' })
+          .expect(400);
 
-      expect(res.body.hasFile).toBe(true);
-      expect(res.body.content).toBeNull();
-      expect(res.body.version).toBe(2);
-    });
-
-    it('rejects updating an artifact to claim a file owned by another record (400)', async () => {
-      const fileStorage = testApp.app.get(FileStorageService);
-      const stored = await fileStorage.write(
-        'project-images',
-        Buffer.from('Owned by a project'),
-      );
-      testApp.fixtures.createProject({ image_path: stored.reference });
-      const artifact = testApp.fixtures.createArtifact({
-        content: 'Inline content',
-        file_path: null,
-      });
-
-      await testApp
-        .request()
-        .patch(`/api/v1/artifacts/${artifact.id}`)
-        .send({ content: null, filePath: stored.reference })
-        .expect(400);
-
-      expect(await fileStorage.exists(stored.reference)).toBe(true);
-      const row = testApp.db.get<{ file_path: string | null; content: string }>(
-        'SELECT file_path, content FROM artifacts WHERE id = ?',
-        [artifact.id],
-      );
-      expect(row).toMatchObject({
-        file_path: null,
-        content: 'Inline content',
-      });
+        expect(res.body.details).toEqual(
+          expect.arrayContaining([expect.stringContaining(field)]),
+        );
+      }
     });
 
     it('preserves old backing file in history when replacing file artifact with inline content, and cleans it up on delete', async () => {

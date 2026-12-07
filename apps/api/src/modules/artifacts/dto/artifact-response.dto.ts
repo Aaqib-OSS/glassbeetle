@@ -77,7 +77,8 @@ export class ArtifactResponseDto {
   readonly content?: string | null;
 
   @ApiProperty({
-    description: 'Whether this artifact is backed by a stored binary/large file',
+    description:
+      'Whether a stored file path was recorded for this artifact (via PUT /artifacts/:artifactId/content)',
     example: false,
   })
   readonly hasFile!: boolean;

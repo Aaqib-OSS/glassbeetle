@@ -288,35 +288,9 @@ describe('ArtifactsService', () => {
       );
     });
 
-    it('creates an artifact backed by a stored file', async () => {
+    it('rejects creation when content is omitted (400)', async () => {
       const dto: CreateArtifactDto = {
-        title: 'Asset Bundle',
-        type: 'file',
-        filePath: 'artifacts/assets.tar.gz',
-        mimeType: 'application/gzip',
-      };
-
-      const result = await service.create(dto);
-
-      expect(result.hasFile).toBe(true);
-      expect(result.content).toBeNull();
-      expect(result).not.toHaveProperty('file_path');
-    });
-
-    it('rejects creation when both content and filePath are provided (400)', async () => {
-      const dto: CreateArtifactDto = {
-        title: 'Conflicting',
-        type: 'code',
-        content: 'code',
-        filePath: 'path/file.ts',
-      };
-
-      await expect(service.create(dto)).rejects.toThrow(BadRequestException);
-    });
-
-    it('rejects creation when neither content nor filePath is provided (400)', async () => {
-      const dto: CreateArtifactDto = {
-        title: 'Empty',
+        title: 'Missing Content',
         type: 'code',
       };
 
@@ -410,22 +384,6 @@ describe('ArtifactsService', () => {
       expect(result.updatedAt).toBe('2026-09-21T09:00:00.000Z');
     });
 
-    it('allows clearing content and setting filePath, and preserves XOR invariant', async () => {
-      const artifact = fixtures.createArtifact({
-        content: 'Initial inline content',
-        file_path: null,
-      });
-
-      const updated = await service.update(artifact.id, {
-        content: null,
-        filePath: 'artifacts/new-file.bin',
-      });
-
-      expect(updated.hasFile).toBe(true);
-      expect(updated.content).toBeNull();
-      expect(updated.version).toBe(2);
-    });
-
     it('preserves old backing file in history when replacing file artifact with inline content, and cleans it up on delete', async () => {
       const artifact = fixtures.createArtifact({
         content: null,
@@ -434,7 +392,6 @@ describe('ArtifactsService', () => {
 
       const updated = await service.update(artifact.id, {
         content: 'Now inline text',
-        filePath: null,
       });
 
       expect(updated.hasFile).toBe(false);
@@ -459,20 +416,6 @@ describe('ArtifactsService', () => {
         service.update(artifact.id, {
           content: null,
           filePath: null,
-        }),
-      ).rejects.toThrow(BadRequestException);
-    });
-
-    it('rejects update that attempts to set both content and filePath', async () => {
-      const artifact = fixtures.createArtifact({
-        content: 'Some content',
-        file_path: null,
-      });
-
-      await expect(
-        service.update(artifact.id, {
-          content: 'New content',
-          filePath: 'artifacts/new.bin',
         }),
       ).rejects.toThrow(BadRequestException);
     });

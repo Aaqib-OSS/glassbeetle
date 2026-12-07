@@ -89,24 +89,15 @@ export class CreateArtifactDto {
   })
   content?: string | null;
 
-  @ApiPropertyOptional({
-    type: String,
-    description:
-      'Local storage relative path for large/binary artifacts (mutually exclusive with content)',
-    example: 'artifacts/018f3a9e-0000-7000-8000-000000000001.bin',
-    nullable: true,
-  })
-  @IsOptional()
-  @ValidateIf((_o, v) => v !== undefined && v !== null)
-  @Transform(trimString)
-  @IsString({ message: 'filePath must be a string' })
-  filePath?: string | null;
+  @DisallowField(
+    'filePath is server-managed and cannot be supplied by the client; upload files via PUT /artifacts/:artifactId/content',
+  )
+  filePath?: unknown;
 
-  @IsOptional()
-  @ValidateIf((_o, v) => v !== undefined && v !== null)
-  @Transform(trimString)
-  @IsString({ message: 'file_path must be a string' })
-  file_path?: string | null;
+  @DisallowField(
+    'file_path is server-managed and cannot be supplied by the client; upload files via PUT /artifacts/:artifactId/content',
+  )
+  file_path?: unknown;
 
   @ApiPropertyOptional({
     type: String,
