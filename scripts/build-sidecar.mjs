@@ -4,7 +4,7 @@
  * Builds the `@glassbeetle/api` self-contained sidecar binary for Tauri.
  *
  * This script:
- * 1. Identifies the target architecture triple (e.g. `aarch64-apple-darwin`).
+ * 1. Resolves the host's target triple (e.g. `aarch64-apple-darwin`).
  * 2. Ensures the NestJS API is compiled (`tsc`).
  * 3. Collects production dependencies from `node_modules` (including `better-sqlite3`
  *    and its native `.node` binding) and the host Node.js runtime executable.
@@ -14,9 +14,15 @@
  * 6. Writes the final self-contained executable to
  *    `apps/desktop/src-tauri/binaries/glassbeetle-api-<target-triple>`.
  *
+ * The binary can only be built for the host: it embeds the Node runtime that
+ * runs this script and is compiled by the host's `rustc`. `--target` is
+ * accepted when it names the host and refused otherwise, and the build fails
+ * if the staged Node runtime or the compiled binary is not the architecture
+ * its triple names (`scripts/sidecar-target.mjs`).
+ *
  * Usage:
  *   node scripts/build-sidecar.mjs
- *   node scripts/build-sidecar.mjs --target aarch64-apple-darwin
+ *   node scripts/build-sidecar.mjs --target aarch64-apple-darwin  # on an arm64 Mac
  */
 
 import { execFileSync, execSync } from "node:child_process";
@@ -30,9 +36,16 @@ import {
   realpathSync,
   rmSync,
   statSync,
+  writeSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import {
+  architectureMismatch,
+  requestedTarget,
+  resolveTargetTriple,
+} from "./sidecar-target.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -40,37 +53,23 @@ const REPO_ROOT = resolve(__dirname, "..");
 
 // ── Target Resolution ────────────────────────────────────────────────────────
 
-function resolveTargetTriple(explicitTarget) {
-  if (explicitTarget) {
-    return explicitTarget;
-  }
-
-  const platform = process.platform;
-  const arch = process.arch;
-
-  if (platform === "darwin") {
-    return arch === "arm64" ? "aarch64-apple-darwin" : "x86_64-apple-darwin";
-  }
-  if (platform === "linux") {
-    return arch === "arm64"
-      ? "aarch64-unknown-linux-gnu"
-      : "x86_64-unknown-linux-gnu";
-  }
-  if (platform === "win32") {
-    return "x86_64-pc-windows-msvc";
-  }
-
-  throw new Error(`Unsupported platform/architecture: ${platform}/${arch}`);
+/**
+ * Stops the build with a message and no stack trace. Written synchronously:
+ * a Windows console takes stderr asynchronously, and `process.exit()` would
+ * not wait for it.
+ * @param {string} message - What went wrong.
+ */
+function fail(message) {
+  writeSync(2, `[build-sidecar] ${message}\n`);
+  process.exit(1);
 }
 
-// Parse command line arguments
 let targetTriple;
-for (let i = 2; i < process.argv.length; i++) {
-  if (process.argv[i] === "--target" && process.argv[i + 1]) {
-    targetTriple = process.argv[++i];
-  }
+try {
+  targetTriple = resolveTargetTriple(requestedTarget(process.argv.slice(2)));
+} catch (err) {
+  fail(err.message);
 }
-targetTriple = resolveTargetTriple(targetTriple);
 
 console.log(`[build-sidecar] Target: ${targetTriple}`);
 
@@ -165,6 +164,16 @@ if (process.platform !== "win32") {
   chmodSync(destNodePath, 0o755);
 }
 
+const nodeMismatch = architectureMismatch(
+  destNodePath,
+  targetTriple,
+  "The Node runtime being embedded",
+);
+if (nodeMismatch) {
+  rmSync(stagingDir, { recursive: true, force: true });
+  fail(nodeMismatch);
+}
+
 // ── 4. Create Archive ───────────────────────────────────────────────────────
 
 console.log("[build-sidecar] Packaging payload archive...");
@@ -225,6 +234,21 @@ execSync(compileCommand, {
 
 if (process.platform !== "win32") {
   chmodSync(outputBinaryPath, 0o755);
+}
+
+// `rustc` builds for its own default target, which is not always the one this
+// Node process reports (a Node running under Rosetta, a `RUSTC` from another
+// toolchain). Tauri finds the sidecar by its filename alone, so a mismatched
+// binary is removed rather than left for the next bundle to pick up.
+const binaryMismatch = architectureMismatch(
+  outputBinaryPath,
+  targetTriple,
+  "The compiled sidecar",
+);
+if (binaryMismatch) {
+  rmSync(outputBinaryPath, { force: true });
+  rmSync(stagingDir, { recursive: true, force: true });
+  fail(binaryMismatch);
 }
 
 // Cleanup staging directory (leave archivePath so Cargo build.rs can embed it)

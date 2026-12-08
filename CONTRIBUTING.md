@@ -551,6 +551,8 @@ npm run build:desktop
 npm run build:sidecar
 ```
 
+The sidecar is built for the machine you run this on: it embeds that machine's Node runtime and is compiled by its `rustc`. `--target` is accepted only when it names the host's triple, and the build fails if the embedded Node runtime or the compiled binary is another architecture. To package for another architecture, build on it.
+
 ### Verification Checklist for Desktop Changes
 
 When modifying the desktop shell or sidecar lifecycle, verify:
