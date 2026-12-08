@@ -29,7 +29,7 @@ Every provider failure MUST be mapped to one of the following canonical error cl
 
 ## 2. HTTP Mapping Justifications
 
-When a `ModelAdapterError` reaches `HttpExceptionFilter`, it is converted into the standard `ApiErrorResponse` envelope. The HTTP status codes are chosen deliberately:
+When a `ModelAdapterError` reaches `HttpExceptionFilter`, it is converted into the standard `ApiErrorResponse` envelope by `toApiErrorResponse`. Every error class takes its default status from `mapErrorCodeToHttpStatus` in `model-adapter-error.ts`, so that is where the status for a code is decided. The HTTP status codes are chosen deliberately:
 
 1. **Authentication Failures (502 Bad Gateway, NOT 401)**:
    The client provided a valid Glassbeetle session. The failure occurred between Glassbeetle and the external provider due to an invalid/expired upstream API key. Returning `401 Unauthorized` would erroneously signal to the Angular app that the user's session expired, triggering an unwanted logout and redirect to login.

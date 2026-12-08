@@ -1,4 +1,3 @@
-import { HttpStatus } from '@nestjs/common';
 import type { ApiErrorResponse } from '../../common/http/api-error.js';
 import { titleForStatus } from '../../common/http/api-error.js';
 import { nowIso } from '../../common/persistence/timestamps.js';
@@ -12,7 +11,6 @@ import {
   InvalidRequestError,
   ModelNotFoundError,
   ModelAdapterError,
-  type ModelAdapterErrorCode,
   ProviderUnavailableError,
   RateLimitError,
   RequestAbortedError,
@@ -26,112 +24,19 @@ import {
 } from './redact-error.js';
 
 /**
- * Maps a normalised {@link ModelAdapterErrorCode} to its canonical HTTP status code.
- *
- * ### Justification by Error Code:
- *
- * 1. **AUTHENTICATION_FAILED -> 502 Bad Gateway**:
- *    The client sent a valid request to Glassbeetle. The failure occurred between
- *    Glassbeetle and the external upstream provider due to an invalid or expired
- *    upstream API credential. Surfacing 401 Unauthorized to the client would
- *    erroneously imply that the user's Glassbeetle session expired, prompting an
- *    unexpected logout or login redirect in the Angular UI.
- *
- * 2. **AUTHORIZATION_FAILED -> 502 Bad Gateway**:
- *    The user is authorized within Glassbeetle, but the configured upstream credential
- *    lacks permission for the specific model or feature tier. Surfacing 403 Forbidden
- *    would imply the user lacks permission for Glassbeetle itself.
- *
- * 3. **RATE_LIMIT_EXCEEDED -> 429 Too Many Requests**:
- *    Standard HTTP status signaling capacity or quota exhaustion. Allows UI and
- *    orchestration to back off or show retry countdown.
- *
- * 4. **INVALID_REQUEST -> 400 Bad Request**:
- *    A hyperparameter or parameter structure sent by the client was rejected.
- *
- * 5. **MODEL_NOT_FOUND -> 404 Not Found**:
- *    The requested model identifier does not exist on the provider or has not been
- *    pulled locally in Ollama.
- *
- * 6. **CONTENT_FILTERED -> 422 Unprocessable Entity**:
- *    The request was syntactically valid, but semantic content was blocked by
- *    provider safety, harm, or moderation filters.
- *
- * 7. **CONTEXT_LENGTH_EXCEEDED -> 413 Payload Too Large**:
- *    The prompt and conversation history exceeded the model context window.
- *    Distinguishable from 400 so chat orchestration can automatically trigger
- *    context compaction (`chats.context_summary`).
- *
- * 8. **PROVIDER_UNAVAILABLE -> 503 Service Unavailable**:
- *    Upstream returned 5xx, maintenance, or overload (e.g. Anthropic 529). Transient
- *    and retryable.
- *
- * 9. **CONNECTION_FAILED -> 502 Bad Gateway**:
- *    Network connection refused or unreachable (e.g. Ollama daemon not running at
- *    localhost:11434).
- *
- * 10. **REQUEST_TIMEOUT -> 504 Gateway Timeout**:
- *     Provider response exceeded deadline.
- *
- * 11. **REQUEST_ABORTED -> 499 Client Closed Request**:
- *     Client aborted generation (e.g. closed tab or clicked Stop). Normal user
- *     behavior; never logged as a failure.
- *
- * 12. **UNSUPPORTED_PROVIDER_KIND -> 400 Bad Request**:
- *     Unknown provider kind requested.
- *
- * 13. **UNSUPPORTED_CAPABILITY -> 400 Bad Request**:
- *     Requested operation not supported by adapter.
- *
- * 14. **UNKNOWN_ERROR -> 502 Bad Gateway**:
- *     Unclassified upstream failure.
- */
-export function mapErrorCodeToHttpStatus(code: ModelAdapterErrorCode): number {
-  switch (code) {
-    case 'AUTHENTICATION_FAILED':
-    case 'AUTHORIZATION_FAILED':
-    case 'CONNECTION_FAILED':
-    case 'UNKNOWN_ERROR':
-      return HttpStatus.BAD_GATEWAY; // 502
-
-    case 'RATE_LIMIT_EXCEEDED':
-      return HttpStatus.TOO_MANY_REQUESTS; // 429
-
-    case 'INVALID_REQUEST':
-    case 'UNSUPPORTED_PROVIDER_KIND':
-    case 'UNSUPPORTED_CAPABILITY':
-      return HttpStatus.BAD_REQUEST; // 400
-
-    case 'MODEL_NOT_FOUND':
-      return HttpStatus.NOT_FOUND; // 404
-
-    case 'CONTENT_FILTERED':
-      return HttpStatus.UNPROCESSABLE_ENTITY; // 422
-
-    case 'CONTEXT_LENGTH_EXCEEDED':
-      return HttpStatus.PAYLOAD_TOO_LARGE; // 413
-
-    case 'PROVIDER_UNAVAILABLE':
-      return HttpStatus.SERVICE_UNAVAILABLE; // 503
-
-    case 'REQUEST_TIMEOUT':
-      return HttpStatus.GATEWAY_TIMEOUT; // 504
-
-    case 'REQUEST_ABORTED':
-      return 499; // Client Closed Request
-  }
-}
-
-/**
  * Transforms a {@link ModelAdapterError} into the standardized {@link ApiErrorResponse}
  * envelope returned by HTTP endpoints.
  *
  * @param error - The normalised model adapter error.
  * @param path - The request path where the error occurred.
+ * @param timestamp - The time to report. `HttpExceptionFilter` passes the one
+ * it computed for the request, so the envelope agrees with it; omitted, the
+ * current time is used.
  */
 export function toApiErrorResponse(
   error: ModelAdapterError,
   path: string,
+  timestamp: string = nowIso(),
 ): ApiErrorResponse {
   return {
     statusCode: error.statusCode,
@@ -139,7 +44,7 @@ export function toApiErrorResponse(
     code: error.code,
     message: error.message,
     path,
-    timestamp: nowIso(),
+    timestamp,
   };
 }
 

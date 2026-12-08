@@ -6,13 +6,34 @@ import {
   NotFoundException,
   PayloadTooLargeException,
 } from '@nestjs/common';
-import type { ApiErrorResponse } from '../../http/api-error.js';
+import { titleForStatus, type ApiErrorResponse } from '../../http/api-error.js';
+import { nowIso } from '../../persistence/timestamps.js';
 import { HttpExceptionFilter } from './http-exception.filter.js';
 import {
   AuthenticationError,
+  AuthorizationError,
+  ConnectionFailedError,
+  ContentFilteredError,
+  ContextLengthExceededError,
+  InvalidRequestError,
+  ModelNotFoundError,
+  ProviderUnavailableError,
   RateLimitError,
   RequestAbortedError,
+  RequestTimeoutError,
+  UnknownModelAdapterError,
+  UnsupportedCapabilityError,
+  UnsupportedProviderKindError,
+  mapErrorCodeToHttpStatus,
 } from '../../../model-adapters/errors/model-adapter-error.js';
+
+// The real clock, wrapped so a test can count how often the filter reads it.
+vi.mock('../../persistence/timestamps.js', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../../persistence/timestamps.js')>();
+
+  return { ...actual, nowIso: vi.fn(actual.nowIso) };
+});
 
 interface Captured {
   status: number;
@@ -293,6 +314,46 @@ describe('HttpExceptionFilter', () => {
       message: 'Provider authentication failed: bad key',
       path: '/api/v1/agents/abc',
     });
+  });
+
+  it('answers every adapter error code with its mapped status and one timestamp', () => {
+    const errors = [
+      new AuthenticationError(),
+      new AuthorizationError(),
+      new RateLimitError(),
+      new InvalidRequestError('Bad parameter'),
+      new ModelNotFoundError('missing-model'),
+      new ContentFilteredError(),
+      new ContextLengthExceededError(),
+      new ProviderUnavailableError(),
+      new ConnectionFailedError(),
+      new RequestTimeoutError(),
+      new RequestAbortedError(),
+      new UnsupportedProviderKindError('acme'),
+      new UnsupportedCapabilityError('discovery'),
+      new UnknownModelAdapterError(),
+    ];
+    vi.spyOn(filter['logger'], 'debug').mockImplementation(() => undefined);
+
+    for (const err of errors) {
+      const { host, captured } = createHost();
+      const status = mapErrorCodeToHttpStatus(err.code);
+      vi.mocked(nowIso).mockClear();
+
+      filter.catch(err, host);
+
+      // Read once per request: the envelope carries the filter's own timestamp.
+      expect(nowIso, err.code).toHaveBeenCalledTimes(1);
+      expect(captured.status, err.code).toBe(status);
+      expect(captured.body).toEqual({
+        statusCode: status,
+        error: titleForStatus(status),
+        code: err.code,
+        message: err.message,
+        path: '/api/v1/agents/abc',
+        timestamp: vi.mocked(nowIso).mock.results[0]?.value,
+      });
+    }
   });
 
   it('sets Retry-After header when ModelAdapterError has retryAfterSeconds', () => {
