@@ -17,6 +17,7 @@ import {
   UnknownModelAdapterError,
   UnsupportedCapabilityError,
   UnsupportedProviderKindError,
+  mapErrorCodeToHttpStatus,
 } from './model-adapter-error.js';
 import {
   extractSafeErrorMessage,
@@ -24,7 +25,6 @@ import {
   sanitizeErrorCause,
 } from './redact-error.js';
 import {
-  mapErrorCodeToHttpStatus,
   normalizeProviderError,
   toApiErrorResponse,
   toStreamErrorPayload,
@@ -336,6 +336,68 @@ describe('ModelAdapterError Taxonomy', () => {
       }
     });
 
+    // Keyed by code, so the type checker (an editor, or `tsc -p tsconfig.json`)
+    // flags a code added to ModelAdapterErrorCode without an entry here.
+    const oneErrorPerCode = (): Record<
+      ModelAdapterErrorCode,
+      ModelAdapterError
+    > => ({
+      AUTHENTICATION_FAILED: new AuthenticationError(),
+      AUTHORIZATION_FAILED: new AuthorizationError(),
+      RATE_LIMIT_EXCEEDED: new RateLimitError(),
+      INVALID_REQUEST: new InvalidRequestError('Bad parameter'),
+      MODEL_NOT_FOUND: new ModelNotFoundError('missing-model'),
+      CONTENT_FILTERED: new ContentFilteredError(),
+      CONTEXT_LENGTH_EXCEEDED: new ContextLengthExceededError(),
+      PROVIDER_UNAVAILABLE: new ProviderUnavailableError(),
+      CONNECTION_FAILED: new ConnectionFailedError(),
+      REQUEST_TIMEOUT: new RequestTimeoutError(),
+      REQUEST_ABORTED: new RequestAbortedError(),
+      UNSUPPORTED_PROVIDER_KIND: new UnsupportedProviderKindError('acme'),
+      UNSUPPORTED_CAPABILITY: new UnsupportedCapabilityError('discovery'),
+      UNKNOWN_ERROR: new UnknownModelAdapterError(),
+    });
+
+    it('gives every error class the status the mapping assigns to its code', () => {
+      for (const [code, err] of Object.entries(oneErrorPerCode())) {
+        expect(err.code).toBe(code);
+        expect(err.statusCode, err.name).toBe(
+          mapErrorCodeToHttpStatus(code as ModelAdapterErrorCode),
+        );
+      }
+
+      const cancelled = new RequestCancelledError();
+      expect(cancelled.statusCode).toBe(
+        mapErrorCodeToHttpStatus(cancelled.code),
+      );
+    });
+
+    it('defaults an error built without a statusCode to the mapping for its code', () => {
+      for (const code of Object.keys(
+        oneErrorPerCode(),
+      ) as ModelAdapterErrorCode[]) {
+        const err = new ModelAdapterError({
+          code,
+          message: 'Provider failed.',
+        });
+        expect(err.statusCode, code).toBe(mapErrorCodeToHttpStatus(code));
+      }
+    });
+
+    it('keeps an explicit statusCode over the mapping', () => {
+      const err = new ModelAdapterError({
+        code: 'UNKNOWN_ERROR',
+        message: 'Provider failed.',
+        statusCode: 500,
+      });
+
+      expect(mapErrorCodeToHttpStatus('UNKNOWN_ERROR')).toBe(502);
+      expect(err.statusCode).toBe(500);
+      expect(toApiErrorResponse(err, '/api/v1/x').error).toBe(
+        'Internal Server Error',
+      );
+    });
+
     it('transforms ModelAdapterError into standardized ApiErrorResponse envelope', () => {
       const err = new RateLimitError('Rate limit exceeded', 'openai');
       const response = toApiErrorResponse(err, '/api/v1/chats/123/completions');
@@ -348,6 +410,16 @@ describe('ModelAdapterError Taxonomy', () => {
         path: '/api/v1/chats/123/completions',
       });
       expect(response.timestamp).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    });
+
+    it('reports the timestamp it is given instead of reading the clock', () => {
+      const response = toApiErrorResponse(
+        new RateLimitError('Rate limit exceeded', 'openai'),
+        '/api/v1/chats/123/completions',
+        '2026-01-02T03:04:05.006Z',
+      );
+
+      expect(response.timestamp).toBe('2026-01-02T03:04:05.006Z');
     });
 
     it('transforms mid-stream errors into wire-safe StreamErrorPayload', () => {

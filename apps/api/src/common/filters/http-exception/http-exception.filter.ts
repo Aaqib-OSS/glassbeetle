@@ -15,6 +15,7 @@ import {
 import { getCorrelationId } from '../../logging/request-context.js';
 import { nowIso } from '../../persistence/timestamps.js';
 import { ModelAdapterError } from '../../../model-adapters/errors/model-adapter-error.js';
+import { toApiErrorResponse } from '../../../model-adapters/errors/http-mapping.js';
 
 /**
  * Message returned for any error the application did not raise deliberately.
@@ -165,14 +166,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
     // Normalised model adapter errors carry clean machine-readable codes and user-safe messages
     if (exception instanceof ModelAdapterError) {
-      return {
-        statusCode: exception.statusCode,
-        error: titleForStatus(exception.statusCode),
-        code: exception.code,
-        message: exception.message,
-        path,
-        timestamp,
-      };
+      return toApiErrorResponse(exception, path, timestamp);
     }
 
     if (!(exception instanceof HttpException)) {

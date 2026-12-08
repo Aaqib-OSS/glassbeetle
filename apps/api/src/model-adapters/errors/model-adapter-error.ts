@@ -1,3 +1,5 @@
+import { HttpStatus } from '@nestjs/common';
+
 /**
  * Standardised error codes for model adapter failures.
  *
@@ -21,6 +23,103 @@ export type ModelAdapterErrorCode =
   | 'UNKNOWN_ERROR';
 
 /**
+ * Maps a normalised {@link ModelAdapterErrorCode} to its canonical HTTP status code.
+ *
+ * ### Justification by Error Code:
+ *
+ * 1. **AUTHENTICATION_FAILED -> 502 Bad Gateway**:
+ *    The client sent a valid request to Glassbeetle. The failure occurred between
+ *    Glassbeetle and the external upstream provider due to an invalid or expired
+ *    upstream API credential. Surfacing 401 Unauthorized to the client would
+ *    erroneously imply that the user's Glassbeetle session expired, prompting an
+ *    unexpected logout or login redirect in the Angular UI.
+ *
+ * 2. **AUTHORIZATION_FAILED -> 502 Bad Gateway**:
+ *    The user is authorized within Glassbeetle, but the configured upstream credential
+ *    lacks permission for the specific model or feature tier. Surfacing 403 Forbidden
+ *    would imply the user lacks permission for Glassbeetle itself.
+ *
+ * 3. **RATE_LIMIT_EXCEEDED -> 429 Too Many Requests**:
+ *    Standard HTTP status signaling capacity or quota exhaustion. Allows UI and
+ *    orchestration to back off or show retry countdown.
+ *
+ * 4. **INVALID_REQUEST -> 400 Bad Request**:
+ *    A hyperparameter or parameter structure sent by the client was rejected.
+ *
+ * 5. **MODEL_NOT_FOUND -> 404 Not Found**:
+ *    The requested model identifier does not exist on the provider or has not been
+ *    pulled locally in Ollama.
+ *
+ * 6. **CONTENT_FILTERED -> 422 Unprocessable Entity**:
+ *    The request was syntactically valid, but semantic content was blocked by
+ *    provider safety, harm, or moderation filters.
+ *
+ * 7. **CONTEXT_LENGTH_EXCEEDED -> 413 Payload Too Large**:
+ *    The prompt and conversation history exceeded the model context window.
+ *    Distinguishable from 400 so chat orchestration can automatically trigger
+ *    context compaction (`chats.context_summary`).
+ *
+ * 8. **PROVIDER_UNAVAILABLE -> 503 Service Unavailable**:
+ *    Upstream returned 5xx, maintenance, or overload (e.g. Anthropic 529). Transient
+ *    and retryable.
+ *
+ * 9. **CONNECTION_FAILED -> 502 Bad Gateway**:
+ *    Network connection refused or unreachable (e.g. Ollama daemon not running at
+ *    localhost:11434).
+ *
+ * 10. **REQUEST_TIMEOUT -> 504 Gateway Timeout**:
+ *     Provider response exceeded deadline.
+ *
+ * 11. **REQUEST_ABORTED -> 499 Client Closed Request**:
+ *     Client aborted generation (e.g. closed tab or clicked Stop). Normal user
+ *     behavior; never logged as a failure.
+ *
+ * 12. **UNSUPPORTED_PROVIDER_KIND -> 400 Bad Request**:
+ *     Unknown provider kind requested.
+ *
+ * 13. **UNSUPPORTED_CAPABILITY -> 400 Bad Request**:
+ *     Requested operation not supported by adapter.
+ *
+ * 14. **UNKNOWN_ERROR -> 502 Bad Gateway**:
+ *     Unclassified upstream failure.
+ */
+export function mapErrorCodeToHttpStatus(code: ModelAdapterErrorCode): number {
+  switch (code) {
+    case 'AUTHENTICATION_FAILED':
+    case 'AUTHORIZATION_FAILED':
+    case 'CONNECTION_FAILED':
+    case 'UNKNOWN_ERROR':
+      return HttpStatus.BAD_GATEWAY; // 502
+
+    case 'RATE_LIMIT_EXCEEDED':
+      return HttpStatus.TOO_MANY_REQUESTS; // 429
+
+    case 'INVALID_REQUEST':
+    case 'UNSUPPORTED_PROVIDER_KIND':
+    case 'UNSUPPORTED_CAPABILITY':
+      return HttpStatus.BAD_REQUEST; // 400
+
+    case 'MODEL_NOT_FOUND':
+      return HttpStatus.NOT_FOUND; // 404
+
+    case 'CONTENT_FILTERED':
+      return HttpStatus.UNPROCESSABLE_ENTITY; // 422
+
+    case 'CONTEXT_LENGTH_EXCEEDED':
+      return HttpStatus.PAYLOAD_TOO_LARGE; // 413
+
+    case 'PROVIDER_UNAVAILABLE':
+      return HttpStatus.SERVICE_UNAVAILABLE; // 503
+
+    case 'REQUEST_TIMEOUT':
+      return HttpStatus.GATEWAY_TIMEOUT; // 504
+
+    case 'REQUEST_ABORTED':
+      return 499; // Client Closed Request
+  }
+}
+
+/**
  * Options for constructing a {@link ModelAdapterError}.
  */
 export interface ModelAdapterErrorOptions {
@@ -28,7 +127,11 @@ export interface ModelAdapterErrorOptions {
   readonly message: string;
   /** Normalised machine-readable error code */
   readonly code: ModelAdapterErrorCode;
-  /** Suggested HTTP status code for REST representation */
+  /**
+   * HTTP status for the REST representation. Defaults to
+   * {@link mapErrorCodeToHttpStatus} for `code`; set it only to override the
+   * status of one instance.
+   */
   readonly statusCode?: number;
   /** Whether the request can be safely retried */
   readonly retryable?: boolean;
@@ -70,7 +173,8 @@ export class ModelAdapterError extends Error {
     super(options.message);
     this.name = this.constructor.name;
     this.code = options.code;
-    this.statusCode = options.statusCode ?? 500;
+    this.statusCode =
+      options.statusCode ?? mapErrorCodeToHttpStatus(options.code);
     this.retryable = options.retryable ?? false;
     this.providerKind = options.providerKind;
     this.modelIdentifier = options.modelIdentifier;
@@ -117,9 +221,6 @@ export class ModelAdapterError extends Error {
 
 /**
  * Thrown when credentials fail authentication with the provider.
- *
- * HTTP 502 Bad Gateway: Upstream credential failure is user configuration error
- * towards the external service, not a failure of the user's Glassbeetle API session.
  */
 export class AuthenticationError extends ModelAdapterError {
   constructor(
@@ -130,7 +231,6 @@ export class AuthenticationError extends ModelAdapterError {
     super({
       message,
       code: 'AUTHENTICATION_FAILED',
-      statusCode: 502,
       retryable: false,
       providerKind,
       cause: options?.cause,
@@ -141,8 +241,6 @@ export class AuthenticationError extends ModelAdapterError {
 
 /**
  * Thrown when credentials are authenticated but lack permissions for the requested model or tier.
- *
- * HTTP 502 Bad Gateway: Upstream authorization failure.
  */
 export class AuthorizationError extends ModelAdapterError {
   constructor(
@@ -153,7 +251,6 @@ export class AuthorizationError extends ModelAdapterError {
     super({
       message,
       code: 'AUTHORIZATION_FAILED',
-      statusCode: 502,
       retryable: false,
       providerKind,
       cause: options?.cause,
@@ -164,8 +261,6 @@ export class AuthorizationError extends ModelAdapterError {
 
 /**
  * Thrown when provider rate limits or quota are exceeded.
- *
- * HTTP 429 Too Many Requests: Signals capacity exhaustion. Retryable.
  */
 export class RateLimitError extends ModelAdapterError {
   constructor(
@@ -176,7 +271,6 @@ export class RateLimitError extends ModelAdapterError {
     super({
       message,
       code: 'RATE_LIMIT_EXCEEDED',
-      statusCode: 429,
       retryable: true,
       providerKind,
       retryAfterSeconds: options?.retryAfterSeconds,
@@ -188,8 +282,6 @@ export class RateLimitError extends ModelAdapterError {
 
 /**
  * Thrown when the model request parameters or format are rejected by the provider.
- *
- * HTTP 400 Bad Request: Malformed prompt or invalid hyperparameter.
  */
 export class InvalidRequestError extends ModelAdapterError {
   constructor(
@@ -200,7 +292,6 @@ export class InvalidRequestError extends ModelAdapterError {
     super({
       message,
       code: 'INVALID_REQUEST',
-      statusCode: 400,
       retryable: false,
       providerKind,
       cause: options?.cause,
@@ -211,8 +302,6 @@ export class InvalidRequestError extends ModelAdapterError {
 
 /**
  * Thrown when the requested model identifier is not offered or not installed.
- *
- * HTTP 404 Not Found: Model does not exist or has not been pulled.
  */
 export class ModelNotFoundError extends ModelAdapterError {
   constructor(
@@ -226,7 +315,6 @@ export class ModelNotFoundError extends ModelAdapterError {
     super({
       message,
       code: 'MODEL_NOT_FOUND',
-      statusCode: 404,
       retryable: false,
       providerKind,
       modelIdentifier,
@@ -237,8 +325,6 @@ export class ModelNotFoundError extends ModelAdapterError {
 
 /**
  * Thrown when output generation was blocked by provider safety, moderation, or harm filters.
- *
- * HTTP 422 Unprocessable Entity: Syntactically valid request, but content blocked.
  */
 export class ContentFilteredError extends ModelAdapterError {
   constructor(
@@ -249,7 +335,6 @@ export class ContentFilteredError extends ModelAdapterError {
     super({
       message,
       code: 'CONTENT_FILTERED',
-      statusCode: 422,
       retryable: false,
       providerKind,
       cause: options?.cause,
@@ -260,8 +345,6 @@ export class ContentFilteredError extends ModelAdapterError {
 
 /**
  * Thrown when message tokens exceed the model's maximum context window.
- *
- * HTTP 413 Payload Too Large: Distinguishable so orchestration can trigger compaction.
  */
 export class ContextLengthExceededError extends ModelAdapterError {
   constructor(
@@ -272,7 +355,6 @@ export class ContextLengthExceededError extends ModelAdapterError {
     super({
       message,
       code: 'CONTEXT_LENGTH_EXCEEDED',
-      statusCode: 413,
       retryable: false,
       providerKind,
       cause: options?.cause,
@@ -283,8 +365,6 @@ export class ContextLengthExceededError extends ModelAdapterError {
 
 /**
  * Thrown when the provider returns a transient 5xx or capacity overload (e.g. Anthropic 529).
- *
- * HTTP 503 Service Unavailable: Retryable server error.
  */
 export class ProviderUnavailableError extends ModelAdapterError {
   constructor(
@@ -296,7 +376,6 @@ export class ProviderUnavailableError extends ModelAdapterError {
     super({
       message,
       code: 'PROVIDER_UNAVAILABLE',
-      statusCode: 503,
       retryable: true,
       providerKind,
       cause,
@@ -307,8 +386,6 @@ export class ProviderUnavailableError extends ModelAdapterError {
 
 /**
  * Thrown when network connection to the provider cannot be established.
- *
- * HTTP 502 Bad Gateway: Upstream connection failed (e.g. Ollama daemon not running).
  */
 export class ConnectionFailedError extends ModelAdapterError {
   constructor(
@@ -320,7 +397,6 @@ export class ConnectionFailedError extends ModelAdapterError {
     super({
       message,
       code: 'CONNECTION_FAILED',
-      statusCode: 502,
       retryable: true,
       providerKind,
       cause,
@@ -331,8 +407,6 @@ export class ConnectionFailedError extends ModelAdapterError {
 
 /**
  * Thrown when the provider network request times out.
- *
- * HTTP 504 Gateway Timeout: Gateway deadline exceeded.
  */
 export class RequestTimeoutError extends ModelAdapterError {
   constructor(
@@ -344,7 +418,6 @@ export class RequestTimeoutError extends ModelAdapterError {
     super({
       message,
       code: 'REQUEST_TIMEOUT',
-      statusCode: 504,
       retryable: true,
       providerKind,
       cause,
@@ -355,8 +428,6 @@ export class RequestTimeoutError extends ModelAdapterError {
 
 /**
  * Thrown when an in-flight request is cancelled/aborted via `AbortSignal`.
- *
- * HTTP 499 Client Closed Request: Distinguishable user cancellation; not a failure.
  */
 export class RequestAbortedError extends ModelAdapterError {
   constructor(
@@ -367,7 +438,6 @@ export class RequestAbortedError extends ModelAdapterError {
     super({
       message,
       code: 'REQUEST_ABORTED',
-      statusCode: 499,
       retryable: false,
       providerKind,
       cause: options?.cause,
@@ -392,8 +462,6 @@ export class RequestCancelledError extends RequestAbortedError {
 
 /**
  * Thrown when an unknown or unclassified provider failure occurs.
- *
- * HTTP 502 Bad Gateway.
  */
 export class UnknownModelAdapterError extends ModelAdapterError {
   constructor(
@@ -405,7 +473,6 @@ export class UnknownModelAdapterError extends ModelAdapterError {
     super({
       message,
       code: 'UNKNOWN_ERROR',
-      statusCode: 502,
       retryable: false,
       providerKind,
       cause,
@@ -416,8 +483,6 @@ export class UnknownModelAdapterError extends ModelAdapterError {
 
 /**
  * Thrown when an unknown or unregistered provider kind is requested from the factory.
- *
- * HTTP 400 Bad Request.
  */
 export class UnsupportedProviderKindError extends ModelAdapterError {
   constructor(kind: string, registeredKinds: readonly string[] = []) {
@@ -425,7 +490,6 @@ export class UnsupportedProviderKindError extends ModelAdapterError {
     super({
       message: `Unsupported provider kind "${kind}".${list}`,
       code: 'UNSUPPORTED_PROVIDER_KIND',
-      statusCode: 400,
       retryable: false,
       providerKind: kind,
     });
@@ -434,15 +498,12 @@ export class UnsupportedProviderKindError extends ModelAdapterError {
 
 /**
  * Thrown when an operation is attempted that the adapter does not support (e.g. streaming or discovery).
- *
- * HTTP 400 Bad Request.
  */
 export class UnsupportedCapabilityError extends ModelAdapterError {
   constructor(capability: string, providerKind?: string) {
     super({
       message: `Provider${providerKind ? ` "${providerKind}"` : ''} does not support capability: ${capability}.`,
       code: 'UNSUPPORTED_CAPABILITY',
-      statusCode: 400,
       retryable: false,
       providerKind,
     });
