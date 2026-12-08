@@ -20,7 +20,7 @@
     "extract-i18n": "npm run extract-i18n -w @glassbeetle/web",
     "build:sidecar": "node scripts/build-sidecar.mjs",
     "build:desktop": "npm run build -w @glassbeetle/api && npm run build:sidecar && npm run tauri:build -w @glassbeetle/desktop",
-    "test": "npm run test -w @glassbeetle/api && npm run test -w @glassbeetle/web && node --test scripts/stop.spec.mjs",
+    "test": "npm run test -w @glassbeetle/api && npm run test -w @glassbeetle/web && node --test scripts/stop.spec.mjs scripts/sidecar-target.spec.mjs",
     "clean": "rm -rf apps/api/dist apps/api/docs-site apps/web/dist apps/desktop/src-tauri/target",
     "lint": "npm run lint --workspaces --if-present",
     "format": "npm run format --workspaces --if-present",
