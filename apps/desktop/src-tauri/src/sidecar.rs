@@ -12,7 +12,10 @@ use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+// Only the unix arm of `SidecarManager::stop` waits on a clock.
+#[cfg(unix)]
+use std::time::Instant;
 
 #[cfg(unix)]
 extern "C" {
