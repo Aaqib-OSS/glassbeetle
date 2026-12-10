@@ -104,6 +104,14 @@ jobs:
       - name: Generate API docs (TypeDoc validation)
         run: npm run docs:api
 
+      # Verify the OpenAPI export and static Pages viewer assemble cleanly.
+      # Folded into Build to reuse checkout, install, and compiled dist/.
+      - name: Export OpenAPI document
+        run: npm run openapi:export -w @glassbeetle/api
+
+      - name: Build OpenAPI site
+        run: npm run docs:openapi
+
   unit-tests:
     name: Unit Tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
