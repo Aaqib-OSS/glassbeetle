@@ -81,6 +81,7 @@ The three tiers talk to each other like this:
 | `npm run format:check`                       | Check formatting without writing                        |
 | `npm run test:e2e -w @glassbeetle/api`       | Run the API end-to-end tests                            |
 | `npm run openapi:export -w @glassbeetle/api` | Write the OpenAPI spec to a file                        |
+| `npm run docs:openapi`                       | Build the static OpenAPI viewer site                    |
 | `npm run clean`                              | Remove `dist/` output and the Rust `target/` directory  |
 
 `npm run dev` shuts all three tiers down when you close the Tauri window, but a
@@ -125,8 +126,9 @@ a screen.
 
 The API is served under `/api/v1` and is documented with OpenAPI:
 
-- interactive docs — <http://localhost:3000/api/docs>
-- raw document — <http://localhost:3000/api/docs-json>, or `npm run openapi:export -w @glassbeetle/api`
+- published docs — <https://open-glassbeetle.github.io/glassbeetle/> (interactive viewer) and <https://open-glassbeetle.github.io/glassbeetle/openapi.json> (raw document), updated from `main`
+- interactive docs (local) — <http://localhost:3000/api/docs>
+- raw document (local) — <http://localhost:3000/api/docs-json>, or `npm run openapi:export -w @glassbeetle/api`
 
 Conventions every endpoint follows — routing, resource representation,
 validation, the error envelope, configuration and security boundaries — are

@@ -393,8 +393,10 @@ security-relevant.
 
 ## OpenAPI
 
-The document is served at `/api/docs` (UI) and `/api/docs-json` (raw), and can
-be written to a file with `npm run openapi:export`.
+The document is served locally at `/api/docs` (UI) and `/api/docs-json` (raw),
+and can be written to a file with `npm run openapi:export -w @glassbeetle/api`.
+CI verifies the export on every pull request and publishes the static viewer
+and raw `openapi.json` to GitHub Pages on pushes to `main`.
 
 Annotate every endpoint:
 
