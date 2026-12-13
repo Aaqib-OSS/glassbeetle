@@ -16,6 +16,20 @@
   <section class="block">
     <h3 class="block__title" i18n>Context</h3>
 
+    @if (memberOptions().length > 1) {
+      <mat-form-field class="block__field" subscriptSizing="dynamic">
+        <mat-label i18n>Team member</mat-label>
+        <mat-select
+          [value]="context()?.agent?.id ?? null"
+          (selectionChange)="chooseMember($any($event).value)"
+        >
+          @for (member of memberOptions(); track member.id) {
+            <mat-option [value]="member.id">{{ member.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+
     @if (context(); as held) {
       <div class="meter">
         <div class="meter__figures">
@@ -80,10 +94,17 @@
         }
       </ul>
 
-      <p class="block__note" i18n>
-        What the model would be sent for the next turn. Token figures are the API’s estimate, not a
-        count.
-      </p>
+      @if (team()) {
+        <p class="block__note" i18n>
+          What the model would be sent the next time {{ held.agent.name }} takes a turn. Each member
+          of the team is sent its own. Token figures are the API’s estimate, not a count.
+        </p>
+      } @else {
+        <p class="block__note" i18n>
+          What the model would be sent for the next turn. Token figures are the API’s estimate, not
+          a count.
+        </p>
+      }
     } @else {
       <p class="block__note" i18n>
         The assembled context could not be read, which usually means the chat’s agent or team is no

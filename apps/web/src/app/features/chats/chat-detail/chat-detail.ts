@@ -181,6 +181,11 @@ export class ChatDetail {
 
   /** What the model would be sent, for the header's gauge and the details. */
   protected readonly context = signal<ChatContext | null>(null);
+  /**
+   * In a team chat, the member whose context is shown. `null` leaves it to
+   * the API, which describes the first member by position.
+   */
+  private readonly contextAgentId = signal<string | null>(null);
 
   /**
    * What is typed in the composer, held here so a failed send can put it back.
@@ -548,7 +553,22 @@ export class ChatDetail {
     // the gauge, not the screen.
     this.contextLoads
       .pipe(
-        switchMap((chatId) => this.completions.context(chatId).pipe(catchError(() => of(null)))),
+        switchMap((chatId) => {
+          const agentId = this.contextAgentId();
+
+          return this.completions.context(chatId, agentId).pipe(
+            catchError((error: unknown) => {
+              if (!agentId || toApiError(error).code !== 'AGENT_NOT_IN_CHAT') {
+                return of(null);
+              }
+
+              // The member chosen in the details has left the team since:
+              // show the default member again rather than nothing at all.
+              this.contextAgentId.set(null);
+              return this.completions.context(chatId, null).pipe(catchError(() => of(null)));
+            }),
+          );
+        }),
         takeUntilDestroyed(),
       )
       .subscribe((context) => this.context.set(context));
@@ -616,6 +636,7 @@ export class ChatDetail {
     this.transcriptLoads.next(chatId);
 
     this.context.set(null);
+    this.contextAgentId.set(null);
     this.contextLoads.next(chatId);
   }
 
@@ -857,12 +878,36 @@ export class ChatDetail {
 
       return !open;
     });
+
+    // A member chosen in the details is named only there, so closing them
+    // puts the header's gauge back on the default member rather than leave
+    // it measuring someone it does not name.
+    const chat = this.chat();
+    if (!this.inspectorOpen() && this.contextAgentId() !== null && chat) {
+      this.contextAgentId.set(null);
+      this.contextLoads.next(chat.id);
+    }
   }
 
   /** Takes the chat as compaction returned it, and re-reads what it changed. */
   protected onCompacted(chat: Chat): void {
     this.chat.set(chat);
     this.conversations.upsert(chat);
+    this.contextLoads.next(chat.id);
+  }
+
+  /**
+   * Shows another team member's context. The choice holds through the
+   * re-reads after a run or a compaction, until the details are closed or
+   * another chat is opened.
+   */
+  protected showContextFor(agentId: string): void {
+    const chat = this.chat();
+    if (!chat) {
+      return;
+    }
+
+    this.contextAgentId.set(agentId);
     this.contextLoads.next(chat.id);
   }
 

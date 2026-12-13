@@ -406,8 +406,27 @@ describe('CompletionsController', () => {
 
       const result = controller.inspectContext(chatId);
 
-      expect(mockInferenceService.inspectContext).toHaveBeenCalledWith(chatId);
+      expect(mockInferenceService.inspectContext).toHaveBeenCalledWith(
+        chatId,
+        undefined,
+      );
       expect(result).toBe(mockAssembled);
+    });
+
+    it('passes the agentId from the query through', () => {
+      const chatId = 'chat-001';
+      const agentId = '018f3a9e-0000-7000-8000-000000000003';
+      mockInferenceService.inspectContext.mockReturnValue({
+        systemPrompt: 'System',
+        messages: [],
+      });
+
+      controller.inspectContext(chatId, { agentId });
+
+      expect(mockInferenceService.inspectContext).toHaveBeenCalledWith(
+        chatId,
+        agentId,
+      );
     });
   });
 

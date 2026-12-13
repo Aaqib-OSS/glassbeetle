@@ -2,7 +2,9 @@ import { DecimalPipe } from '@angular/common';
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { Subject, catchError, map, of, switchMap } from 'rxjs';
@@ -12,7 +14,10 @@ import { ArtifactsService } from '../../../core/api/artifacts.service';
 import type { Chat } from '../../../core/api/chats.models';
 import type { ChatContext } from '../../../core/api/completions.models';
 import { CompletionsService } from '../../../core/api/completions.service';
+import type { TeamMember } from '../../../core/api/teams.models';
+import { TeamsService } from '../../../core/api/teams.service';
 import { NotificationService } from '../../../core/notifications/notification.service';
+import { AgentRosterService } from '../../../core/workspace/agent-roster.service';
 import { RelativeTimePipe } from '../../../shared/relative-time/relative-time.pipe';
 
 /** How many of a chat's artifacts the inspector lists. */
@@ -37,7 +42,9 @@ interface Layer {
   imports: [
     DecimalPipe,
     MatButtonModule,
+    MatFormFieldModule,
     MatIconModule,
+    MatSelectModule,
     MatTooltipModule,
     RelativeTimePipe,
     RouterLink,
@@ -49,6 +56,8 @@ export class ChatInspector {
   private readonly artifactsApi = inject(ArtifactsService);
   private readonly completions = inject(CompletionsService);
   private readonly notify = inject(NotificationService);
+  private readonly teamsApi = inject(TeamsService);
+  private readonly roster = inject(AgentRosterService);
 
   readonly chat = input.required<Chat>();
   /** The assembled context, or `null` while it is unread or could not be read. */
@@ -62,9 +71,18 @@ export class ChatInspector {
 
   /** The chat as compaction returned it. */
   readonly compacted = output<Chat>();
+  /** A team member whose context should be shown instead, by agent id. */
+  readonly memberChosen = output<string>();
   readonly closed = output<void>();
 
   private readonly artifactLoads = new Subject<string>();
+  private readonly memberLoads = new Subject<string | null>();
+
+  /**
+   * A team chat's members in turn order. Each is sent its own context, so
+   * the panel offers them all; a single-agent chat has none.
+   */
+  private readonly members = signal<readonly TeamMember[]>([]);
 
   protected readonly artifacts = signal<readonly Artifact[]>([]);
   protected readonly artifactTotal = signal(0);
@@ -98,6 +116,30 @@ export class ChatInspector {
     ];
   });
 
+  protected readonly team = computed(() => this.chat().teamId !== null);
+
+  /**
+   * The members as the panel lists them.
+   *
+   * The member shown is named as the API named it, so the list and the
+   * sentence under it always agree. The others come from the roster the
+   * shell holds, like everywhere else, or by their place in the turn order
+   * when the roster has not got that far, so no two entries read the same.
+   */
+  protected readonly memberOptions = computed(() => {
+    const shown = this.context()?.agent;
+    const agents = this.roster.agents();
+
+    return this.members().map((member) => ({
+      id: member.agentId,
+      name:
+        member.agentId === shown?.id
+          ? shown.name
+          : (agents.find((agent) => agent.id === member.agentId)?.name ??
+            $localize`:Team member the roster has not loaded, by place in the turn order:Member ${member.position + 1}`),
+    }));
+  });
+
   protected readonly artifactEntries = computed(() =>
     this.artifacts().map((artifact) => ({ artifact, icon: artifactIcon(artifact.type) })),
   );
@@ -126,6 +168,33 @@ export class ChatInspector {
       this.revision();
       this.artifactLoads.next(this.chat().id);
     });
+
+    this.memberLoads
+      .pipe(
+        switchMap((teamId) =>
+          teamId
+            ? this.teamsApi.members(teamId).pipe(
+                map((page) => page.items),
+                // Without the roster the panel still names whose context it
+                // shows; it only loses the choice of another member.
+                catchError(() => of([] as readonly TeamMember[])),
+              )
+            : of([] as readonly TeamMember[]),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((members) => this.members.set(members));
+
+    effect(() => {
+      this.memberLoads.next(this.chat().teamId);
+    });
+  }
+
+  /** Asks for another member's context; choosing the one shown asks for nothing. */
+  protected chooseMember(agentId: string): void {
+    if (agentId !== this.context()?.agent.id) {
+      this.memberChosen.emit(agentId);
+    }
   }
 
   /**

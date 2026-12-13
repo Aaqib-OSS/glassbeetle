@@ -77,7 +77,13 @@ export interface ContextBuildingOptions {
   readonly compactedBeforeSequence?: number | null;
   /** Optional memory injection seam implementation */
   readonly memorySeam?: MemoryInjectionSeam;
-  /** In team chats, target agent ID for whom context is being constructed */
+  /**
+   * The agent to construct context for. In a team chat, a member of the
+   * chat's team; in a single-agent chat, the chat's own agent. Any other
+   * agent is refused with `AGENT_NOT_IN_CHAT` rather than swapped for a
+   * default. Unset means the chat's agent, or a team's first member by
+   * position.
+   */
   readonly targetAgentId?: string | null;
   /** If specified, messages with sequence > maxSequence are excluded (used for broadcast team turns) */
   readonly maxSequence?: number | null;
@@ -177,4 +183,20 @@ export interface AssembledContext {
   readonly excludedMessages: ContextExcludedMessage[];
   /** Token estimations and context window fitting metadata */
   readonly tokenEstimate: ContextTokenEstimate;
+}
+
+/** The agent an inspected context was assembled for. */
+export interface ContextAgent {
+  readonly id: string;
+  readonly name: string;
+}
+
+/**
+ * An assembled context together with the agent it was assembled for.
+ *
+ * A team chat sends each member its own context, so a context on its own
+ * does not say whose it is; the inspection endpoint always names the agent.
+ */
+export interface InspectedContext extends AssembledContext {
+  readonly agent: ContextAgent;
 }

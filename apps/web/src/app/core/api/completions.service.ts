@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { ApiClient } from './api-base';
+import { toHttpParams } from './http-params';
 import {
   parseSseBuffer,
   type ChatContext,
@@ -81,9 +82,16 @@ export class CompletionsService extends ApiClient {
     });
   }
 
-  /** What the model would be sent for this chat, without sending it. */
-  context(chatId: string): Observable<ChatContext> {
-    return this.http.get<ChatContext>(this.url(`/chats/${chatId}/context`));
+  /**
+   * What the model would be sent for this chat, without sending it.
+   *
+   * A team chat sends every member its own context: `agentId` says whose,
+   * and without it the API describes the first member by position.
+   */
+  context(chatId: string, agentId?: string | null): Observable<ChatContext> {
+    return this.http.get<ChatContext>(this.url(`/chats/${chatId}/context`), {
+      params: toHttpParams({ agentId }),
+    });
   }
 
   /**

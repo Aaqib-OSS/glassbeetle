@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Param,
   Post,
+  Query,
   Req,
   Res,
 } from '@nestjs/common';
@@ -30,6 +31,7 @@ import {
   CompletionResponseDto,
   CreateCompletionDto,
   formatSseEvent,
+  InspectContextQueryDto,
 } from './dto/index.js';
 
 /**
@@ -213,18 +215,38 @@ export class CompletionsController {
     description:
       'Assembles and returns the full conversation context that would be sent to the model, ' +
       'including system prompt breakdown, personality, instructions, context summary, ' +
-      'message history filtering, and token estimation without executing completion.',
+      'message history filtering, and token estimation without executing completion. ' +
+      'A team chat sends each member its own context: `agentId` picks the member, and ' +
+      'without it the first member by position is described. That is the first speaker ' +
+      'under the sequential and broadcast strategies, not necessarily under coordinator ' +
+      'or autonomous ones.',
   })
   @ApiParam({ name: 'chatId', description: 'Chat identifier' })
   @ApiOkResponse({
-    description: 'Assembled context for inspection and debugging',
+    description:
+      'Assembled context for inspection and debugging. `agent` ({ id, name }) names the ' +
+      'agent it was assembled for, with or without `agentId`.',
+  })
+  @ApiBadRequestResponse({
+    type: ApiErrorResponseDto,
+    description: 'chatId or agentId is not a UUIDv7',
   })
   @ApiNotFoundResponse({
     type: ApiErrorResponseDto,
     description: 'Chat or assigned agent not found',
   })
-  inspectContext(@Param('chatId', ParseUuidV7Pipe) chatId: string) {
-    return this.inferenceService.inspectContext(chatId);
+  @ApiUnprocessableEntityResponse({
+    type: ApiErrorResponseDto,
+    description:
+      "AGENT_NOT_IN_CHAT: agentId is not on the chat's team, or is not the agent of a " +
+      'single-agent chat. TEAM_HAS_NO_MEMBERS or CHAT_HAS_NO_AGENT: there is nobody to ' +
+      'assemble the context for.',
+  })
+  inspectContext(
+    @Param('chatId', ParseUuidV7Pipe) chatId: string,
+    @Query() query?: InspectContextQueryDto,
+  ) {
+    return this.inferenceService.inspectContext(chatId, query?.agentId);
   }
 
   /**

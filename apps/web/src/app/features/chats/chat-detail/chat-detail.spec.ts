@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
   provideHttpClientTesting,
@@ -43,6 +43,7 @@ const AGENT: Agent = {
 };
 
 const CONTEXT: ChatContext = {
+  agent: { id: 'a1', name: 'Research Assistant' },
   systemDetails: {
     promptTemplate: null,
     personality: null,
@@ -109,6 +110,9 @@ interface ChatDetailInternals {
   send(text: string): Promise<void>;
   moveToProject(projectId: string | null): Promise<void>;
   remove(): Promise<void>;
+  showContextFor(agentId: string): void;
+  onCompacted(chat: Chat): void;
+  toggleInspector(): void;
 }
 
 function configure(context: ChatContext | null = CONTEXT) {
@@ -789,6 +793,99 @@ describe('ChatDetail', () => {
 
       expect(field(element)?.value).toBe('Lost?');
       expect(drafts.get('c1')).toBe('Lost?');
+    });
+  });
+
+  describe('whose context a team chat shows', () => {
+    const TEAM_CHAT = chat({ agentId: null, teamId: 't1' });
+
+    it('asks for the default member first, then for the member chosen in the details', () => {
+      const { component, completions } = setup(TEAM_CHAT);
+
+      expect(completions.context).toHaveBeenLastCalledWith('c1', null);
+
+      component.showContextFor('a2');
+
+      expect(completions.context).toHaveBeenLastCalledWith('c1', 'a2');
+    });
+
+    it('keeps the chosen member when a run ends and the context is read again', async () => {
+      const { component, completions, runs, streams, httpMock } = setup(TEAM_CHAT);
+      component.showContextFor('a2');
+      const reads = completions.context.mock.calls.length;
+
+      runs.start('c1');
+      streams[0]!.next(START);
+      streams[0]!.next({ type: 'token', data: { messageId: 'm3', text: 'Checked.' } });
+      streams[0]!.next({ type: 'done', data: '[DONE]' });
+      httpMock
+        .expectOne((candidate) => candidate.url === MESSAGES_URL)
+        .flush({
+          items: [message(3, 'assistant', 'Checked.')],
+          total: 3,
+          limit: 50,
+          offset: 0,
+        });
+      await tick();
+
+      expect(completions.context.mock.calls.length).toBe(reads + 1);
+      expect(completions.context).toHaveBeenLastCalledWith('c1', 'a2');
+    });
+
+    it('keeps the chosen member when a compaction is read back', () => {
+      const { component, completions } = setup(TEAM_CHAT);
+      component.showContextFor('a2');
+
+      component.onCompacted({ ...TEAM_CHAT, contextSummary: 'Earlier turns, folded.' });
+
+      expect(completions.context).toHaveBeenLastCalledWith('c1', 'a2');
+    });
+
+    it('goes back to the default member when the one chosen has left the team', () => {
+      const { component, completions } = setup(TEAM_CHAT);
+      completions.context.mockImplementation((...args: unknown[]) =>
+        args[1] === 'a2'
+          ? throwError(
+              () =>
+                new HttpErrorResponse({
+                  status: 422,
+                  error: {
+                    statusCode: 422,
+                    error: 'Unprocessable Entity',
+                    code: 'AGENT_NOT_IN_CHAT',
+                    message: 'Agent "a2" is not a member of this chat\'s team',
+                  },
+                }),
+            )
+          : of(CONTEXT),
+      );
+
+      component.showContextFor('a2');
+
+      expect(completions.context).toHaveBeenLastCalledWith('c1', null);
+
+      component.onCompacted({ ...TEAM_CHAT, contextSummary: 'Earlier turns, folded.' });
+
+      expect(completions.context).toHaveBeenLastCalledWith('c1', null);
+    });
+
+    it('puts the header back on the default member when the details are closed', () => {
+      const { component, completions } = setup(TEAM_CHAT);
+      component.toggleInspector();
+      component.showContextFor('a2');
+
+      component.toggleInspector();
+
+      expect(completions.context).toHaveBeenLastCalledWith('c1', null);
+    });
+
+    it('goes back to the default member when another chat is opened', () => {
+      const { component, completions, fixture, httpMock } = setup(TEAM_CHAT);
+      component.showContextFor('a2');
+
+      open(fixture, httpMock, 'c2', chat({ id: 'c2', agentId: null, teamId: 't1' }));
+
+      expect(completions.context).toHaveBeenLastCalledWith('c2', null);
     });
   });
 

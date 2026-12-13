@@ -70,6 +70,11 @@ export interface ContextSystemDetails {
  * estimate and never as a count.
  */
 export interface ChatContext {
+  /**
+   * The agent the context was assembled for. A team chat sends each member
+   * its own, so the API always says whose this is.
+   */
+  readonly agent: { readonly id: string; readonly name: string };
   readonly systemDetails: ContextSystemDetails;
   readonly messageDetails: readonly { readonly sequence: number }[];
   readonly excludedMessages: readonly {

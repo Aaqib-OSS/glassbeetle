@@ -1159,6 +1159,151 @@ describe('ContextConstructionService (Database-backed integration)', () => {
   });
 });
 
+describe('ContextConstructionService (whose context: targetAgentId and the named agent)', () => {
+  let db: DatabaseService;
+  let fixtures: TestFixtures;
+  let service: ContextConstructionService;
+
+  beforeEach(() => {
+    db = new DatabaseService();
+    db.connect(':memory:');
+    fixtures = new TestFixtures(db);
+    service = new ContextConstructionService(db);
+  });
+
+  afterEach(() => {
+    db.close();
+  });
+
+  /** A team of two whose prompts differ in size by a wide margin, Ada first by position. */
+  function duo() {
+    const team = fixtures.createTeam({ name: 'Duo' });
+    const ada = fixtures.createAgent({
+      name: 'Ada',
+      personality: 'ADA SPEAKS FIRST.',
+      instructions: 'Ada instructions.',
+    });
+    const grace = fixtures.createAgent({
+      name: 'Grace',
+      personality: 'Grace is methodical and patient with detail. '
+        .repeat(4)
+        .trim(),
+      instructions: 'Grace checks every claim against a primary source. '
+        .repeat(4)
+        .trim(),
+    });
+    fixtures.createTeamMember(team.id, ada.id, { position: 0 });
+    fixtures.createTeamMember(team.id, grace.id, { position: 1 });
+
+    const chat = fixtures.createChat({ agent_id: null, team_id: team.id });
+    fixtures.createMessage({
+      chat_id: chat.id,
+      sequence: 1,
+      role: 'user',
+      content: 'Who goes first?',
+      status: 'complete',
+    });
+
+    return { ada, grace, chat };
+  }
+
+  /** The body of the 422 a call is refused with, or a failure when it is not refused. */
+  function refusal(call: () => unknown): unknown {
+    try {
+      call();
+    } catch (error) {
+      expect(error).toBeInstanceOf(UnprocessableEntityException);
+      return (error as UnprocessableEntityException).getResponse();
+    }
+
+    throw new Error('expected the call to be refused with a 422');
+  }
+
+  it('describes the first member by position without targetAgentId, and names them', () => {
+    const { ada, chat } = duo();
+
+    const inspected = service.buildByChatId(chat.id);
+
+    expect(inspected.agent).toEqual({ id: ada.id, name: 'Ada' });
+    expect(inspected.systemDetails.personality).toBe('ADA SPEAKS FIRST.');
+  });
+
+  it('describes the member targetAgentId names, so two members of different size estimate differently', () => {
+    const { ada, grace, chat } = duo();
+
+    const forAda = service.buildByChatId(chat.id, { targetAgentId: ada.id });
+    const forGrace = service.buildByChatId(chat.id, {
+      targetAgentId: grace.id,
+    });
+
+    expect(forAda.agent).toEqual({ id: ada.id, name: 'Ada' });
+    expect(forGrace.agent).toEqual({ id: grace.id, name: 'Grace' });
+    expect(forGrace.systemDetails.personality).toContain(
+      'Grace is methodical and patient with detail.',
+    );
+    expect(forGrace.systemDetails.instructions).toContain(
+      'Grace checks every claim against a primary source.',
+    );
+    expect(forGrace.tokenEstimate.systemTokens).toBeGreaterThan(
+      forAda.tokenEstimate.systemTokens,
+    );
+  });
+
+  it("refuses an agent that is not on the chat's team instead of describing the first member", () => {
+    const { chat } = duo();
+    const outsider = fixtures.createAgent({ name: 'Outsider' });
+
+    expect(
+      refusal(() =>
+        service.buildByChatId(chat.id, { targetAgentId: outsider.id }),
+      ),
+    ).toEqual({
+      code: 'AGENT_NOT_IN_CHAT',
+      message: `Agent "${outsider.id}" is not a member of this chat's team`,
+    });
+  });
+
+  it('refuses an id that names no agent at all the same way', () => {
+    const { chat } = duo();
+    const missing = '018f3a9e-0000-7000-8000-0000000000ff';
+
+    expect(
+      refusal(() => service.buildByChatId(chat.id, { targetAgentId: missing })),
+    ).toEqual({
+      code: 'AGENT_NOT_IN_CHAT',
+      message: `Agent "${missing}" is not a member of this chat's team`,
+    });
+  });
+
+  it("names the agent of a single-agent chat, and accepts that agent's id", () => {
+    const agent = fixtures.createAgent({ name: 'Solo' });
+    const chat = fixtures.createChat({ agent_id: agent.id });
+
+    expect(service.buildByChatId(chat.id).agent).toEqual({
+      id: agent.id,
+      name: 'Solo',
+    });
+    expect(
+      service.buildByChatId(chat.id, { targetAgentId: agent.id }).agent,
+    ).toEqual({ id: agent.id, name: 'Solo' });
+  });
+
+  it('refuses any other agent in a single-agent chat', () => {
+    const agent = fixtures.createAgent({ name: 'Solo' });
+    const other = fixtures.createAgent({ name: 'Other' });
+    const chat = fixtures.createChat({ agent_id: agent.id });
+
+    expect(
+      refusal(() =>
+        service.buildByChatId(chat.id, { targetAgentId: other.id }),
+      ),
+    ).toEqual({
+      code: 'AGENT_NOT_IN_CHAT',
+      message: `Agent "${other.id}" is not this chat's agent`,
+    });
+  });
+});
+
 describe('ContextConstructionService (user profile from the database)', () => {
   let db: DatabaseService;
   let fixtures: TestFixtures;

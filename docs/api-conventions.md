@@ -58,8 +58,9 @@ Identifiers are validated at the edge. A path parameter that is not a UUIDv7
 message names the parameter without echoing the value. An id field in a body or
 query string that is not a UUIDv7 is a `400` from `ValidationPipe`, listed in
 `details`. A well-formed id that names nothing is still a `404` (or `422` for a
-body reference). Use `ParseUuidV7Pipe` from `apps/api/src/common/identifiers/`
-on every `@Param` that takes an id.
+reference in a body or query string, such as `agentId` on a chat's context).
+Use `ParseUuidV7Pipe` from `apps/api/src/common/identifiers/` on every `@Param`
+that takes an id.
 
 **Timestamps** are ISO-8601 UTC with millisecond precision
 (`2026-09-21T09:30:52.123Z`), generated in TypeScript rather than in SQL. This

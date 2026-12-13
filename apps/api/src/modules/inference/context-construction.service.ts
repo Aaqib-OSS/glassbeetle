@@ -20,6 +20,7 @@ import type {
   ContextMessageDetail,
   ContextSourceData,
   ContextTokenEstimate,
+  InspectedContext,
   MessageStatus,
   SystemPromptBreakdown,
 } from './context-construction.types.js';
@@ -633,15 +634,22 @@ export class ContextConstructionService {
   /**
    * Loads chat, agent, and model records from SQLite and constructs the full context.
    *
+   * A team chat sends each member its own context, so `options.targetAgentId`
+   * picks the member; without it the first member by position is used. The
+   * result names the agent either way.
+   *
    * @param chatId - Identifier of the chat to construct context for.
    * @param options - Optional overrides for context window, fitting strategy, etc.
-   * @returns The assembled context.
+   * @returns The assembled context and the agent it was assembled for.
    * @throws {NotFoundException} If chat or assigned agent is not found.
+   * @throws {UnprocessableEntityException} `AGENT_NOT_IN_CHAT` when
+   *   `options.targetAgentId` is not on the chat's team, or is not the
+   *   chat's own agent in a single-agent chat.
    */
   buildByChatId(
     chatId: string,
     options?: ContextBuildingOptions,
-  ): AssembledContext {
+  ): InspectedContext {
     const chat = this.db.get<ChatRow>('SELECT * FROM chats WHERE id = ?', [
       chatId,
     ]);
@@ -677,10 +685,19 @@ export class ContextConstructionService {
         });
       }
 
-      const targetMember = options?.targetAgentId
-        ? (members.find((m) => m.agent_id === options.targetAgentId) ??
-          members[0])
+      // An explicit request for a member who is not on the team is answered
+      // with an error, never with somebody else's context.
+      const requested = options?.targetAgentId;
+      const targetMember = requested
+        ? members.find((m) => m.agent_id === requested)
         : members[0];
+
+      if (!targetMember) {
+        throw new UnprocessableEntityException({
+          code: 'AGENT_NOT_IN_CHAT',
+          message: `Agent "${requested}" is not a member of this chat's team`,
+        });
+      }
 
       const agent = this.db.get<AgentRow>('SELECT * FROM agents WHERE id = ?', [
         targetMember.agent_id,
@@ -701,13 +718,20 @@ export class ContextConstructionService {
           ]) ?? null;
       }
 
-      return this.buildForChat(chat, agent, model, options);
+      return this.inspected(chat, agent, model, options);
     }
 
     if (!chat.agent_id) {
       throw new UnprocessableEntityException({
         code: 'CHAT_HAS_NO_AGENT',
         message: 'Chat has no assigned agent to execute completions',
+      });
+    }
+
+    if (options?.targetAgentId && options.targetAgentId !== chat.agent_id) {
+      throw new UnprocessableEntityException({
+        code: 'AGENT_NOT_IN_CHAT',
+        message: `Agent "${options.targetAgentId}" is not this chat's agent`,
       });
     }
 
@@ -730,7 +754,20 @@ export class ContextConstructionService {
         ]) ?? null;
     }
 
-    return this.buildForChat(chat, agent, model, options);
+    return this.inspected(chat, agent, model, options);
+  }
+
+  /** Builds the context for one agent and names that agent beside it. */
+  private inspected(
+    chat: ChatRow,
+    agent: AgentRow,
+    model: ModelRow | null,
+    options?: ContextBuildingOptions,
+  ): InspectedContext {
+    return {
+      ...this.buildForChat(chat, agent, model, options),
+      agent: { id: agent.id, name: agent.name },
+    };
   }
 
   /**
@@ -740,7 +777,7 @@ export class ContextConstructionService {
    * @param options - Optional context building options.
    * @returns Detailed inspectable breakdown of system prompt, messages, tokens, and exclusions.
    */
-  inspect(chatId: string, options?: ContextBuildingOptions): AssembledContext {
+  inspect(chatId: string, options?: ContextBuildingOptions): InspectedContext {
     return this.buildByChatId(chatId, options);
   }
 }

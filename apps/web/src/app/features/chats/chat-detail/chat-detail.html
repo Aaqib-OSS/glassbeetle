@@ -443,6 +443,7 @@
           [busy]="running()"
           [revision]="revision()"
           (compacted)="onCompacted($event)"
+          (memberChosen)="showContextFor($event)"
           (closed)="toggleInspector()"
         />
       </aside>

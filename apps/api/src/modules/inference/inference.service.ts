@@ -50,8 +50,8 @@ import {
 } from './compaction-prompts.js';
 import { ContextConstructionService } from './context-construction.service.js';
 import type {
-  AssembledContext,
   ContextBuildingOptions,
+  InspectedContext,
 } from './context-construction.types.js';
 
 const DELEGATE_MARKER = /\[DELEGATE:\s*([^\]]+)\]/i;
@@ -2344,10 +2344,17 @@ When the task is complete and no further response is needed, end with:
    * Inspects the constructed conversation context for a chat without invoking any model provider.
    *
    * @param chatId - Chat identifier.
-   * @returns Detailed inspectable breakdown of system prompt, messages, tokens, and exclusions.
+   * @param agentId - The agent to assemble it for: in a team chat any member,
+   *   in a single-agent chat only the chat's own agent. Omitted, the chat's
+   *   agent or the team's first member by position.
+   * @returns Detailed inspectable breakdown of system prompt, messages, tokens, and exclusions,
+   *   and the agent it was assembled for.
    */
-  inspectContext(chatId: string): AssembledContext {
-    return this.contextConstructionService.buildByChatId(chatId);
+  inspectContext(chatId: string, agentId?: string): InspectedContext {
+    return this.contextConstructionService.buildByChatId(
+      chatId,
+      agentId ? { targetAgentId: agentId } : undefined,
+    );
   }
 
   /**

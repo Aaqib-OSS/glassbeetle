@@ -815,6 +815,174 @@ describe('Chat Completions: Non-streaming execution (POST /api/v1/chats/:chatId/
 
       expect(aliasRes.body.systemPrompt).toBe(res.body.systemPrompt);
     });
+
+    describe('whose context: the agentId parameter', () => {
+      /** A team of two whose prompts differ in size by a wide margin, Ada first by position. */
+      async function teamOfTwo() {
+        const env = await setupValidEnvironment();
+        const ada = testApp.fixtures.createAgent({
+          name: 'Ada',
+          model_id: env.model.id,
+          personality: 'ADA SPEAKS FIRST.',
+          instructions: 'Ada instructions.',
+        });
+        const grace = testApp.fixtures.createAgent({
+          name: 'Grace',
+          model_id: env.model.id,
+          personality: 'Grace is methodical and patient with detail. '
+            .repeat(4)
+            .trim(),
+          instructions: 'Grace checks every claim against a primary source. '
+            .repeat(4)
+            .trim(),
+        });
+
+        const team = testApp.fixtures.createTeam({ name: 'Duo' });
+        testApp.fixtures.createTeamMember(team.id, ada.id, { position: 0 });
+        testApp.fixtures.createTeamMember(team.id, grace.id, { position: 1 });
+
+        const chat = testApp.fixtures.createChat({
+          title: 'Duo chat',
+          team_id: team.id,
+          agent_id: null,
+        });
+        testApp.fixtures.createMessage({
+          chat_id: chat.id,
+          sequence: 1,
+          role: 'user',
+          content: 'Who goes first?',
+        });
+
+        return { env, ada, grace, chat };
+      }
+
+      it("returns the named member's context, and the two members' estimates differ", async () => {
+        const { env, ada, grace, chat } = await teamOfTwo();
+
+        const byDefault = await testApp
+          .request()
+          .get(`/api/v1/chats/${chat.id}/context`)
+          .expect(200);
+        expect(byDefault.body.agent).toEqual({ id: ada.id, name: 'Ada' });
+        expect(byDefault.body.systemDetails.personality).toBe(
+          'ADA SPEAKS FIRST.',
+        );
+
+        const forGrace = await testApp
+          .request()
+          .get(`/api/v1/chats/${chat.id}/context`)
+          .query({ agentId: grace.id })
+          .expect(200);
+        expect(forGrace.body.agent).toEqual({ id: grace.id, name: 'Grace' });
+        expect(forGrace.body.systemDetails.personality).toContain(
+          'Grace is methodical and patient with detail.',
+        );
+        expect(forGrace.body.systemDetails.instructions).toContain(
+          'Grace checks every claim against a primary source.',
+        );
+        expect(forGrace.body.tokenEstimate.systemTokens).toBeGreaterThan(
+          byDefault.body.tokenEstimate.systemTokens,
+        );
+
+        // The alias route takes the parameter too, and naming the first member
+        // explicitly describes what the default does.
+        const forAda = await testApp
+          .request()
+          .get(`/api/v1/chats/${chat.id}/completions/context`)
+          .query({ agentId: ada.id })
+          .expect(200);
+        expect(forAda.body.agent).toEqual(byDefault.body.agent);
+        expect(forAda.body.systemPrompt).toBe(byDefault.body.systemPrompt);
+        expect(forAda.body.tokenEstimate).toEqual(byDefault.body.tokenEstimate);
+
+        expect(env.testDouble.completedRequests).toHaveLength(0);
+      });
+
+      it("refuses an agent that is not on the chat's team with 422 AGENT_NOT_IN_CHAT", async () => {
+        const { env, chat } = await teamOfTwo();
+        const outsider = testApp.fixtures.createAgent({
+          name: 'Outsider',
+          model_id: env.model.id,
+        });
+
+        const res = await testApp
+          .request()
+          .get(`/api/v1/chats/${chat.id}/context`)
+          .query({ agentId: outsider.id })
+          .expect(422);
+        expect(res.body.code).toBe('AGENT_NOT_IN_CHAT');
+        expect(res.body.message).toBe(
+          `Agent "${outsider.id}" is not a member of this chat's team`,
+        );
+
+        const missing = '018f3a9e-0000-7000-8000-0000000000ff';
+        const unknown = await testApp
+          .request()
+          .get(`/api/v1/chats/${chat.id}/context`)
+          .query({ agentId: missing })
+          .expect(422);
+        expect(unknown.body.code).toBe('AGENT_NOT_IN_CHAT');
+      });
+
+      it('rejects a malformed agentId, or a misspelt parameter, with 400', async () => {
+        const { ada, chat } = await teamOfTwo();
+
+        const malformed = await testApp
+          .request()
+          .get(`/api/v1/chats/${chat.id}/context`)
+          .query({ agentId: 'not-a-uuid' })
+          .expect(400);
+        expect(malformed.body.code).toBe('BAD_REQUEST');
+        expect(malformed.body.details).toEqual(['agentId must be a UUIDv7']);
+
+        // A typo would otherwise answer quietly with the first member's context.
+        const misspelt = await testApp
+          .request()
+          .get(`/api/v1/chats/${chat.id}/context`)
+          .query({ agentID: ada.id })
+          .expect(400);
+        expect(misspelt.body.details).toEqual([
+          'property agentID should not exist',
+        ]);
+      });
+
+      it("names the agent of a single-agent chat, accepts that agent's id, and refuses any other", async () => {
+        const env = await setupValidEnvironment();
+
+        const plain = await testApp
+          .request()
+          .get(`/api/v1/chats/${env.chat.id}/context`)
+          .expect(200);
+        expect(plain.body.agent).toEqual({
+          id: env.agent.id,
+          name: env.agent.name,
+        });
+
+        const own = await testApp
+          .request()
+          .get(`/api/v1/chats/${env.chat.id}/context`)
+          .query({ agentId: env.agent.id })
+          .expect(200);
+        expect(own.body.agent).toEqual({
+          id: env.agent.id,
+          name: env.agent.name,
+        });
+
+        const other = testApp.fixtures.createAgent({
+          name: 'Other',
+          model_id: env.model.id,
+        });
+        const res = await testApp
+          .request()
+          .get(`/api/v1/chats/${env.chat.id}/context`)
+          .query({ agentId: other.id })
+          .expect(422);
+        expect(res.body.code).toBe('AGENT_NOT_IN_CHAT');
+        expect(res.body.message).toBe(
+          `Agent "${other.id}" is not this chat's agent`,
+        );
+      });
+    });
   });
 
   // =========================================================================
