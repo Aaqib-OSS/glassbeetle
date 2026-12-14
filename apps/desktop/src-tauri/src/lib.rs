@@ -118,23 +118,46 @@ pub fn run() {
             let manage_sidecar = !is_dev || force_sidecar;
 
             if manage_sidecar {
-                if sidecar::is_port_in_use(sidecar::DEFAULT_PORT) {
-                    log::error!(
-                        "Port {} is already in use; cannot start sidecar API",
-                        sidecar::DEFAULT_PORT
-                    );
-                    show_error_screen(
-                        app.handle(),
-                        "Port 3000 is already in use",
-                        "Glassbeetle API cannot start because another process is listening on port 3000.",
-                        Some("# Free the port from a terminal:<br/>npm run stop"),
-                    );
-                    return Ok(());
-                }
+                // Something may already be listening on the port: a `npm run dev`
+                // API left running, or the API of a Glassbeetle that is already
+                // open. If it answers the health check it is a Glassbeetle API,
+                // so use it instead of refusing to start. This instance did not
+                // start it, so no manager is kept and closing the window leaves
+                // it running.
+                let reuse_running_api = match sidecar::port_state(sidecar::DEFAULT_PORT) {
+                    sidecar::PortState::Free => false,
+                    sidecar::PortState::GlassbeetleApi => {
+                        log::info!(
+                            "A Glassbeetle API is already listening on port {}; using it instead of starting another",
+                            sidecar::DEFAULT_PORT
+                        );
+                        true
+                    }
+                    sidecar::PortState::OtherProcess => {
+                        log::error!(
+                            "Port {} is already in use by another program; cannot start sidecar API. \
+                             From a source checkout, `npm run stop` frees it.",
+                            sidecar::DEFAULT_PORT
+                        );
+                        show_error_screen(
+                            app.handle(),
+                            "Port 3000 is already in use",
+                            "Another program on this computer is using port 3000, so Glassbeetle cannot start.",
+                            Some("Quit the program that is using port 3000, then open Glassbeetle again."),
+                        );
+                        return Ok(());
+                    }
+                };
 
-                match sidecar::SidecarManager::start(sidecar::DEFAULT_PORT) {
+                match if reuse_running_api {
+                    Ok(None)
+                } else {
+                    sidecar::SidecarManager::start(sidecar::DEFAULT_PORT).map(Some)
+                } {
                     Ok(manager) => {
-                        app.manage(Arc::new(manager));
+                        if let Some(manager) = manager {
+                            app.manage(Arc::new(manager));
+                        }
                     }
                     Err(err) => {
                         log::error!("Failed to start API sidecar: {err}");
@@ -142,7 +165,7 @@ pub fn run() {
                             app.handle(),
                             "Failed to start backend API",
                             &err,
-                            Some("# Compile the sidecar binary:<br/>npm run build:sidecar"),
+                            Some("Quit Glassbeetle and open it again. If this keeps happening, reinstall Glassbeetle."),
                         );
                         return Ok(());
                     }

@@ -36,6 +36,28 @@ pub fn is_port_in_use(port: u16) -> bool {
     }
 }
 
+/// What is listening on the API port before the shell starts its sidecar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PortState {
+    /// Nothing is listening; the sidecar can be started.
+    Free,
+    /// A Glassbeetle API already answers the health check on the port.
+    GlassbeetleApi,
+    /// Something else holds the port.
+    OtherProcess,
+}
+
+/// Checks the API port and, when it is taken, whether a Glassbeetle API holds it.
+pub fn port_state(port: u16) -> PortState {
+    if !is_port_in_use(port) {
+        PortState::Free
+    } else if probe_health(port) {
+        PortState::GlassbeetleApi
+    } else {
+        PortState::OtherProcess
+    }
+}
+
 /// Sends a minimal HTTP probe to the API health endpoint.
 ///
 /// Returns `true` if the server responds with HTTP 200 OK.
@@ -156,10 +178,17 @@ pub fn find_sidecar_binary() -> Result<PathBuf, String> {
         }
     }
 
-    Err(format!(
+    // The person running a packaged app cannot build anything, so the message
+    // they see talks about the installation. The build steps stay in the log.
+    log::error!(
         "Sidecar binary '{triple_binary_name}' was not found. \
          Run `npm run build:sidecar` or `npm run build:desktop` to compile it."
-    ))
+    );
+    Err(
+        "A part of Glassbeetle is missing, so the installation looks damaged. \
+         Reinstall Glassbeetle and try again."
+            .to_string(),
+    )
 }
 
 /// Manages the running sidecar process and guarantees cleanup on shutdown.
@@ -338,5 +367,62 @@ mod tests {
 
         assert!(!is_port_in_use(port));
         assert!(!probe_health(port));
+        assert_eq!(port_state(port), PortState::Free);
+    }
+
+    #[test]
+    fn port_state_tells_a_running_glassbeetle_api_from_another_program() {
+        let listener = match TcpListener::bind(("127.0.0.1", 0)) {
+            Ok(listener) => listener,
+            Err(err) if err.kind() == std::io::ErrorKind::PermissionDenied => return,
+            Err(err) => panic!("unexpected bind error: {err}"),
+        };
+        let port = listener.local_addr().unwrap().port();
+
+        // A program that holds the port but never answers the health request.
+        match TcpStream::connect(("127.0.0.1", port)) {
+            Ok(stream) => {
+                drop(stream);
+                // Take that connection off the queue so the next accept is the probe's.
+                listener.set_nonblocking(true).unwrap();
+                if let Ok((queued, _)) = listener.accept() {
+                    drop(queued);
+                }
+                listener.set_nonblocking(false).unwrap();
+            }
+            // Restricted sandboxes may forbid loopback connects.
+            Err(_) => return,
+        }
+        assert_eq!(port_state(port), PortState::OtherProcess);
+
+        // The probe above left its connection in the queue; drop it so the
+        // server below answers the next probe and not this stale connection.
+        listener.set_nonblocking(true).unwrap();
+        while let Ok((queued, _)) = listener.accept() {
+            drop(queued);
+        }
+        listener.set_nonblocking(false).unwrap();
+
+        // A Glassbeetle API answering its health check.
+        let server = thread::spawn(move || {
+            if let Ok((mut stream, _)) = listener.accept() {
+                let mut req = [0u8; 256];
+                let _ = stream.read(&mut req);
+                let _ = stream.write_all(
+                    b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n{\"status\":\"ok\",\"service\":\"glassbeetle-api\"}",
+                );
+            }
+        });
+        assert_eq!(port_state(port), PortState::GlassbeetleApi);
+        let _ = server.join();
+    }
+
+    #[test]
+    fn missing_sidecar_message_does_not_mention_npm() {
+        // Only meaningful when no sidecar binary is present next to the test binary.
+        if let Err(message) = find_sidecar_binary() {
+            assert!(!message.contains("npm"), "{message}");
+            assert!(message.contains("Reinstall"), "{message}");
+        }
     }
 }
