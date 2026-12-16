@@ -1,24 +1,25 @@
 <div class="context">
   <div class="context__summary">
     <div class="summary__item">
-      <span class="summary__value mono">{{ layerCount() }}</span>
+      <span class="summary__value mono">{{ layerCount() | localeNumber }}</span>
       <span class="summary__label" i18n>{layerCount(), plural,
         =1 {context layer}
         other {context layers}
       }</span>
     </div>
     <div class="summary__item">
-      <span class="summary__value mono">{{ instructionChars() | number }}</span>
+      <span class="summary__value mono">{{ instructionChars() | localeNumber }}</span>
       <span class="summary__label" i18n>{instructionChars(), plural,
         =1 {instruction character}
         other {instruction characters}
       }</span>
     </div>
     <div class="summary__item">
-      <span class="summary__value mono">
-        {{ (sharedMemory()?.total ?? 0) + (privateMemory()?.total ?? 0) }}
-      </span>
-      <span class="summary__label" i18n>memories in scope</span>
+      <span class="summary__value mono">{{ memoryCount() | localeNumber }}</span>
+      <span class="summary__label" i18n>{memoryCount(), plural,
+        =1 {memory in scope}
+        other {memories in scope}
+      }</span>
     </div>
 
     <p class="summary__note" i18n>
@@ -50,7 +51,13 @@
         <gb-panel icon="article" i18n-title title="System prompt">
           <ng-container panel-subtitle>
             @if (systemPrompt(); as prompt) {
-              <ng-container i18n>{{ prompt.name }} · {prompt.content.length, plural, =1 {1 character} other {{{ prompt.content.length }} characters}}</ng-container>
+              <ng-container i18n
+                >{{ prompt.name }} ·
+                {prompt.content.length, plural,
+                  =1 {1 character}
+                  other {{{ prompt.content.length | localeNumber }} characters}
+                }</ng-container
+              >
             } @else {
               <ng-container i18n>No template linked</ng-container>
             }
@@ -75,7 +82,10 @@
         <gb-panel icon="theater_comedy" i18n-title title="Personality">
           <ng-container panel-subtitle>
             @if (personality(); as text) {
-              <ng-container i18n>{text.length, plural, =1 {1 character} other {{{ text.length }} characters}}</ng-container>
+              <ng-container i18n>{text.length, plural,
+                =1 {1 character}
+                other {{{ text.length | localeNumber }} characters}
+              }</ng-container>
             } @else {
               <ng-container i18n>Not set</ng-container>
             }
@@ -93,7 +103,10 @@
         <gb-panel icon="checklist" i18n-title title="Agent instructions">
           <ng-container panel-subtitle>
             @if (instructions(); as text) {
-              <ng-container i18n>{text.length, plural, =1 {1 character} other {{{ text.length }} characters}}</ng-container>
+              <ng-container i18n>{text.length, plural,
+                =1 {1 character}
+                other {{{ text.length | localeNumber }} characters}
+              }</ng-container>
             } @else {
               <ng-container i18n>Not set</ng-container>
             }
@@ -114,7 +127,10 @@
               @if (layer.failed) {
                 <ng-container i18n>Unavailable</ng-container>
               } @else {
-                <ng-container i18n>{layer.total, plural, =1 {1 entry · every agent} other {{{ layer.total }} entries · every agent}}</ng-container>
+                <ng-container i18n>{layer.total, plural,
+                  =1 {1 entry · every agent}
+                  other {{{ layer.total | localeNumber }} entries · every agent}
+                }</ng-container>
               }
             } @else {
               <ng-container i18n>Loading…</ng-container>
@@ -147,7 +163,10 @@
               @if (layer.failed) {
                 <ng-container i18n>Unavailable</ng-container>
               } @else {
-                <ng-container i18n>{layer.total, plural, =1 {1 entry · this agent only} other {{{ layer.total }} entries · this agent only}}</ng-container>
+                <ng-container i18n>{layer.total, plural,
+                  =1 {1 entry · this agent only}
+                  other {{{ layer.total | localeNumber }} entries · this agent only}
+                }</ng-container>
               }
             } @else {
               <ng-container i18n>Loading…</ng-container>
@@ -195,7 +214,10 @@
 
     @if (layer.total > previewSize) {
       <p class="more" i18n>
-        {remaining(layer.total), plural, =1 {+ 1 more} other {+ {{remaining(layer.total)}} more}}
+        {remaining(layer.total), plural,
+          =1 {+ 1 more}
+          other {+ {{remaining(layer.total) | localeNumber}} more}
+        }
       </p>
     }
   }

@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, LOCALE_ID, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -19,6 +19,7 @@ import { forkJoin } from 'rxjs';
 import type { UsageEventType } from '../../core/api/analytics.models';
 import { AnalyticsService } from '../../core/api/analytics.service';
 import { BudgetService } from '../../core/api/budget.service';
+import { appLocale } from '../../core/i18n/locale-number.pipe';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { SpendService } from '../../core/workspace/spend.service';
 import { UserProfileService } from '../../core/workspace/user-profile.service';
@@ -63,6 +64,7 @@ export class Budget {
   private readonly notify = inject(NotificationService);
   private readonly formBuilder = inject(FormBuilder);
   private readonly profile = inject(UserProfileService);
+  private readonly buildLocale = inject(LOCALE_ID);
 
   protected readonly spend = inject(SpendService);
   protected readonly budget = this.spend.budget;
@@ -107,7 +109,7 @@ export class Budget {
     }
 
     try {
-      return new Intl.DateTimeFormat(this.profile.profile()?.locale ?? undefined, {
+      return new Intl.DateTimeFormat(appLocale(this.buildLocale, this.profile.profile()?.locale), {
         dateStyle: 'medium',
         timeStyle: 'short',
         timeZone: this.profile.profile()?.timezone ?? undefined,

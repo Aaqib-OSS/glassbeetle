@@ -5,6 +5,8 @@ import { of } from 'rxjs';
 import type { Agent } from '../../../core/api/agents.models';
 import { AgentMemoriesService, SharedMemoriesService } from '../../../core/api/memories.service';
 import type { SystemPrompt } from '../../../core/api/system-prompts.models';
+import type { UserProfile } from '../../../core/api/user.models';
+import { UserProfileService } from '../../../core/workspace/user-profile.service';
 import { AgentContext } from './agent-context';
 
 function createAgent(overrides: Partial<Agent> = {}): Agent {
@@ -40,12 +42,19 @@ function setup(options: {
   systemPrompt?: SystemPrompt | null;
   sharedTotal?: number;
   privateTotal?: number;
+  /** The profile's Language field; null is a profile that has none set. */
+  locale?: string | null;
 }) {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     imports: [AgentContext],
     providers: [
       provideRouter([]),
+      {
+        // Only the Language field matters here.
+        provide: UserProfileService,
+        useValue: { profile: () => ({ locale: options.locale ?? null }) as UserProfile },
+      },
       {
         provide: SharedMemoriesService,
         useValue: {
@@ -70,8 +79,14 @@ function setup(options: {
   const subtitles = Array.from(element.querySelectorAll('.panel__subtitle')).map((el) =>
     el.textContent?.trim(),
   );
+  const values = Array.from(element.querySelectorAll('.summary__value')).map((el) =>
+    el.textContent?.trim(),
+  );
+  const labels = Array.from(element.querySelectorAll('.summary__label')).map((el) =>
+    el.textContent?.trim().replace(/\s+/g, ' '),
+  );
 
-  return { fixture, element, subtitles };
+  return { fixture, element, subtitles, values, labels };
 }
 
 describe('AgentContext', () => {
@@ -102,5 +117,39 @@ describe('AgentContext', () => {
     expect(subtitles).toContain('11 characters');
     expect(subtitles).toContain('0 entries · every agent');
     expect(subtitles).toContain('3 entries · this agent only');
+  });
+
+  it('writes one long count one way, following the profile language', () => {
+    // The summary and the panel subtitle measure the same two text layers, so
+    // 6 + 2,460 characters has to read the same four lines apart.
+    const { subtitles, values } = setup({
+      agent: createAgent({ instructions: 'x'.repeat(2460) }),
+      systemPrompt: createPrompt('zzzzzz'),
+      locale: 'de-CH',
+    });
+
+    expect(values[1]).toBe('2’466');
+    expect(subtitles).toContain('2’460 characters');
+  });
+
+  it('gives the memory count a plural like the two beside it', () => {
+    const { labels, values } = setup({
+      agent: createAgent({ instructions: 'x'.repeat(1200) }),
+      sharedTotal: 1,
+      privateTotal: 0,
+      locale: 'de-CH',
+    });
+
+    expect(values[2]).toBe('1');
+    expect(labels[2]).toBe('memory in scope');
+  });
+
+  it('falls back to the build locale for a language the platform has no data for', () => {
+    const { values } = setup({
+      agent: createAgent({ instructions: 'x'.repeat(2466) }),
+      locale: 'xx-FF',
+    });
+
+    expect(values[1]).toBe('2,466');
   });
 });

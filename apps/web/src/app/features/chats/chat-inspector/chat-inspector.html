@@ -33,10 +33,12 @@
     @if (context(); as held) {
       <div class="meter">
         <div class="meter__figures">
-          <span class="meter__value mono">~{{ held.tokenEstimate.totalTokens | number }}</span>
+          <span class="meter__value mono"
+            >~{{ held.tokenEstimate.totalTokens | localeNumber }}</span
+          >
           <span class="meter__unit">
             @if (held.tokenEstimate.contextWindow; as window) {
-              <ng-container i18n>of {{ window | number }} tokens</ng-container>
+              <ng-container i18n>of {{ window | localeNumber }} tokens</ng-container>
             } @else {
               <ng-container i18n>tokens</ng-container>
             }
@@ -70,7 +72,7 @@
 
       <dl class="pairs">
         <dt i18n>System</dt>
-        <dd class="mono">~{{ held.tokenEstimate.systemTokens | number }}</dd>
+        <dd class="mono">~{{ held.tokenEstimate.systemTokens | localeNumber }}</dd>
         <dt i18n>
           Messages
           <span class="pairs__note">{held.messageDetails.length, plural,
@@ -78,7 +80,7 @@
             other {{{held.messageDetails.length}} sent}
           }</span>
         </dt>
-        <dd class="mono">~{{ held.tokenEstimate.messagesTokens | number }}</dd>
+        <dd class="mono">~{{ held.tokenEstimate.messagesTokens | localeNumber }}</dd>
         @if (held.excludedMessages.length) {
           <dt i18n>Left out</dt>
           <dd class="mono">{{ held.excludedMessages.length }}</dd>

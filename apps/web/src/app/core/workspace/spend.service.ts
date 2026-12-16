@@ -1,7 +1,8 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, LOCALE_ID, computed, inject, signal } from '@angular/core';
 
 import { BudgetService } from '../api/budget.service';
 import type { Budget } from '../api/budget.models';
+import { appLocale } from '../i18n/locale-number.pipe';
 import { UserProfileService } from './user-profile.service';
 
 /** Fraction of the budget at which the meter stops being reassuring. */
@@ -23,6 +24,7 @@ export type SpendLevel = 'unset' | 'within' | 'warning' | 'over';
 export class SpendService {
   private readonly api = inject(BudgetService);
   private readonly profile = inject(UserProfileService);
+  private readonly buildLocale = inject(LOCALE_ID);
 
   private readonly _budget = signal<Budget | null>(null);
   private readonly _loaded = signal(false);
@@ -90,11 +92,12 @@ export class SpendService {
    *
    * The currency is USD because the stored costs are; the locale only decides
    * how the number is punctuated, which is the part that should follow the
-   * person rather than the provider.
+   * person rather than the provider. Resolved the same way as every other
+   * number in the UI, so the deck and the screen beneath it agree.
    */
   money(amountUsd: number): string {
     try {
-      return new Intl.NumberFormat(this.profile.profile()?.locale ?? undefined, {
+      return new Intl.NumberFormat(appLocale(this.buildLocale, this.profile.profile()?.locale), {
         style: 'currency',
         currency: 'USD',
         // Sub-cent amounts are real here: a single completion can cost a

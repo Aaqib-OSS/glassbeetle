@@ -16,6 +16,7 @@ import type { ChatContext } from '../../../core/api/completions.models';
 import { CompletionsService } from '../../../core/api/completions.service';
 import type { TeamMember } from '../../../core/api/teams.models';
 import { TeamsService } from '../../../core/api/teams.service';
+import { LocaleNumberPipe } from '../../../core/i18n/locale-number.pipe';
 import { NotificationService } from '../../../core/notifications/notification.service';
 import { AgentRosterService } from '../../../core/workspace/agent-roster.service';
 import { RelativeTimePipe } from '../../../shared/relative-time/relative-time.pipe';
@@ -41,6 +42,7 @@ interface Layer {
   selector: 'app-chat-inspector',
   imports: [
     DecimalPipe,
+    LocaleNumberPipe,
     MatButtonModule,
     MatFormFieldModule,
     MatIconModule,

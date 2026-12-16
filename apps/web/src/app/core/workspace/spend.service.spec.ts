@@ -4,7 +4,9 @@ import { TestBed } from '@angular/core/testing';
 
 import { environment } from '../../../environments/environment';
 import type { Budget } from '../api/budget.models';
+import type { UserProfile } from '../api/user.models';
 import { SpendService } from './spend.service';
+import { UserProfileService } from './user-profile.service';
 
 const BUDGET_URL = `${environment.apiBaseUrl}/budget`;
 
@@ -22,10 +24,18 @@ const BUDGET: Budget = {
   updatedAt: '2026-10-08T14:22:10.904Z',
 };
 
-function setup(budget?: Partial<Budget>) {
+function setup(budget?: Partial<Budget>, locale: string | null = null) {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
-    providers: [provideHttpClient(), provideHttpClientTesting()],
+    providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      {
+        // Only the Language field matters here.
+        provide: UserProfileService,
+        useValue: { profile: () => ({ locale }) as UserProfile },
+      },
+    ],
   });
 
   const httpMock = TestBed.inject(HttpTestingController);
@@ -104,6 +114,12 @@ describe('SpendService', () => {
 
     it('shows a true zero as zero', () => {
       expect(setup().service.money(0)).toContain('0.00');
+    });
+
+    it('punctuates a large amount the way the profile writes numbers', () => {
+      // The same separator the counts on the agent Context tab use: a Swiss
+      // profile reads 12’345, not 12,345.
+      expect(setup(undefined, 'de-CH').service.money(12345.67)).toContain('12’345.67');
     });
   });
 
