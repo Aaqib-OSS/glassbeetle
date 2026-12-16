@@ -5,6 +5,7 @@ import {
   Injectable,
   InternalServerErrorException,
 } from '@nestjs/common';
+import { isDirectoryWritable } from '../../../common/fs/write-probe.js';
 import { toDbBoolean } from '../../../common/persistence/row-mapping.js';
 import { nowIso } from '../../../common/persistence/timestamps.js';
 import { DatabaseService } from '../../../database/database.service.js';
@@ -209,9 +210,7 @@ export class BackupPolicyService {
       });
     }
 
-    try {
-      fs.accessSync(resolved, fs.constants.W_OK);
-    } catch {
+    if (!isDirectoryWritable(resolved)) {
       throw new BadRequestException({
         code: 'TARGET_DIRECTORY_NOT_WRITABLE',
         message: 'Target directory is not writable',

@@ -107,7 +107,10 @@ describe('HealthService', () => {
       expect(health.checks.storage).toEqual({ status: 'not_configured' });
     });
 
-    it.skipIf(runningAsRoot)(
+    // The check is `access(W_OK)`, which on Windows reflects only the
+    // read-only attribute, and chmod cannot take write access away on NTFS.
+    // health.service.ts documents that it does not catch this on Windows.
+    it.skipIf(runningAsRoot || process.platform === 'win32')(
       'is down when the storage root is not writable',
       async () => {
         chmodSync(storageRoot, 0o500);

@@ -116,7 +116,10 @@ describe('Health storage check (e2e)', () => {
       });
   });
 
-  it.skipIf(runningAsRoot)(
+  // The check is `access(W_OK)`, which on Windows reflects only the
+  // read-only attribute, and chmod cannot take write access away on NTFS.
+  // health.service.ts documents that it does not catch this on Windows.
+  it.skipIf(runningAsRoot || process.platform === 'win32')(
     'returns 503 degraded when the storage root is not writable, and recovers',
     async () => {
       chmodSync(storageRoot, 0o500);

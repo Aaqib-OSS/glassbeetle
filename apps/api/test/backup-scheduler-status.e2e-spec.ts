@@ -9,6 +9,9 @@ import {
 import { toIso } from '../src/common/persistence/timestamps.js';
 import { createTestApp, type TestApp } from './harness/index.js';
 
+const chmodRevokesWrite =
+  process.platform !== 'win32' && process.getuid?.() !== 0;
+
 describe('GET /api/v1/application/backup-policy/status (e2e)', () => {
   describe('when no scheduled backup has run', () => {
     let testApp: TestApp;
@@ -112,7 +115,10 @@ describe('GET /api/v1/application/backup-policy/status (e2e)', () => {
       await testApp.close();
     });
 
-    it('reports consecutiveFailures and a path-stripped lastRunError', async () => {
+    // The run fails because chmod made the target unwritable. chmod cannot
+    // take write access away on NTFS (there it takes an ACL, icacls /deny,
+    // which this suite does not set), and root ignores the mode bits.
+    it.runIf(chmodRevokesWrite)('reports consecutiveFailures and a path-stripped lastRunError', async () => {
       testApp.db.run(
         `UPDATE backup_policy
          SET enabled = 1, frequency = 'daily', retention_count = 7, target_directory = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
