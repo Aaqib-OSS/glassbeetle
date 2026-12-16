@@ -117,9 +117,12 @@ describe('SpendService', () => {
     });
 
     it('punctuates a large amount the way the profile writes numbers', () => {
-      // The same separator the counts on the agent Context tab use: a Swiss
-      // profile reads 12’345, not 12,345.
-      expect(setup(undefined, 'de-CH').service.money(12345.67)).toContain('12’345.67');
+      // Take the separator from the runtime's own CLDR data: de-CH groups with
+      // U+2019 in some ICU builds and with a plain apostrophe in others, so a
+      // literal here passed on one machine and failed on CI.
+      const swiss = new Intl.NumberFormat('de-CH').format(12345.67);
+      expect(swiss).not.toBe(new Intl.NumberFormat('en-US').format(12345.67));
+      expect(setup(undefined, 'de-CH').service.money(12345.67)).toContain(swiss);
     });
   });
 

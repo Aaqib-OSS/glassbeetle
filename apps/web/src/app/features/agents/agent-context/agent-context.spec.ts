@@ -128,8 +128,14 @@ describe('AgentContext', () => {
       locale: 'de-CH',
     });
 
-    expect(values[1]).toBe('2’466');
-    expect(subtitles).toContain('2’460 characters');
+    // Grouping comes from the runtime's CLDR data (de-CH uses U+2019 in some
+    // ICU builds, an apostrophe in others), so the expected text is derived
+    // rather than written as a literal.
+    const swiss = (n: number) => new Intl.NumberFormat('de-CH').format(n);
+    expect(swiss(2466)).not.toBe(new Intl.NumberFormat('en-US').format(2466));
+
+    expect(values[1]).toBe(swiss(2466));
+    expect(subtitles).toContain(`${swiss(2460)} characters`);
   });
 
   it('gives the memory count a plural like the two beside it', () => {
