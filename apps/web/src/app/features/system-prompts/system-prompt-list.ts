@@ -1,4 +1,3 @@
-import { DecimalPipe } from '@angular/common';
 import { Component, effect, inject, input } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -9,8 +8,9 @@ import { MatPaginatorModule } from '@angular/material/paginator';
 import { firstValueFrom } from 'rxjs';
 
 import { PAGE_SIZE_OPTIONS } from '../../core/api/pagination';
-import { SystemPromptsService } from '../../core/api/system-prompts.service';
 import type { SystemPrompt } from '../../core/api/system-prompts.models';
+import { SystemPromptsService } from '../../core/api/system-prompts.service';
+import { LocaleNumberPipe } from '../../core/i18n/locale-number.pipe';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { ListState } from '../../shared/list-state/list-state';
 import { Panel } from '../../shared/ui/panel';
@@ -25,7 +25,7 @@ import { SystemPromptForm, type SystemPromptFormData } from './system-prompt-for
 @Component({
   selector: 'app-system-prompt-list',
   imports: [
-    DecimalPipe,
+    LocaleNumberPipe,
     MatButtonModule,
     MatIconModule,
     MatMenuModule,

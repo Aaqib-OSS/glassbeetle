@@ -1,4 +1,4 @@
-import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -10,6 +10,7 @@ import type { Agent } from '../../../core/api/agents.models';
 import type { AgentMemory, Memory } from '../../../core/api/memories.models';
 import { AgentMemoriesService, SharedMemoriesService } from '../../../core/api/memories.service';
 import type { SystemPrompt } from '../../../core/api/system-prompts.models';
+import { LocaleNumberPipe } from '../../../core/i18n/locale-number.pipe';
 import { Panel } from '../../../shared/ui/panel';
 import { Skeleton } from '../../../shared/ui/skeleton';
 
@@ -36,7 +37,7 @@ interface MemoryLayer {
 @Component({
   selector: 'app-agent-context',
   imports: [
-    DecimalPipe,
+    LocaleNumberPipe,
     MatButtonModule,
     MatIconModule,
     MatTooltipModule,
@@ -92,6 +93,11 @@ export class AgentContext {
 
     return present.filter(Boolean).length;
   });
+
+  /** Entries in scope: both memory layers, counted the way the strip shows it. */
+  protected readonly memoryCount = computed(
+    () => (this.sharedMemory()?.total ?? 0) + (this.privateMemory()?.total ?? 0),
+  );
 
   protected readonly empty = computed(() => this.loaded() && this.layerCount() === 0);
 

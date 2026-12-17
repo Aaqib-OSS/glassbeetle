@@ -305,7 +305,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.html</context>
-          <context context-type="linenumber">148</context>
+          <context context-type="linenumber">150</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/command-palette/command-palette.ts</context>
@@ -355,7 +355,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">111,112</context>
+          <context context-type="linenumber">124,125</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-memories/agent-memory-panel.html</context>
@@ -538,7 +538,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">50,51</context>
+          <context context-type="linenumber">51,52</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-list/agent-list.html</context>
@@ -546,7 +546,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.ts</context>
-          <context context-type="linenumber">107</context>
+          <context context-type="linenumber">109</context>
         </context-group>
       </trans-unit>
       <trans-unit id="7005745151564974365" datatype="html">
@@ -682,11 +682,11 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">75,76</context>
+          <context context-type="linenumber">82,83</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.ts</context>
-          <context context-type="linenumber">108</context>
+          <context context-type="linenumber">110</context>
         </context-group>
       </trans-unit>
       <trans-unit id="6020904059175120232" datatype="html">
@@ -711,7 +711,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.ts</context>
-          <context context-type="linenumber">109</context>
+          <context context-type="linenumber">111</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/system-prompts/system-prompt-form.html</context>
@@ -747,7 +747,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">93,94</context>
+          <context context-type="linenumber">103,104</context>
         </context-group>
       </trans-unit>
       <trans-unit id="6057425648985440075" datatype="html">
@@ -926,11 +926,11 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">115</context>
+          <context context-type="linenumber">128</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">148</context>
+          <context context-type="linenumber">164</context>
         </context-group>
       </trans-unit>
       <trans-unit id="5474871040937410306" datatype="html">
@@ -980,61 +980,64 @@
           <context context-type="linenumber">12,14</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="3490573733811781600" datatype="html">
-        <source>memories in scope</source>
+      <trans-unit id="5417194433951249556" datatype="html">
+        <source>{VAR_PLURAL, plural, =1 {memory in scope} other {memories in scope}}</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">21,22</context>
+          <context context-type="linenumber">19,21</context>
         </context-group>
       </trans-unit>
       <trans-unit id="1262452722933884050" datatype="html">
         <source><x id="START_TAG_MAT_ICON" ctype="x-mat_icon" equiv-text="&lt;mat-icon class=&quot;summary__note-icon&quot;&gt;"/>info<x id="CLOSE_TAG_MAT_ICON" ctype="x-mat_icon" equiv-text="&lt;/mat-icon&gt;"/> These are the inputs this agent is configured with, layer by layer. The prompt a completion sends is assembled per chat, from these layers and the chat&apos;s own history. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">25,29</context>
+          <context context-type="linenumber">26,30</context>
         </context-group>
       </trans-unit>
       <trans-unit id="7334365919852052830" datatype="html">
         <source>Nothing configured yet</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">35,36</context>
+          <context context-type="linenumber">36,37</context>
         </context-group>
       </trans-unit>
       <trans-unit id="3102546460018888848" datatype="html">
         <source> This agent has no system prompt, no instructions, no personality and no memory. It would run with nothing to go on. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">37,38</context>
+          <context context-type="linenumber">38,39</context>
         </context-group>
       </trans-unit>
       <trans-unit id="2287262632551387487" datatype="html">
         <source><x id="START_TAG_MAT_ICON" ctype="x-mat_icon" equiv-text="&lt;mat-icon&gt;"/>tune<x id="CLOSE_TAG_MAT_ICON" ctype="x-mat_icon" equiv-text="&lt;/mat-icon&gt;"/> Configure it </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">41,43</context>
+          <context context-type="linenumber">42,44</context>
         </context-group>
       </trans-unit>
       <trans-unit id="1475325989703808506" datatype="html">
-        <source><x id="INTERPOLATION" equiv-text="{{ prompt.name }}"/> · <x id="ICU" equiv-text="{prompt.content.length, plural, =1 {1 character} other {{{ prompt.content.length }} characters}}" xid="2657904843922215017"/></source>
+        <source><x id="INTERPOLATION" equiv-text="{{ prompt.name }}"/> · <x id="ICU" equiv-text="{prompt.content.length, plural,
+                  =1 {1 character}
+                  other {{{ prompt.content.length | localeNumber }} characters}
+                }" xid="2657904843922215017"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">53,54</context>
+          <context context-type="linenumber">55,60</context>
         </context-group>
       </trans-unit>
       <trans-unit id="6281597626548136810" datatype="html">
         <source>{VAR_PLURAL, plural, =1 {1 character} other {<x id="INTERPOLATION"/> characters}}</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">53</context>
+          <context context-type="linenumber">56,58</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">78</context>
+          <context context-type="linenumber">85,87</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">96</context>
+          <context context-type="linenumber">106,108</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/system-prompts/system-prompt-form.html</context>
@@ -1045,64 +1048,64 @@
         <source>No template linked</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">55</context>
+          <context context-type="linenumber">62</context>
         </context-group>
       </trans-unit>
       <trans-unit id="3721122187935650338" datatype="html">
         <source> Templates <x id="START_TAG_MAT_ICON" ctype="x-mat_icon" equiv-text="&lt;mat-icon iconPositionEnd&gt;"/>arrow_forward<x id="CLOSE_TAG_MAT_ICON" ctype="x-mat_icon" equiv-text="&lt;/mat-icon&gt;"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">59,63</context>
+          <context context-type="linenumber">66,70</context>
         </context-group>
       </trans-unit>
       <trans-unit id="5980351677051903509" datatype="html">
         <source> No shared template. The agent relies on its own instructions alone. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">67</context>
+          <context context-type="linenumber">74</context>
         </context-group>
       </trans-unit>
       <trans-unit id="2085611136494552870" datatype="html">
         <source>Not set</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">80</context>
+          <context context-type="linenumber">90</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">98</context>
+          <context context-type="linenumber">111</context>
         </context-group>
       </trans-unit>
       <trans-unit id="8515046300765079788" datatype="html">
         <source>No character or demeanour described.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">86,87</context>
+          <context context-type="linenumber">96,97</context>
         </context-group>
       </trans-unit>
       <trans-unit id="5579570002793175468" datatype="html">
         <source>Nothing specific to this agent beyond the template above.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">104,105</context>
+          <context context-type="linenumber">117,118</context>
         </context-group>
       </trans-unit>
       <trans-unit id="9136620287320990517" datatype="html">
         <source>{VAR_PLURAL, plural, =1 {1 entry · every agent} other {<x id="INTERPOLATION"/> entries · every agent}}</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">117</context>
+          <context context-type="linenumber">130,132</context>
         </context-group>
       </trans-unit>
       <trans-unit id="2369742814572661392" datatype="html">
         <source>Loading…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">120</context>
+          <context context-type="linenumber">136</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">153</context>
+          <context context-type="linenumber">172</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-memories/agent-memory-panel.html</context>
@@ -1117,18 +1120,18 @@
         <source> Open <x id="START_TAG_MAT_ICON" ctype="x-mat_icon" equiv-text="&lt;mat-icon iconPositionEnd&gt;"/>arrow_forward<x id="CLOSE_TAG_MAT_ICON" ctype="x-mat_icon" equiv-text="&lt;/mat-icon&gt;"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">124,128</context>
+          <context context-type="linenumber">140,144</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">157,161</context>
+          <context context-type="linenumber">176,180</context>
         </context-group>
       </trans-unit>
       <trans-unit id="4641434301160822406" datatype="html">
         <source>Private memory</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">144,145</context>
+          <context context-type="linenumber">160,161</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-memories/agent-memory-panel.html</context>
@@ -1139,28 +1142,31 @@
         <source>{VAR_PLURAL, plural, =1 {1 entry · this agent only} other {<x id="INTERPOLATION"/> entries · this agent only}}</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">150</context>
+          <context context-type="linenumber">166,168</context>
         </context-group>
       </trans-unit>
       <trans-unit id="8610958608198578004" datatype="html">
         <source>Could not load this memory.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">181,182</context>
+          <context context-type="linenumber">200,201</context>
         </context-group>
       </trans-unit>
       <trans-unit id="7277458062671024859" datatype="html">
         <source>Nothing stored yet.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">183,184</context>
+          <context context-type="linenumber">202,203</context>
         </context-group>
       </trans-unit>
       <trans-unit id="8856905278208146821" datatype="html">
-        <source> <x id="ICU" equiv-text="{remaining(layer.total), plural, =1 {+ 1 more} other {+ {{remaining(layer.total)}} more}}" xid="2475185614980510437"/> </source>
+        <source> <x id="ICU" equiv-text="{remaining(layer.total), plural,
+          =1 {+ 1 more}
+          other {+ {{remaining(layer.total) | localeNumber}} more}
+        }" xid="2475185614980510437"/> </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">198,202</context>
+          <context context-type="linenumber">217,224</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-list/agent-list.html</context>
@@ -1215,7 +1221,7 @@
         <source>{VAR_PLURAL, plural, =1 {+ 1 more} other {+ <x id="INTERPOLATION"/> more}}</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/agents/agent-context/agent-context.html</context>
-          <context context-type="linenumber">198</context>
+          <context context-type="linenumber">217,219</context>
         </context-group>
       </trans-unit>
       <trans-unit id="8679198280928793404" datatype="html">
@@ -1481,7 +1487,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.ts</context>
-          <context context-type="linenumber">111</context>
+          <context context-type="linenumber">113</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/memories/memory-form.html</context>
@@ -2310,7 +2316,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.ts</context>
-          <context context-type="linenumber">238</context>
+          <context context-type="linenumber">240</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/message-body/message-body.ts</context>
@@ -2833,7 +2839,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.html</context>
-          <context context-type="linenumber">41</context>
+          <context context-type="linenumber">43</context>
         </context-group>
       </trans-unit>
       <trans-unit id="3811870054456496752" datatype="html">
@@ -3216,7 +3222,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.html</context>
-          <context context-type="linenumber">72,73</context>
+          <context context-type="linenumber">74,75</context>
         </context-group>
         <note priority="1" from="description">System author</note>
       </trans-unit>
@@ -3322,24 +3328,24 @@
         </context-group>
       </trans-unit>
       <trans-unit id="5967349220772722377" datatype="html">
-        <source>of <x id="INTERPOLATION" equiv-text="{{ window | number }}"/> tokens</source>
+        <source>of <x id="INTERPOLATION" equiv-text="{{ window | localeNumber }}"/> tokens</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.html</context>
-          <context context-type="linenumber">39,40</context>
+          <context context-type="linenumber">41,42</context>
         </context-group>
       </trans-unit>
       <trans-unit id="5702456143339664848" datatype="html">
         <source>Share of the context window in use</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.html</context>
-          <context context-type="linenumber">50,51</context>
+          <context context-type="linenumber">52,53</context>
         </context-group>
       </trans-unit>
       <trans-unit id="1642410217180200794" datatype="html">
         <source> This no longer fits the model’s window. Compact the conversation to continue. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.html</context>
-          <context context-type="linenumber">66</context>
+          <context context-type="linenumber">68</context>
         </context-group>
       </trans-unit>
       <trans-unit id="4563002503150982369" datatype="html">
@@ -3349,84 +3355,84 @@
           }" xid="723609379744968298"/><x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.html</context>
-          <context context-type="linenumber">75,81</context>
+          <context context-type="linenumber">77,83</context>
         </context-group>
       </trans-unit>
       <trans-unit id="2243853808388405357" datatype="html">
         <source>{VAR_PLURAL, plural, =1 {1 sent} other {<x id="INTERPOLATION"/> sent}}</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.html</context>
-          <context context-type="linenumber">76,78</context>
+          <context context-type="linenumber">78,80</context>
         </context-group>
       </trans-unit>
       <trans-unit id="7909320089678318171" datatype="html">
         <source>Left out</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.html</context>
-          <context context-type="linenumber">83,84</context>
+          <context context-type="linenumber">85,86</context>
         </context-group>
       </trans-unit>
       <trans-unit id="2835536039998135015" datatype="html">
         <source> What the model would be sent the next time <x id="INTERPOLATION" equiv-text="{{ held.agent.name }}"/> takes a turn. Each member of the team is sent its own. Token figures are the API’s estimate, not a count. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.html</context>
-          <context context-type="linenumber">99,101</context>
+          <context context-type="linenumber">101,103</context>
         </context-group>
       </trans-unit>
       <trans-unit id="646163573290575906" datatype="html">
         <source> What the model would be sent for the next turn. Token figures are the API’s estimate, not a count. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.html</context>
-          <context context-type="linenumber">104,105</context>
+          <context context-type="linenumber">106,107</context>
         </context-group>
       </trans-unit>
       <trans-unit id="1664161462347626304" datatype="html">
         <source> The assembled context could not be read, which usually means the chat’s agent or team is no longer there to assemble it for. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.html</context>
-          <context context-type="linenumber">110,111</context>
+          <context context-type="linenumber">112,113</context>
         </context-group>
       </trans-unit>
       <trans-unit id="4739818603756173797" datatype="html">
         <source>Summary</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.html</context>
-          <context context-type="linenumber">118,120</context>
+          <context context-type="linenumber">120,122</context>
         </context-group>
       </trans-unit>
       <trans-unit id="7340528721984435109" datatype="html">
         <source> Nothing has been compacted. Compacting folds the earlier turns into a summary the model is sent in their place; the turns stay readable here. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.html</context>
-          <context context-type="linenumber">124,125</context>
+          <context context-type="linenumber">126,127</context>
         </context-group>
       </trans-unit>
       <trans-unit id="1695999219883971920" datatype="html">
         <source>Compacting…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.html</context>
-          <context context-type="linenumber">138</context>
+          <context context-type="linenumber">140</context>
         </context-group>
       </trans-unit>
       <trans-unit id="6878230469878544867" datatype="html">
         <source>Compact now</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.html</context>
-          <context context-type="linenumber">140</context>
+          <context context-type="linenumber">142</context>
         </context-group>
       </trans-unit>
       <trans-unit id="4434659940754317161" datatype="html">
         <source>Nothing has been produced in this conversation yet.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.html</context>
-          <context context-type="linenumber">167,169</context>
+          <context context-type="linenumber">169,171</context>
         </context-group>
       </trans-unit>
       <trans-unit id="1726363342938046830" datatype="html">
         <source>About</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.html</context>
-          <context context-type="linenumber">173,175</context>
+          <context context-type="linenumber">175,177</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile.html</context>
@@ -3437,35 +3443,35 @@
         <source>Started</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.html</context>
-          <context context-type="linenumber">176,177</context>
+          <context context-type="linenumber">178,179</context>
         </context-group>
       </trans-unit>
       <trans-unit id="6193736695568785885" datatype="html">
         <source>Last active</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.html</context>
-          <context context-type="linenumber">182,183</context>
+          <context context-type="linenumber">184,185</context>
         </context-group>
       </trans-unit>
       <trans-unit id="6452372740127749380" datatype="html">
         <source>Messages</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.html</context>
-          <context context-type="linenumber">188,189</context>
+          <context context-type="linenumber">190,191</context>
         </context-group>
       </trans-unit>
       <trans-unit id="3843268744107375964" datatype="html">
         <source>Copy the identifier</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.html</context>
-          <context context-type="linenumber">195,196</context>
+          <context context-type="linenumber">197,198</context>
         </context-group>
       </trans-unit>
       <trans-unit id="3314137265781550612" datatype="html">
         <source>There is not enough conversation to summarise yet</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.ts</context>
-          <context context-type="linenumber">91</context>
+          <context context-type="linenumber">93</context>
         </context-group>
         <note priority="1" from="description">Tooltip when conversation too short to compact</note>
       </trans-unit>
@@ -3473,7 +3479,7 @@
         <source>Your profile</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.ts</context>
-          <context context-type="linenumber">110</context>
+          <context context-type="linenumber">112</context>
         </context-group>
         <note priority="1" from="description">Context layer label</note>
       </trans-unit>
@@ -3481,7 +3487,7 @@
         <source>Conversation summary</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.ts</context>
-          <context context-type="linenumber">113</context>
+          <context context-type="linenumber">115</context>
         </context-group>
         <note priority="1" from="description">Context layer label</note>
       </trans-unit>
@@ -3489,7 +3495,7 @@
         <source>Member <x id="PH" equiv-text="member.position + 1"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.ts</context>
-          <context context-type="linenumber">139</context>
+          <context context-type="linenumber">141</context>
         </context-group>
         <note priority="1" from="description">Team member the roster has not loaded, by place in the turn order</note>
       </trans-unit>
@@ -3497,7 +3503,7 @@
         <source>Compacted 1 message into the summary.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.ts</context>
-          <context context-type="linenumber">218</context>
+          <context context-type="linenumber">220</context>
         </context-group>
         <note priority="1" from="description">Compacted 1 message notification</note>
       </trans-unit>
@@ -3505,7 +3511,7 @@
         <source>Compacted <x id="PH" equiv-text="count"/> messages into the summary.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.ts</context>
-          <context context-type="linenumber">219</context>
+          <context context-type="linenumber">221</context>
         </context-group>
         <note priority="1" from="description">Compacted messages count</note>
       </trans-unit>
@@ -3513,7 +3519,7 @@
         <source>Could not compact the conversation.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.ts</context>
-          <context context-type="linenumber">227</context>
+          <context context-type="linenumber">229</context>
         </context-group>
         <note priority="1" from="description">Error notification</note>
       </trans-unit>
@@ -3521,7 +3527,7 @@
         <source>Identifier copied.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/chats/chat-inspector/chat-inspector.ts</context>
-          <context context-type="linenumber">236</context>
+          <context context-type="linenumber">238</context>
         </context-group>
         <note priority="1" from="description">Success notification</note>
       </trans-unit>
