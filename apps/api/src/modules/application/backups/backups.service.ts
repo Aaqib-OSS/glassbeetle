@@ -17,6 +17,7 @@ import fs, { existsSync, mkdirSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import * as tar from 'tar';
+import { isDirectoryWritable } from '../../../common/fs/write-probe.js';
 import {
   createPaginatedResponse,
   type PaginatedResponse,
@@ -1463,9 +1464,7 @@ export class BackupsService {
         });
       }
 
-      try {
-        fs.accessSync(resolved, fs.constants.W_OK);
-      } catch {
+      if (!isDirectoryWritable(resolved)) {
         throw new BadRequestException({
           code: 'TARGET_DIRECTORY_NOT_WRITABLE',
           message: 'Configured backup target directory is not writable',
@@ -1483,9 +1482,7 @@ export class BackupsService {
       fs.chmodSync(defaultDir, 0o700);
     } catch { }
 
-    try {
-      fs.accessSync(defaultDir, fs.constants.W_OK);
-    } catch {
+    if (!isDirectoryWritable(defaultDir)) {
       throw new BadRequestException({
         code: 'TARGET_DIRECTORY_NOT_WRITABLE',
         message: 'Default backup directory is not writable',

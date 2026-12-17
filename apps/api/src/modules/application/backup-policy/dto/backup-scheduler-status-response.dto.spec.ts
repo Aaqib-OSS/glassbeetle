@@ -86,6 +86,30 @@ describe('stripFilesystemPaths', () => {
 
   it.each([
     [
+      'cannot write to \\\\server\\share\\glassbeetle\\backups',
+      'cannot write to [path]',
+    ],
+    [
+      'EACCES: permission denied, open \\\\nas\\backups\\x.tar.gz',
+      'EACCES: permission denied, open [path]',
+    ],
+    [
+      "EPERM: operation not permitted, mkdir '\\\\nas\\backups'",
+      "EPERM: operation not permitted, mkdir '[path]'",
+    ],
+    ['share (\\\\nas\\backups) is offline', 'share ([path]) is offline'],
+  ])('replaces UNC paths: %s', (raw, expected) => {
+    expect(stripFilesystemPaths(raw)).toBe(expected);
+  });
+
+  it('leaves a lone escaped backslash in prose alone', () => {
+    expect(stripFilesystemPaths('use \\\\ to escape')).toBe(
+      'use \\\\ to escape',
+    );
+  });
+
+  it.each([
+    [
       "ENOENT: no such file or directory, open '/Users/nathanschmid/Library/Application Support/glassbeetle/backups/x.sqlite'",
       "ENOENT: no such file or directory, open '[path]'",
     ],

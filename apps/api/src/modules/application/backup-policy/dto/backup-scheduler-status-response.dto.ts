@@ -198,5 +198,11 @@ export function stripFilesystemPaths(message: string): string {
     /(^|[\s:(=[,])[A-Za-z]:\\[^\s"'()[\]]+/g,
     '$1[path]',
   );
+  // UNC paths (`\\server\share\…`): a network share is the backup target a
+  // Windows user is most likely to choose.
+  stripped = stripped.replace(
+    /(^|[\s:(=[,])\\\\[^\s"'()[\]\\]+\\[^\s"'()[\]]+/g,
+    '$1[path]',
+  );
   return stripped;
 }
