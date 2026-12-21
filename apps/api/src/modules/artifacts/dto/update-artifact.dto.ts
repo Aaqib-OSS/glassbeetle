@@ -5,6 +5,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUUID,
   MaxLength,
   ValidateIf,
 } from 'class-validator';
@@ -113,6 +114,7 @@ export class UpdateArtifactDto extends PartialType(CreateArtifactDto) {
   @Transform(trimString)
   @IsString({ message: 'projectId must be a string' })
   @IsNotEmpty({ message: 'projectId must not be empty' })
+  @IsUUID('7', { message: 'projectId must be a UUIDv7' })
   @IsOptional()
   override projectId?: string | null;
 
@@ -126,6 +128,7 @@ export class UpdateArtifactDto extends PartialType(CreateArtifactDto) {
   @Transform(trimString)
   @IsString({ message: 'chatId must be a string' })
   @IsNotEmpty({ message: 'chatId must not be empty' })
+  @IsUUID('7', { message: 'chatId must be a UUIDv7' })
   @IsOptional()
   override chatId?: string | null;
 
@@ -139,6 +142,7 @@ export class UpdateArtifactDto extends PartialType(CreateArtifactDto) {
   @Transform(trimString)
   @IsString({ message: 'agentId must be a string' })
   @IsNotEmpty({ message: 'agentId must not be empty' })
+  @IsUUID('7', { message: 'agentId must be a UUIDv7' })
   @IsOptional()
   override agentId?: string | null;
 }

@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsEnum, IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsEnum, IsOptional, IsString, IsUUID } from 'class-validator';
 import { TransformBoolean } from '../../../../common/pagination/boolean-query.decorator.js';
 import { PaginationQueryDto } from '../../../../common/pagination/pagination-query.dto.js';
 import { MODEL_SOURCES } from './list-provider-models-query.dto.js';
@@ -18,6 +18,7 @@ export class ListModelsQueryDto extends PaginationQueryDto {
   })
   @IsOptional()
   @IsString({ message: 'providerId must be a string' })
+  @IsUUID('7', { message: 'providerId must be a UUIDv7' })
   providerId?: string;
 
   @ApiPropertyOptional({

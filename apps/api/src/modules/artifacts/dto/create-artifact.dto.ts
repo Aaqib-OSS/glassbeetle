@@ -5,6 +5,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUUID,
   MaxLength,
   ValidateIf,
 } from 'class-validator';
@@ -110,6 +111,7 @@ export class CreateArtifactDto {
   @Transform(trimString)
   @IsString({ message: 'projectId must be a string' })
   @IsNotEmpty({ message: 'projectId must not be empty' })
+  @IsUUID('7', { message: 'projectId must be a UUIDv7' })
   projectId?: string | null;
 
   @ApiPropertyOptional({
@@ -124,6 +126,7 @@ export class CreateArtifactDto {
   @Transform(trimString)
   @IsString({ message: 'chatId must be a string' })
   @IsNotEmpty({ message: 'chatId must not be empty' })
+  @IsUUID('7', { message: 'chatId must be a UUIDv7' })
   chatId?: string | null;
 
   @ApiPropertyOptional({
@@ -138,6 +141,7 @@ export class CreateArtifactDto {
   @Transform(trimString)
   @IsString({ message: 'agentId must be a string' })
   @IsNotEmpty({ message: 'agentId must not be empty' })
+  @IsUUID('7', { message: 'agentId must be a UUIDv7' })
   agentId?: string | null;
 
   @ContentOrFilePathXor()

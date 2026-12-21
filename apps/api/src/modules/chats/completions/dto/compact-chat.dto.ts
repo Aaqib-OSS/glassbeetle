@@ -1,5 +1,12 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsInt, IsNotEmpty, IsOptional, IsString, Min } from 'class-validator';
+import {
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Min,
+} from 'class-validator';
 
 /**
  * Optional payload for conversation compaction (`POST /api/v1/chats/:chatId/compact`).
@@ -23,6 +30,7 @@ export class CompactChatDto {
   @IsOptional()
   @IsString({ message: 'modelId must be a string' })
   @IsNotEmpty({ message: 'modelId must not be empty' })
+  @IsUUID('7', { message: 'modelId must be a UUIDv7' })
   modelId?: string;
 
   @ApiPropertyOptional({

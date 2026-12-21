@@ -5,6 +5,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUUID,
   MaxLength,
 } from 'class-validator';
 import { trimString } from '../../dto/create-team.dto.js';
@@ -43,6 +44,7 @@ export class AddTeamMemberDto {
   @Transform(trimString)
   @IsString({ message: 'agentId must be a string' })
   @IsNotEmpty({ message: 'agentId must not be empty' })
+  @IsUUID('7', { message: 'agentId must be a UUIDv7' })
   agentId!: string;
 
   @ApiPropertyOptional({

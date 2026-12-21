@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString } from 'class-validator';
+import { IsOptional, IsString, IsUUID } from 'class-validator';
 import { USAGE_EVENT_TYPES } from '../usage-event.types.js';
 
 /**
@@ -62,6 +62,7 @@ export class ActivityQueryDto {
   })
   @IsOptional()
   @IsString()
+  @IsUUID('7', { message: 'agentId must be a UUIDv7' })
   readonly agentId?: string;
 
   @ApiPropertyOptional({
@@ -70,6 +71,7 @@ export class ActivityQueryDto {
   })
   @IsOptional()
   @IsString()
+  @IsUUID('7', { message: 'providerId must be a UUIDv7' })
   readonly providerId?: string;
 
   @ApiPropertyOptional({
@@ -78,6 +80,7 @@ export class ActivityQueryDto {
   })
   @IsOptional()
   @IsString()
+  @IsUUID('7', { message: 'modelId must be a UUIDv7' })
   readonly modelId?: string;
 
   @ApiPropertyOptional({
