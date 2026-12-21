@@ -1,0 +1,176 @@
+<div class="view">
+  <header class="view__head">
+    <div>
+      <h1 class="view__title" i18n>Providers</h1>
+      <p class="view__subtitle" i18n>
+        AI services and local runtimes that supply models to agents. Storing a credential encrypts
+        it locally; nothing tests a key until you discover models or run a chat.
+      </p>
+    </div>
+
+    <button matButton="filled" (click)="create()" i18n>
+      <mat-icon>add</mat-icon>
+      New provider
+    </button>
+  </header>
+
+  <gb-panel flush>
+    <div class="toolbar">
+      <mat-form-field class="toolbar__select" subscriptSizing="dynamic">
+        <mat-label i18n>Kind</mat-label>
+        <mat-select [value]="kindFilter()" (selectionChange)="setKindFilter($event.value)">
+          <mat-option value="all" i18n>All kinds</mat-option>
+          @for (option of kindOptions; track option.kind) {
+            <mat-option [value]="option.kind">{{ option.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field class="toolbar__select" subscriptSizing="dynamic">
+        <mat-label i18n>Status</mat-label>
+        <mat-select [value]="enabledFilter()" (selectionChange)="setEnabledFilter($event.value)">
+          <mat-option value="all" i18n>All statuses</mat-option>
+          <mat-option value="enabled" i18n>Enabled</mat-option>
+          <mat-option value="disabled" i18n>Disabled</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      @if (hasActiveFilters()) {
+        <button matButton type="button" (click)="clearFilters()" i18n>Clear filters</button>
+      }
+
+      <span class="toolbar__count mono" i18n>
+        {list.total(), plural, =1 {1 provider} other {{{list.total()}} providers}}
+      </span>
+    </div>
+
+    @if (list.loading() && !list.loadedOnce()) {
+      <ul class="rows">
+        @for (row of [1, 2, 3]; track row) {
+          <li class="row row--skeleton">
+            <div class="row__skeleton-text">
+              <gb-skeleton [width]="row % 2 ? '10rem' : '13rem'" height="0.8125rem" />
+              <gb-skeleton [width]="row % 2 ? '18rem' : '15rem'" height="0.6875rem" />
+            </div>
+          </li>
+        }
+      </ul>
+    } @else if (list.error(); as error) {
+      <div class="blank">
+        <mat-icon class="blank__icon">cloud_off</mat-icon>
+        <p class="blank__title" i18n>Could not load providers</p>
+        <p class="blank__text">{{ error.message }}</p>
+        <button matButton="filled" (click)="list.reload()" i18n>
+          <mat-icon>refresh</mat-icon>
+          Try again
+        </button>
+      </div>
+    } @else if (list.isEmpty()) {
+      @if (hasActiveFilters()) {
+        <div class="blank">
+          <mat-icon class="blank__icon">filter_alt_off</mat-icon>
+          <p class="blank__title" i18n>No matching providers</p>
+          <p class="blank__text" i18n>No providers match the selected filters.</p>
+          <button matButton (click)="clearFilters()" i18n>Clear filters</button>
+        </div>
+      } @else {
+        <div class="blank">
+          <mat-icon class="blank__icon">hub</mat-icon>
+          <p class="blank__title" i18n>No providers configured</p>
+          <p class="blank__text" i18n>
+            Add a hosted provider such as Anthropic or OpenAI, or a local runtime like Ollama, to
+            register models for your agents.
+          </p>
+          <button matButton="filled" (click)="create()" i18n>
+            <mat-icon>add</mat-icon>
+            New provider
+          </button>
+        </div>
+      }
+    } @else {
+      <ul class="rows">
+        @for (provider of list.items(); track provider.id) {
+          <li class="row">
+            <a class="row__main" [routerLink]="['/providers', provider.id]">
+              <mat-icon class="row__icon">{{ provider.isLocal ? 'computer' : 'cloud' }}</mat-icon>
+
+              <span class="row__text">
+                <span class="row__name">{{ provider.name }}</span>
+                @if (provider.baseUrl) {
+                  <span class="row__desc mono">{{ provider.baseUrl }}</span>
+                } @else {
+                  <span class="row__desc row__desc--empty" i18n>Default endpoint</span>
+                }
+              </span>
+
+              <span class="row__badges">
+                <span class="pill pill--idle">{{ kindLabel(provider.kind) }}</span>
+
+                @if (provider.enabled) {
+                  <span class="pill pill--ok" i18n>Enabled</span>
+                } @else {
+                  <span class="pill pill--idle" i18n>Disabled</span>
+                }
+
+                @switch (credentialFor(provider.id).state) {
+                  @case ('set') {
+                    <span class="pill pill--ok mono">
+                      <mat-icon class="pill__icon">key</mat-icon>
+                      {{ $any(credentialFor(provider.id)).maskedPreview }}
+                    </span>
+                  }
+                  @case ('missing') {
+                    <span class="pill pill--idle" i18n>No key</span>
+                  }
+                  @case ('unknown') {
+                    <span class="pill pill--warn" i18n>Key unknown</span>
+                  }
+                  @default {
+                    <span class="pill pill--idle" aria-hidden="true">…</span>
+                  }
+                }
+              </span>
+
+              <time
+                class="row__time"
+                [attr.datetime]="provider.updatedAt"
+                [title]="provider.updatedAt"
+              >
+                {{ provider.updatedAt | relativeTime }}
+              </time>
+            </a>
+
+            <button
+              matIconButton
+              [matMenuTriggerFor]="menu"
+              [attr.aria-label]="moreActionsAriaLabel(provider.name)"
+            >
+              <mat-icon>more_vert</mat-icon>
+            </button>
+
+            <mat-menu #menu>
+              <a mat-menu-item [routerLink]="['/providers', provider.id]">
+                <mat-icon>edit</mat-icon>
+                <span i18n>Open</span>
+              </a>
+              <button mat-menu-item class="danger" (click)="remove(provider)">
+                <mat-icon>delete</mat-icon>
+                <span i18n>Delete</span>
+              </button>
+            </mat-menu>
+          </li>
+        }
+      </ul>
+
+      @if (list.total() > list.pageSize()) {
+        <mat-paginator
+          [length]="list.total()"
+          [pageIndex]="list.pageIndex()"
+          [pageSize]="list.pageSize()"
+          [pageSizeOptions]="pageSizeOptions"
+          (page)="list.onPage($event)"
+        />
+      }
+    }
+  </gb-panel>
+</div>

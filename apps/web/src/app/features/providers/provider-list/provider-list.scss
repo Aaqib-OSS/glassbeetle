@@ -1,0 +1,43 @@
+@use '../../../shared/styles/view';
+
+@include view.view;
+@include view.blank-state;
+@include view.toolbar;
+@include view.rows;
+@include view.pill;
+
+.row__icon {
+  flex: none;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.row__desc--empty {
+  font-style: italic;
+  opacity: 0.7;
+}
+
+.row__badges {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.pill__icon {
+  font-size: 0.75rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 0.25rem;
+}
+
+.row__time {
+  flex: none;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.75rem;
+  white-space: nowrap;
+
+  @media (max-width: 48rem) {
+    display: none;
+  }
+}
