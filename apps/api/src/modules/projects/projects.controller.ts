@@ -36,6 +36,7 @@ import {
 import type { Request, Response } from 'express';
 import { ApiErrorResponseDto } from '../../common/http/api-error.js';
 import { PictureUploadInterceptor } from '../../common/http/picture-upload.interceptor.js';
+import { ParseUuidV7Pipe } from '../../common/identifiers/index.js';
 import type { PaginatedResponse } from '../../common/pagination/paginated-response.dto.js';
 import {
   CreateProjectDto,
@@ -110,7 +111,7 @@ export class ProjectsController {
     type: ApiErrorResponseDto,
   })
   async findOne(
-    @Param('projectId') projectId: string,
+    @Param('projectId', ParseUuidV7Pipe) projectId: string,
   ): Promise<ProjectResponseDto> {
     return this.projectsService.findOne(projectId);
   }
@@ -168,7 +169,7 @@ export class ProjectsController {
     type: ApiErrorResponseDto,
   })
   async update(
-    @Param('projectId') projectId: string,
+    @Param('projectId', ParseUuidV7Pipe) projectId: string,
     @Body() dto: UpdateProjectDto,
   ): Promise<ProjectResponseDto> {
     return this.projectsService.update(projectId, dto);
@@ -193,7 +194,9 @@ export class ProjectsController {
     description: 'Project not found',
     type: ApiErrorResponseDto,
   })
-  async delete(@Param('projectId') projectId: string): Promise<void> {
+  async delete(
+    @Param('projectId', ParseUuidV7Pipe) projectId: string,
+  ): Promise<void> {
     await this.projectsService.delete(projectId);
   }
 
@@ -242,7 +245,7 @@ export class ProjectsController {
     description: 'Uploaded file exceeds configured maximum size limit',
   })
   async uploadImage(
-    @Param('projectId') projectId: string,
+    @Param('projectId', ParseUuidV7Pipe) projectId: string,
     @UploadedFile() file?: Express.Multer.File,
   ): Promise<ProjectResponseDto> {
     if (!file || !file.buffer || file.buffer.length === 0) {
@@ -294,7 +297,7 @@ The content type is detected from the file's own bytes rather than from anything
     type: ApiErrorResponseDto,
   })
   async findImage(
-    @Param('projectId') projectId: string,
+    @Param('projectId', ParseUuidV7Pipe) projectId: string,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<StreamableFile | undefined> {
@@ -343,7 +346,9 @@ The content type is detected from the file's own bytes rather than from anything
     description: 'Project not found',
     type: ApiErrorResponseDto,
   })
-  async deleteImage(@Param('projectId') projectId: string): Promise<void> {
+  async deleteImage(
+    @Param('projectId', ParseUuidV7Pipe) projectId: string,
+  ): Promise<void> {
     await this.projectsService.deleteImage(projectId);
   }
 }

@@ -27,6 +27,7 @@ import {
 } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { ApiErrorResponseDto } from '../../../common/http/api-error.js';
+import { ParseUuidV7Pipe } from '../../../common/identifiers/index.js';
 import type { PaginatedResponse } from '../../../common/pagination/paginated-response.dto.js';
 import {
   AddTeamMemberDto,
@@ -89,7 +90,7 @@ export class TeamMembersController {
     type: ApiErrorResponseDto,
   })
   async findAll(
-    @Param('teamId') teamId: string,
+    @Param('teamId', ParseUuidV7Pipe) teamId: string,
     @Query() query: ListTeamMembersQueryDto,
   ): Promise<PaginatedResponse<TeamMemberResponseDto>> {
     return this.teamMembersService.findAll(teamId, query);
@@ -116,8 +117,8 @@ export class TeamMembersController {
     type: ApiErrorResponseDto,
   })
   async findOne(
-    @Param('teamId') teamId: string,
-    @Param('agentId') agentId: string,
+    @Param('teamId', ParseUuidV7Pipe) teamId: string,
+    @Param('agentId', ParseUuidV7Pipe) agentId: string,
   ): Promise<TeamMemberResponseDto> {
     return this.teamMembersService.findOne(teamId, agentId);
   }
@@ -164,7 +165,7 @@ export class TeamMembersController {
     type: ApiErrorResponseDto,
   })
   async add(
-    @Param('teamId') teamId: string,
+    @Param('teamId', ParseUuidV7Pipe) teamId: string,
     @Body() dto: AddTeamMemberDto,
     @Res({ passthrough: true }) res: Response,
   ): Promise<TeamMemberResponseDto> {
@@ -210,7 +211,7 @@ The body names every agent currently on the team, in the order they should take 
     type: ApiErrorResponseDto,
   })
   async reorder(
-    @Param('teamId') teamId: string,
+    @Param('teamId', ParseUuidV7Pipe) teamId: string,
     @Body() dto: ReorderTeamMembersDto,
   ): Promise<PaginatedResponse<TeamMemberResponseDto>> {
     return this.teamMembersService.reorder(teamId, dto);
@@ -245,8 +246,8 @@ Position is not accepted here: it is kept as a dense sequence, so one row changi
     type: ApiErrorResponseDto,
   })
   async update(
-    @Param('teamId') teamId: string,
-    @Param('agentId') agentId: string,
+    @Param('teamId', ParseUuidV7Pipe) teamId: string,
+    @Param('agentId', ParseUuidV7Pipe) agentId: string,
     @Body() dto: UpdateTeamMemberDto,
   ): Promise<TeamMemberResponseDto> {
     return this.teamMembersService.update(teamId, agentId, dto);
@@ -273,8 +274,8 @@ Position is not accepted here: it is kept as a dense sequence, so one row changi
     type: ApiErrorResponseDto,
   })
   async remove(
-    @Param('teamId') teamId: string,
-    @Param('agentId') agentId: string,
+    @Param('teamId', ParseUuidV7Pipe) teamId: string,
+    @Param('agentId', ParseUuidV7Pipe) agentId: string,
   ): Promise<void> {
     await this.teamMembersService.remove(teamId, agentId);
   }

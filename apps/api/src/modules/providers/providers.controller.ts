@@ -10,6 +10,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { ParseUuidV7Pipe } from '../../common/identifiers/index.js';
 import { ProvidersService } from './providers.service.js';
 import {
   CreateProviderDto,
@@ -77,7 +78,7 @@ export class ProvidersController {
    * Returns 404 when no provider with that ID exists.
    */
   @Get(':providerId')
-  findOne(@Param('providerId') providerId: string) {
+  findOne(@Param('providerId', ParseUuidV7Pipe) providerId: string) {
     return this.providersService.findOne(providerId);
   }
 
@@ -89,7 +90,7 @@ export class ProvidersController {
    */
   @Patch(':providerId')
   update(
-    @Param('providerId') providerId: string,
+    @Param('providerId', ParseUuidV7Pipe) providerId: string,
     @Body() dto: UpdateProviderDto,
   ) {
     return this.providersService.update(providerId, dto);
@@ -104,7 +105,7 @@ export class ProvidersController {
    */
   @Delete(':providerId')
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('providerId') providerId: string): void {
+  remove(@Param('providerId', ParseUuidV7Pipe) providerId: string): void {
     this.providersService.remove(providerId);
   }
 }

@@ -24,6 +24,7 @@ import {
 } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { ApiErrorResponseDto } from '../../common/http/api-error.js';
+import { ParseUuidV7Pipe } from '../../common/identifiers/index.js';
 import type { PaginatedResponse } from '../../common/pagination/paginated-response.dto.js';
 import {
   CreateTeamDto,
@@ -131,7 +132,9 @@ export class TeamsController {
     description: 'No team found with that ID',
     type: ApiErrorResponseDto,
   })
-  async findOne(@Param('teamId') teamId: string): Promise<TeamResponseDto> {
+  async findOne(
+    @Param('teamId', ParseUuidV7Pipe) teamId: string,
+  ): Promise<TeamResponseDto> {
     return this.teamsService.findOne(teamId);
   }
 
@@ -202,7 +205,7 @@ The roster starts empty; agents are put on it with \`POST /teams/:teamId/members
     type: ApiErrorResponseDto,
   })
   async update(
-    @Param('teamId') teamId: string,
+    @Param('teamId', ParseUuidV7Pipe) teamId: string,
     @Body() dto: UpdateTeamDto,
   ): Promise<TeamResponseDto> {
     return this.teamsService.update(teamId, dto);
@@ -230,7 +233,7 @@ Cascade behaviour:
     description: 'No team found with that ID',
     type: ApiErrorResponseDto,
   })
-  async delete(@Param('teamId') teamId: string): Promise<void> {
+  async delete(@Param('teamId', ParseUuidV7Pipe) teamId: string): Promise<void> {
     await this.teamsService.delete(teamId);
   }
 }

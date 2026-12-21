@@ -19,6 +19,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { ApiErrorResponseDto } from '../../../common/http/api-error.js';
+import { ParseUuidV7Pipe } from '../../../common/identifiers/index.js';
 import { ModelsService } from './models.service.js';
 import {
   ListModelsQueryDto,
@@ -85,7 +86,7 @@ export class ModelsController {
     description: 'Model does not exist',
     type: ApiErrorResponseDto,
   })
-  findOne(@Param('modelId') modelId: string): ModelDto {
+  findOne(@Param('modelId', ParseUuidV7Pipe) modelId: string): ModelDto {
     return this.modelsService.findOne(modelId);
   }
 
@@ -118,7 +119,7 @@ export class ModelsController {
     type: ApiErrorResponseDto,
   })
   update(
-    @Param('modelId') modelId: string,
+    @Param('modelId', ParseUuidV7Pipe) modelId: string,
     @Body() dto: UpdateModelDto,
   ): ModelDto {
     return this.modelsService.update(modelId, dto);
@@ -149,7 +150,7 @@ Cascade behavior across referencing tables:
     description: 'Model does not exist',
     type: ApiErrorResponseDto,
   })
-  delete(@Param('modelId') modelId: string): void {
+  delete(@Param('modelId', ParseUuidV7Pipe) modelId: string): void {
     this.modelsService.delete(modelId);
   }
 }
