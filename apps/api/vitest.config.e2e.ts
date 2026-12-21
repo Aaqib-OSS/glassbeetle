@@ -21,10 +21,13 @@ export default defineConfig({
     root: './',
     include: ['**/*.e2e-spec.ts'],
     setupFiles: ['./test/harness/e2e-setup.ts'],
-    // On Windows runners, parallel fork workers each booting NestJS +
-    // better-sqlite3 intermittently exit unexpectedly. Run E2E files
-    // sequentially on Windows while keeping full parallelism elsewhere.
+    // On Windows runners, repeatedly spawning and tearing down fork workers
+    // that load NestJS + better-sqlite3 intermittently crashes a worker with
+    // "Worker exited unexpectedly" even at maxWorkers: 1. Run all E2E files
+    // sequentially in a single unisolated worker on Windows (each suite still
+    // uses its own temp DB/storage dir via createTestApp), keeping full
+    // parallelism and isolation elsewhere.
     fileParallelism: process.platform !== 'win32',
-    ...(process.platform === 'win32' ? { maxWorkers: 1 } : {}),
+    ...(process.platform === 'win32' ? { maxWorkers: 1, isolate: false } : {}),
   },
 });
