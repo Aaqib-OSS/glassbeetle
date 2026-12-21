@@ -11,6 +11,9 @@ import { mapTeamMemberRowToResponse } from './team-member.mapper.js';
 import { UpdateTeamMemberDto } from './update-team-member.dto.js';
 
 const VALIDATION_OPTIONS = { whitelist: true, forbidNonWhitelisted: true };
+const AGENT_1 = '018f3a9e-0000-7000-8000-000000000001';
+const AGENT_2 = '018f3a9e-0000-7000-8000-000000000002';
+const UUID_V4 = '550e8400-e29b-41d4-a716-446655440000';
 
 async function validateDto(cls: any, payload: Record<string, unknown>) {
   return validate(plainToInstance(cls, payload), VALIDATION_OPTIONS);
@@ -18,28 +21,34 @@ async function validateDto(cls: any, payload: Record<string, unknown>) {
 
 describe('AddTeamMemberDto', () => {
   it('accepts an agent id on its own', async () => {
-    expect(await validateDto(AddTeamMemberDto, { agentId: 'a1' })).toHaveLength(
-      0,
-    );
+    expect(
+      await validateDto(AddTeamMemberDto, { agentId: AGENT_1 }),
+    ).toHaveLength(0);
   });
 
-  it('requires an agent id', async () => {
+  it('requires a UUIDv7 agent id', async () => {
     expect(await validateDto(AddTeamMemberDto, {})).toHaveLength(1);
     expect(await validateDto(AddTeamMemberDto, { agentId: '  ' })).toHaveLength(
       1,
     );
+    expect(
+      await validateDto(AddTeamMemberDto, { agentId: 'not-a-uuid' }),
+    ).toHaveLength(1);
+    expect(
+      await validateDto(AddTeamMemberDto, { agentId: UUID_V4 }),
+    ).toHaveLength(1);
   });
 
   it('turns a role of only whitespace into no role at all', () => {
     expect(
-      plainToInstance(AddTeamMemberDto, { agentId: 'a1', role: '   ' }).role,
+      plainToInstance(AddTeamMemberDto, { agentId: AGENT_1, role: '   ' }).role,
     ).toBeNull();
   });
 
   it('bounds the role length', async () => {
     expect(
       await validateDto(AddTeamMemberDto, {
-        agentId: 'a1',
+        agentId: AGENT_1,
         role: 'a'.repeat(MAX_MEMBER_ROLE_LENGTH + 1),
       }),
     ).toHaveLength(1);
@@ -47,7 +56,7 @@ describe('AddTeamMemberDto', () => {
 
   it('rejects a position: order has exactly one way in', async () => {
     const errors = await validateDto(AddTeamMemberDto, {
-      agentId: 'a1',
+      agentId: AGENT_1,
       position: 2,
     });
 
@@ -59,13 +68,13 @@ describe('AddTeamMemberDto coordinator appointment', () => {
   it('accepts a boolean and omits to false at the service', async () => {
     expect(
       await validateDto(AddTeamMemberDto, {
-        agentId: 'a1',
+        agentId: AGENT_1,
         isCoordinator: true,
       }),
     ).toHaveLength(0);
     expect(
       await validateDto(AddTeamMemberDto, {
-        agentId: 'a1',
+        agentId: AGENT_1,
         isCoordinator: false,
       }),
     ).toHaveLength(0);
@@ -73,7 +82,7 @@ describe('AddTeamMemberDto coordinator appointment', () => {
 
   it('rejects anything that is not a boolean', async () => {
     const errors = await validateDto(AddTeamMemberDto, {
-      agentId: 'a1',
+      agentId: AGENT_1,
       isCoordinator: 'yes',
     });
     expect(errors).toHaveLength(1);
@@ -97,9 +106,11 @@ describe('UpdateTeamMemberDto', () => {
 });
 
 describe('ReorderTeamMembersDto', () => {
-  it('accepts a list of ids', async () => {
+  it('accepts a list of UUIDv7 ids', async () => {
     expect(
-      await validateDto(ReorderTeamMembersDto, { agentIds: ['a1', 'a2'] }),
+      await validateDto(ReorderTeamMembersDto, {
+        agentIds: [AGENT_1, AGENT_2],
+      }),
     ).toHaveLength(0);
   });
 
@@ -110,9 +121,19 @@ describe('ReorderTeamMembersDto', () => {
     expect(await validateDto(ReorderTeamMembersDto, {})).toHaveLength(1);
   });
 
-  it('rejects a list that is not all strings', async () => {
+  it('rejects a list that is not all UUIDv7 strings', async () => {
     expect(
-      await validateDto(ReorderTeamMembersDto, { agentIds: ['a1', 7] }),
+      await validateDto(ReorderTeamMembersDto, { agentIds: [AGENT_1, 7] }),
+    ).toHaveLength(1);
+    expect(
+      await validateDto(ReorderTeamMembersDto, {
+        agentIds: [AGENT_1, 'not-a-uuid'],
+      }),
+    ).toHaveLength(1);
+    expect(
+      await validateDto(ReorderTeamMembersDto, {
+        agentIds: [AGENT_1, UUID_V4],
+      }),
     ).toHaveLength(1);
   });
 });

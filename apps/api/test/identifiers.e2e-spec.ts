@@ -29,6 +29,7 @@ describe('Identifier validation (e2e)', () => {
     const malformedPaths = (
       id: string,
       agentId: string,
+      teamId: string,
     ): [string, string][] => [
       ['get', `/api/v1/agents/${id}`],
       ['patch', `/api/v1/agents/${id}`],
@@ -52,6 +53,38 @@ describe('Identifier validation (e2e)', () => {
       ['post', `/api/v1/chats/${id}/completions`],
       ['get', `/api/v1/chats/${id}/context`],
       ['post', `/api/v1/chats/${id}/compact`],
+      ['get', `/api/v1/providers/${id}`],
+      ['patch', `/api/v1/providers/${id}`],
+      ['delete', `/api/v1/providers/${id}`],
+      ['get', `/api/v1/providers/${id}/credential`],
+      ['put', `/api/v1/providers/${id}/credential`],
+      ['delete', `/api/v1/providers/${id}/credential`],
+      ['get', `/api/v1/providers/${id}/models`],
+      ['post', `/api/v1/providers/${id}/models`],
+      ['post', `/api/v1/providers/${id}/models/discover`],
+      ['get', `/api/v1/models/${id}`],
+      ['patch', `/api/v1/models/${id}`],
+      ['delete', `/api/v1/models/${id}`],
+      ['get', `/api/v1/teams/${id}`],
+      ['patch', `/api/v1/teams/${id}`],
+      ['delete', `/api/v1/teams/${id}`],
+      ['get', `/api/v1/teams/${id}/members`],
+      ['post', `/api/v1/teams/${id}/members`],
+      ['put', `/api/v1/teams/${id}/members/order`],
+      ['get', `/api/v1/teams/${teamId}/members/${id}`],
+      ['patch', `/api/v1/teams/${teamId}/members/${id}`],
+      ['delete', `/api/v1/teams/${teamId}/members/${id}`],
+      ['get', `/api/v1/system-prompts/${id}`],
+      ['patch', `/api/v1/system-prompts/${id}`],
+      ['delete', `/api/v1/system-prompts/${id}`],
+      ['get', `/api/v1/projects/${id}`],
+      ['patch', `/api/v1/projects/${id}`],
+      ['delete', `/api/v1/projects/${id}`],
+      ['get', `/api/v1/projects/${id}/image`],
+      ['delete', `/api/v1/projects/${id}/image`],
+      ['get', `/api/v1/artifacts/${id}`],
+      ['patch', `/api/v1/artifacts/${id}`],
+      ['delete', `/api/v1/artifacts/${id}`],
     ];
 
     it.each([
@@ -61,12 +94,15 @@ describe('Identifier validation (e2e)', () => {
       'answers 400 INVALID_IDENTIFIER for %s on every endpoint',
       async (_label, id) => {
         const agent = testApp.fixtures.createAgent();
+        const team = testApp.fixtures.createTeam();
 
-        for (const [method, path] of malformedPaths(id, agent.id)) {
+        for (const [method, path] of malformedPaths(id, agent.id, team.id)) {
           const req = testApp
             .request()
-            [method as 'get' | 'post' | 'patch' | 'delete'](path);
-          const res = await (method === 'post' || method === 'patch'
+            [method as 'get' | 'post' | 'patch' | 'put' | 'delete'](path);
+          const res = await (method === 'post' ||
+          method === 'patch' ||
+          method === 'put'
             ? req.send({ content: 'Fact' })
             : req);
 
@@ -275,4 +311,117 @@ describe('Identifier validation (e2e)', () => {
     });
   });
 
+  describe('teams, models, artifacts, analytics and completions DTOs', () => {
+    it('rejects a malformed agentId when adding or reordering team members', async () => {
+      const team = testApp.fixtures.createTeam();
+
+      const addRes = await testApp
+        .request()
+        .post(`/api/v1/teams/${team.id}/members`)
+        .send({ agentId: 'not-a-uuid' })
+        .expect(400);
+      expect(JSON.stringify(addRes.body.details)).toContain(
+        'agentId must be a UUIDv7',
+      );
+
+      const reorderRes = await testApp
+        .request()
+        .put(`/api/v1/teams/${team.id}/members/order`)
+        .send({ agentIds: [V4] })
+        .expect(400);
+      expect(JSON.stringify(reorderRes.body.details)).toContain(
+        'agentIds must contain only UUIDv7 identifiers',
+      );
+    });
+
+    it('rejects a malformed providerId filter on GET /models', async () => {
+      const res = await testApp
+        .request()
+        .get(`/api/v1/models?providerId=${V4}`)
+        .expect(400);
+      expect(res.body.details).toContain('providerId must be a UUIDv7');
+    });
+
+    it.each(['projectId', 'chatId', 'agentId'])(
+      'rejects a malformed %s on artifacts create, update and list',
+      async (field) => {
+        const createRes = await testApp
+          .request()
+          .post('/api/v1/artifacts')
+          .send({
+            title: 'Spec',
+            type: 'document',
+            content: 'Hello',
+            [field]: 'not-a-uuid',
+          })
+          .expect(400);
+        expect(JSON.stringify(createRes.body.details)).toContain(
+          `${field} must be a UUIDv7`,
+        );
+
+        const artifact = testApp.fixtures.createArtifact({ content: 'Hello' });
+        const patchRes = await testApp
+          .request()
+          .patch(`/api/v1/artifacts/${artifact.id}`)
+          .send({ [field]: V4 })
+          .expect(400);
+        expect(JSON.stringify(patchRes.body.details)).toContain(
+          `${field} must be a UUIDv7`,
+        );
+
+        const listRes = await testApp
+          .request()
+          .get(`/api/v1/artifacts?${field}=not-a-uuid`)
+          .expect(400);
+        expect(listRes.body.details).toContain(
+          `${field} must be a UUIDv7 or "null"`,
+        );
+
+        await testApp
+          .request()
+          .get(`/api/v1/artifacts?${field}=null`)
+          .expect(200);
+      },
+    );
+
+    it.each(['agentId', 'providerId', 'modelId'])(
+      'rejects a malformed %s filter on analytics usage and activity',
+      async (field) => {
+        const usageRes = await testApp
+          .request()
+          .get(`/api/v1/analytics/usage?${field}=not-a-uuid`)
+          .expect(400);
+        expect(usageRes.body.details).toContain(`${field} must be a UUIDv7`);
+
+        const activityRes = await testApp
+          .request()
+          .get(`/api/v1/analytics/activity?${field}=${V4}`)
+          .expect(400);
+        expect(activityRes.body.details).toContain(`${field} must be a UUIDv7`);
+      },
+    );
+
+    it('rejects a malformed modelId on completions and compaction', async () => {
+      const agent = testApp.fixtures.createAgent();
+      const chat = testApp.fixtures.createChat({ agent_id: agent.id });
+
+      const compRes = await testApp
+        .request()
+        .post(`/api/v1/chats/${chat.id}/completions`)
+        .send({ modelId: 'not-a-uuid' })
+        .expect(400);
+      expect(JSON.stringify(compRes.body.details)).toContain(
+        'modelId must be a UUIDv7',
+      );
+
+      const compactRes = await testApp
+        .request()
+        .post(`/api/v1/chats/${chat.id}/compact`)
+        .send({ modelId: V4 })
+        .expect(400);
+      expect(JSON.stringify(compactRes.body.details)).toContain(
+        'modelId must be a UUIDv7',
+      );
+    });
+  });
 });

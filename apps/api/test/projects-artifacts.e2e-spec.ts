@@ -1483,7 +1483,7 @@ describe('Projects and Artifacts Integration Test Suite (e2e)', () => {
           .expect(400);
       });
 
-      it('GET /api/v1/projects/:id: returns 404 for unknown or non-existent project', async () => {
+      it('GET /api/v1/projects/:id: returns 404 for unknown project and 400 for malformed ID', async () => {
         const notFoundRes = await testApp
           .request()
           .get('/api/v1/projects/018f3a9e-0000-7000-8000-000000000404')
@@ -1493,8 +1493,8 @@ describe('Projects and Artifacts Integration Test Suite (e2e)', () => {
         const unknownRes = await testApp
           .request()
           .get('/api/v1/projects/unknown-project-id')
-          .expect(404);
-        expect(unknownRes.body.code).toBe('PROJECT_NOT_FOUND');
+          .expect(400);
+        expect(unknownRes.body.code).toBe('INVALID_IDENTIFIER');
       });
 
       it('PATCH /api/v1/projects/:id: returns 400 for invalid body and 404 for non-existent project', async () => {
@@ -1516,7 +1516,7 @@ describe('Projects and Artifacts Integration Test Suite (e2e)', () => {
         expect(res.body.code).toBe('PROJECT_NOT_FOUND');
       });
 
-      it('DELETE /api/v1/projects/:id: returns 404 for non-existent project ID', async () => {
+      it('DELETE /api/v1/projects/:id: returns 404 for non-existent project ID and 400 for malformed ID', async () => {
         const res = await testApp
           .request()
           .delete('/api/v1/projects/018f3a9e-0000-7000-8000-000000000404')
@@ -1526,8 +1526,8 @@ describe('Projects and Artifacts Integration Test Suite (e2e)', () => {
         const nonUuidRes = await testApp
           .request()
           .delete('/api/v1/projects/unknown-id')
-          .expect(404);
-        expect(nonUuidRes.body.code).toBe('PROJECT_NOT_FOUND');
+          .expect(400);
+        expect(nonUuidRes.body.code).toBe('INVALID_IDENTIFIER');
       });
 
       it('PUT /api/v1/projects/:id/image: returns 400 when file is missing and 404 for non-existent project', async () => {

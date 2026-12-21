@@ -18,6 +18,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { ApiErrorResponseDto } from '../../../common/http/api-error.js';
+import { ParseUuidV7Pipe } from '../../../common/identifiers/index.js';
 import { CredentialsService } from './credentials.service.js';
 import { CredentialResponseDto } from './dto/credential-response.dto.js';
 import { SetCredentialDto } from './dto/set-credential.dto.js';
@@ -68,7 +69,9 @@ It must never return the plaintext API key, the ciphertext, or the cryptographic
     description: 'Provider does not exist, or has no credential configured',
     type: ApiErrorResponseDto,
   })
-  find(@Param('providerId') providerId: string): CredentialResponseDto {
+  find(
+    @Param('providerId', ParseUuidV7Pipe) providerId: string,
+  ): CredentialResponseDto {
     return this.credentialsService.find(providerId);
   }
 
@@ -112,7 +115,7 @@ Returns 200 with the credential metadata (safe masked preview and timestamps).`,
     type: ApiErrorResponseDto,
   })
   set(
-    @Param('providerId') providerId: string,
+    @Param('providerId', ParseUuidV7Pipe) providerId: string,
     @Body() dto: SetCredentialDto,
   ): CredentialResponseDto {
     return this.credentialsService.set(providerId, dto);
@@ -152,7 +155,7 @@ Returns 404 only when the parent provider itself does not exist.`,
     description: 'Provider does not exist',
     type: ApiErrorResponseDto,
   })
-  remove(@Param('providerId') providerId: string): void {
+  remove(@Param('providerId', ParseUuidV7Pipe) providerId: string): void {
     this.credentialsService.remove(providerId);
   }
 }

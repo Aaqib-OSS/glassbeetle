@@ -1,5 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsString } from 'class-validator';
+import { IsUuidV7OrNullLiteral } from '../../../common/identifiers/index.js';
 import { PaginationQueryDto } from '../../../common/pagination/pagination-query.dto.js';
 
 /**
@@ -25,7 +26,7 @@ export class ListArtifactsQueryDto extends PaginationQueryDto {
     example: '018f3a9e-0000-7000-8000-000000000002',
   })
   @IsOptional()
-  @IsString()
+  @IsUuidV7OrNullLiteral()
   projectId?: string;
 
   @ApiPropertyOptional({
@@ -34,7 +35,7 @@ export class ListArtifactsQueryDto extends PaginationQueryDto {
     example: '018f3a9e-0000-7000-8000-000000000003',
   })
   @IsOptional()
-  @IsString()
+  @IsUuidV7OrNullLiteral()
   chatId?: string;
 
   @ApiPropertyOptional({
@@ -43,7 +44,7 @@ export class ListArtifactsQueryDto extends PaginationQueryDto {
     example: '018f3a9e-0000-7000-8000-000000000004',
   })
   @IsOptional()
-  @IsString()
+  @IsUuidV7OrNullLiteral()
   agentId?: string;
 
   @ApiPropertyOptional({

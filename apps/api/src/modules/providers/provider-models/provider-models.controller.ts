@@ -20,6 +20,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { ApiErrorResponseDto } from '../../../common/http/api-error.js';
+import { ParseUuidV7Pipe } from '../../../common/identifiers/index.js';
 import { ModelsService } from '../models/models.service.js';
 import {
   DiscoverModelsDto,
@@ -72,7 +73,7 @@ export class ProviderModelsController {
     type: ApiErrorResponseDto,
   })
   list(
-    @Param('providerId') providerId: string,
+    @Param('providerId', ParseUuidV7Pipe) providerId: string,
     @Query() query: ListProviderModelsQueryDto,
   ): PaginatedModelsResponseDto {
     return this.modelsService.listByProvider(providerId, query);
@@ -117,7 +118,7 @@ export class ProviderModelsController {
     type: ApiErrorResponseDto,
   })
   create(
-    @Param('providerId') providerId: string,
+    @Param('providerId', ParseUuidV7Pipe) providerId: string,
     @Body() dto: RegisterModelDto,
   ): ModelDto {
     return this.modelsService.createManual(providerId, dto);
@@ -185,7 +186,7 @@ export class ProviderModelsController {
     type: ApiErrorResponseDto,
   })
   discover(
-    @Param('providerId') providerId: string,
+    @Param('providerId', ParseUuidV7Pipe) providerId: string,
     @Body() dto?: DiscoverModelsDto,
   ): Promise<ModelDiscoverySummaryDto> {
     return this.modelsService.discover(providerId, dto);

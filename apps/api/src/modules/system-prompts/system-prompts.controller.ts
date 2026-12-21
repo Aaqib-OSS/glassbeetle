@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
+import { ParseUuidV7Pipe } from '../../common/identifiers/index.js';
 import type { PaginatedResponse } from '../../common/pagination/paginated-response.dto.js';
 import {
   CreateSystemPromptDto,
@@ -52,7 +53,7 @@ export class SystemPromptsController {
    */
   @Get(':promptId')
   async findOne(
-    @Param('promptId') promptId: string,
+    @Param('promptId', ParseUuidV7Pipe) promptId: string,
   ): Promise<SystemPromptResponseDto> {
     return this.systemPromptsService.findOne(promptId);
   }
@@ -82,7 +83,7 @@ export class SystemPromptsController {
   @Patch(':promptId')
   @HttpCode(HttpStatus.OK)
   async update(
-    @Param('promptId') promptId: string,
+    @Param('promptId', ParseUuidV7Pipe) promptId: string,
     @Body() dto: UpdateSystemPromptDto,
   ): Promise<SystemPromptResponseDto> {
     return this.systemPromptsService.update(promptId, dto);
@@ -98,7 +99,9 @@ export class SystemPromptsController {
    */
   @Delete(':promptId')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async delete(@Param('promptId') promptId: string): Promise<void> {
+  async delete(
+    @Param('promptId', ParseUuidV7Pipe) promptId: string,
+  ): Promise<void> {
     await this.systemPromptsService.delete(promptId);
   }
 }

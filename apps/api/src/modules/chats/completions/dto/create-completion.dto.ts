@@ -7,6 +7,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   Min,
 } from 'class-validator';
@@ -39,6 +40,7 @@ export class CreateCompletionDto {
   @IsOptional()
   @IsString({ message: 'modelId must be a string' })
   @IsNotEmpty({ message: 'modelId must not be empty' })
+  @IsUUID('7', { message: 'modelId must be a UUIDv7' })
   modelId?: string;
 
   @ApiPropertyOptional({

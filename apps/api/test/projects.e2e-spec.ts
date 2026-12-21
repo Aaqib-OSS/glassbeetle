@@ -197,14 +197,14 @@ describe('Projects Endpoints (e2e)', () => {
       expect(res.body.code).toBe('PROJECT_NOT_FOUND');
     });
 
-    it('returns 404 for non-existent non-uuid path parameter', async () => {
+    it('returns 400 INVALID_IDENTIFIER for malformed non-uuid path parameter', async () => {
       const res = await testApp
         .request()
         .get('/api/v1/projects/unknown-project')
-        .expect(404);
+        .expect(400);
 
-      expect(res.body.statusCode).toBe(404);
-      expect(res.body.code).toBe('PROJECT_NOT_FOUND');
+      expect(res.body.statusCode).toBe(400);
+      expect(res.body.code).toBe('INVALID_IDENTIFIER');
     });
   });
 
