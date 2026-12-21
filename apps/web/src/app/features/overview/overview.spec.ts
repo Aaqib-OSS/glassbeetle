@@ -756,13 +756,14 @@ describe('Overview', () => {
       expect(analytics.querySelector('.pill')?.textContent?.trim()).toBe('unknown');
     });
 
-    it('displays the honest platform note about missing screens', () => {
+    it('displays the honest platform note about available screens', () => {
       const { root } = setup();
 
       const note = root.querySelector('.grid__runtime .note');
       expect(note?.textContent?.trim()).toContain(
         'The API for projects, artifacts, analytics, providers and models is in place.',
       );
+      expect(note?.textContent?.trim()).toContain('Providers screen');
     });
   });
 });

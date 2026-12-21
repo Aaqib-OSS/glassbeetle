@@ -55,6 +55,7 @@ export const WORKSPACE_LINKS: readonly RailLink[] = [
   { path: '/memory', label: $localize`Shared memory`, icon: 'database', shortcut: '6' },
   { path: '/prompts', label: $localize`System prompts`, icon: 'article', shortcut: '7' },
   { path: '/overview', label: $localize`Overview`, icon: 'space_dashboard', shortcut: '8' },
+  { path: '/providers', label: $localize`Providers`, icon: 'hub', shortcut: '9' },
   { path: '/budget', label: $localize`Spending`, icon: 'payments' },
 ];
 

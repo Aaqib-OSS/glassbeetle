@@ -1,0 +1,352 @@
+<div class="view">
+  @if (loading()) {
+    <gb-panel icon="hub" i18n-title title="Provider">
+      <div class="loading">
+        <gb-skeleton width="30%" height="1.5rem" />
+        <gb-skeleton width="60%" height="0.75rem" />
+      </div>
+    </gb-panel>
+  } @else if (error(); as failure) {
+    <gb-panel icon="error" i18n-title title="This provider could not be loaded">
+      <p class="failure">{{ failure.message }}</p>
+      <div class="failure__actions">
+        <button matButton="filled" type="button" (click)="load(providerId())" i18n>
+          <mat-icon>refresh</mat-icon>
+          Try again
+        </button>
+        <a matButton routerLink="/providers" i18n>Back to providers</a>
+      </div>
+    </gb-panel>
+  } @else if (provider(); as current) {
+    <header class="view__head">
+      <div>
+        <h1 class="view__title">{{ current.name }}</h1>
+        <p class="view__subtitle" i18n>
+          {{ kindLabel(current.kind) }} ·
+          @if (current.enabled) {
+            Enabled
+          } @else {
+            Disabled
+          }
+          · updated {{ current.updatedAt | relativeTime }}
+        </p>
+      </div>
+
+      <button
+        matIconButton
+        [matMenuTriggerFor]="menu"
+        aria-label="More actions for this provider"
+        i18n-aria-label
+      >
+        <mat-icon>more_vert</mat-icon>
+      </button>
+
+      <mat-menu #menu>
+        <a mat-menu-item routerLink="/providers">
+          <mat-icon>arrow_back</mat-icon>
+          <span i18n>All providers</span>
+        </a>
+        <button mat-menu-item class="danger" (click)="removeProvider()">
+          <mat-icon>delete</mat-icon>
+          <span i18n>Delete provider</span>
+        </button>
+      </mat-menu>
+    </header>
+
+    <!-- ── Credential ───────────────────────────────────────────────── -->
+    <gb-panel
+      icon="key"
+      i18n-title
+      title="Credential"
+      i18n-subtitle
+      subtitle="Encrypted at rest. Only a masked preview is ever returned by the API."
+    >
+      <div class="credential">
+        <div class="credential__status">
+          @if (credential(); as cred) {
+            <span class="pill pill--ok" i18n>Key configured</span>
+            <code class="credential__preview mono">{{ cred.maskedPreview }}</code>
+            <span class="credential__updated" i18n>
+              updated {{ cred.updatedAt | relativeTime }}
+            </span>
+          } @else {
+            <span class="pill pill--idle" i18n>No key configured</span>
+            @if (current.isLocal) {
+              <span class="credential__updated" i18n>
+                Local runtimes often work without an API key.
+              </span>
+            }
+          }
+        </div>
+
+        @if (!editingCredential()) {
+          <div class="credential__actions">
+            <button
+              matButton="tonal"
+              type="button"
+              [disabled]="savingCredential()"
+              (click)="startCredentialEdit()"
+            >
+              <mat-icon>key</mat-icon>
+              @if (credential()) {
+                <ng-container i18n>Replace key</ng-container>
+              } @else {
+                <ng-container i18n>Set key</ng-container>
+              }
+            </button>
+
+            @if (credential()) {
+              <button
+                matButton
+                type="button"
+                class="danger"
+                [disabled]="savingCredential()"
+                (click)="removeCredential()"
+                i18n
+              >
+                <mat-icon>delete</mat-icon>
+                Remove key
+              </button>
+            }
+          </div>
+        } @else {
+          <form class="credential__form" (submit)="$event.preventDefault(); saveCredential()">
+            <mat-form-field class="credential__input" subscriptSizing="dynamic">
+              <mat-label i18n>API key</mat-label>
+              <input
+                matInput
+                type="password"
+                autocomplete="off"
+                spellcheck="false"
+                [formControl]="credentialControl"
+                [attr.maxlength]="maxCredentialLength"
+                placeholder="Paste provider API key"
+                i18n-placeholder
+              />
+              @if (credentialControl.hasError('required')) {
+                <mat-error i18n>An API key is required.</mat-error>
+              }
+              @if (credentialControl.hasError('maxlength')) {
+                <mat-error i18n>
+                  An API key may be at most {{ maxCredentialLength }} characters.
+                </mat-error>
+              }
+            </mat-form-field>
+
+            <div class="credential__form-actions">
+              <button
+                matButton
+                type="button"
+                [disabled]="savingCredential()"
+                (click)="cancelCredentialEdit()"
+                i18n
+              >
+                Cancel
+              </button>
+              <button
+                matButton="filled"
+                type="submit"
+                [disabled]="savingCredential() || credentialControl.invalid"
+              >
+                @if (savingCredential()) {
+                  <mat-icon class="spin">progress_activity</mat-icon>
+                } @else {
+                  <mat-icon>check</mat-icon>
+                }
+                <ng-container i18n>Save key</ng-container>
+              </button>
+            </div>
+          </form>
+        }
+
+        <p class="credential__honesty" i18n>
+          Storing a key only encrypts and saves it locally — it has not been verified against
+          {{ current.name }}. Run model discovery below or send a chat completion to confirm it
+          works. Once saved, the full key cannot be shown again.
+        </p>
+      </div>
+    </gb-panel>
+
+    <!-- ── Models ───────────────────────────────────────────────────── -->
+    <gb-panel
+      icon="model_training"
+      i18n-title
+      title="Models"
+      i18n-subtitle
+      subtitle="Models available from this provider. Discover models from the provider API or register one manually."
+    >
+      <div class="models__actions">
+        <button
+          matButton="tonal"
+          type="button"
+          [disabled]="discovering()"
+          (click)="discoverModels()"
+        >
+          @if (discovering()) {
+            <mat-icon class="spin">progress_activity</mat-icon>
+          } @else {
+            <mat-icon>sync</mat-icon>
+          }
+          <ng-container i18n>Discover models</ng-container>
+        </button>
+
+        <button matButton="filled" type="button" (click)="openRegisterModel()" i18n>
+          <mat-icon>add</mat-icon>
+          Register model
+        </button>
+      </div>
+
+      @if (discoverySummary(); as summary) {
+        <p class="discovery-banner discovery-banner--ok" role="status" i18n>
+          Discovery finished: {{ summary.added }} added, {{ summary.updated }} updated,
+          {{ summary.unchanged }} unchanged, {{ summary.disabled }} disabled.
+        </p>
+      }
+
+      @if (discoveryError(); as message) {
+        <p class="discovery-banner discovery-banner--error" role="alert">{{ message }}</p>
+      }
+
+      @if (!models().length) {
+        <p class="empty" i18n>
+          No models registered for this provider yet. Use “Discover models” to pull the catalogue
+          from {{ current.name }}, or register a model manually.
+        </p>
+      } @else {
+        <ul class="models__list">
+          @for (model of models(); track model.id) {
+            <li class="model-row">
+              <div class="model-row__text">
+                <span class="model-row__name">{{ displayModelLabel(model) }}</span>
+                <span class="model-row__meta">
+                  <code class="mono">{{ model.modelIdentifier }}</code>
+                  @if (model.contextWindow) {
+                    <span aria-hidden="true">·</span>
+                    <span class="mono" i18n>{{ model.contextWindow }} ctx</span>
+                  }
+                </span>
+              </div>
+
+              @if (model.source === 'discovered') {
+                <span class="pill pill--ok" i18n>Discovered</span>
+              } @else {
+                <span class="pill pill--idle" i18n>Manual</span>
+              }
+
+              <mat-slide-toggle
+                [checked]="model.enabled"
+                [disabled]="modelBusyId() === model.id"
+                [attr.aria-label]="toggleModelAriaLabel(model)"
+                (change)="toggleModelEnabled(model, $event.checked)"
+              />
+
+              <button
+                matIconButton
+                type="button"
+                class="danger"
+                matTooltip="Remove model"
+                i18n-matTooltip
+                [attr.aria-label]="deleteModelAriaLabel(model)"
+                [disabled]="modelBusyId() === model.id"
+                (click)="removeModel(model)"
+              >
+                <mat-icon>delete</mat-icon>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </gb-panel>
+
+    <!-- ── Settings ─────────────────────────────────────────────────── -->
+    <form class="config" [formGroup]="form" (ngSubmit)="save()">
+      <gb-panel
+        icon="tune"
+        i18n-title
+        title="Settings"
+        i18n-subtitle
+        subtitle="Connection details and availability for this provider"
+      >
+        <div class="fields">
+          <mat-form-field>
+            <mat-label i18n>Name</mat-label>
+            <input matInput formControlName="name" [attr.maxlength]="maxNameLength" />
+            @if (form.controls.name.hasError('required')) {
+              <mat-error i18n>A name is required.</mat-error>
+            }
+            @if (form.controls.name.hasError('maxlength')) {
+              <mat-error i18n>A name may be at most {{ maxNameLength }} characters.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label i18n>Kind</mat-label>
+            <mat-select formControlName="kind">
+              @for (option of kindOptions; track option.kind) {
+                <mat-option [value]="option.kind">{{ option.label }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label i18n>Base URL</mat-label>
+            <input
+              matInput
+              type="url"
+              formControlName="baseUrl"
+              [placeholder]="baseUrlPlaceholder()"
+            />
+            @if (baseUrlRequired()) {
+              <mat-hint i18n>Required for this provider kind.</mat-hint>
+            } @else {
+              <mat-hint i18n>Empty to use the provider’s default endpoint.</mat-hint>
+            }
+            @if (form.controls.baseUrl.hasError('required')) {
+              <mat-error i18n>A base URL is required for this provider kind.</mat-error>
+            }
+            @if (form.controls.baseUrl.hasError('httpUrl')) {
+              <mat-error i18n>Enter a valid http:// or https:// URL.</mat-error>
+            }
+          </mat-form-field>
+
+          <div class="toggles">
+            <mat-slide-toggle formControlName="enabled" i18n>Enabled</mat-slide-toggle>
+            <mat-slide-toggle formControlName="isLocal" i18n>Local runtime</mat-slide-toggle>
+          </div>
+
+          @if (alwaysLocal()) {
+            <p class="hint-note" i18n>
+              Ollama and LM Studio always run locally, so this flag is fixed on.
+            </p>
+          }
+        </div>
+      </gb-panel>
+
+      <div class="actions">
+        <span class="actions__state">
+          @if (form.dirty) {
+            <ng-container i18n>Unsaved changes</ng-container>
+          }
+        </span>
+
+        <button
+          matButton
+          type="button"
+          [disabled]="saving() || form.pristine"
+          (click)="reset()"
+          i18n
+        >
+          Discard
+        </button>
+        <button matButton="filled" type="submit" [disabled]="saving() || form.invalid">
+          @if (saving()) {
+            <mat-icon class="spin">progress_activity</mat-icon>
+          } @else {
+            <mat-icon>check</mat-icon>
+          }
+          <ng-container i18n>Save changes</ng-container>
+        </button>
+      </div>
+    </form>
+  }
+</div>

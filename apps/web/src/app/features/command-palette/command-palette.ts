@@ -97,6 +97,14 @@ const NAVIGATION: readonly PaletteItem[] = [
     link: ['/prompts'],
   },
   {
+    id: 'nav:providers',
+    icon: 'hub',
+    label: $localize`Providers`,
+    hint: $localize`AI services, API keys and registered models`,
+    group: $localize`Go to`,
+    link: ['/providers'],
+  },
+  {
     id: 'nav:overview',
     icon: 'space_dashboard',
     label: $localize`Overview`,

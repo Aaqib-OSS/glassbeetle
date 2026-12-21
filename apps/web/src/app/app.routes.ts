@@ -91,6 +91,18 @@ export const routes: Routes = [
       import('./features/teams/team-detail/team-detail').then((m) => m.TeamDetail),
   },
   {
+    path: 'providers',
+    title: 'Providers · Glassbeetle',
+    loadComponent: () =>
+      import('./features/providers/provider-list/provider-list').then((m) => m.ProviderList),
+  },
+  {
+    path: 'providers/:providerId',
+    title: 'Provider · Glassbeetle',
+    loadComponent: () =>
+      import('./features/providers/provider-detail/provider-detail').then((m) => m.ProviderDetail),
+  },
+  {
     path: 'memory',
     title: 'Shared memory · Glassbeetle',
     loadComponent: () =>

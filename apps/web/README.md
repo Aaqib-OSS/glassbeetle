@@ -18,8 +18,8 @@ npm run format:check -w @glassbeetle/web
 The workspace is built around conversations. The window opens on an empty
 chat, ready to be typed into; the rail lists the conversations — grouped by
 project, then by when they were last active — on every screen, and the
-configuration surfaces (teams, memory, prompts, overview, spending) sit folded
-at its foot.
+configuration surfaces (teams, memory, prompts, overview, providers, spending)
+sit folded at its foot.
 
 | Surface | Endpoints |
 | --- | --- |
@@ -33,6 +33,8 @@ at its foot.
 | Agents · memory | `/agents/:agentId/memories` |
 | Teams · directory | `/teams` |
 | Teams · roster | `/teams/:teamId`, `/teams/:teamId/members` |
+| Providers · directory | `/providers`, `GET /providers/:providerId/credential` |
+| Providers · configuration | `/providers/:providerId`, `/providers/:providerId/credential`, `/providers/:providerId/models`, `POST /providers/:providerId/models/discover`, `PATCH` / `DELETE /models/:modelId` |
 | Shared memory | `/memories` |
 | System prompts | `/system-prompts` |
 | Overview | `/health`, plus each collection's `total` and `updatedAt` |
@@ -86,6 +88,13 @@ each with its real size and source, and says so on screen. Memory is counted in
 entries rather than characters, because only a page of it is loaded and a
 character total over a partial read would be wrong in a way the number would
 not reveal.
+
+**A stored credential is not a verified key.** `PUT /providers/:providerId/credential`
+encrypts and saves the secret locally without making an outbound request, and
+never returns the plaintext back — only a masked preview (`sk-ant-…4f2a`). The
+Providers screen states that a saved key has not been verified until model
+discovery or a completion runs against the provider, and offers no reveal
+control because there is no plaintext on the client to reveal.
 
 ## The models capability
 
