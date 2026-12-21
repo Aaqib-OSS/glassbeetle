@@ -686,14 +686,13 @@ describe('Projects and Artifacts Integration Test Suite (e2e)', () => {
       ).toBeUndefined();
     });
 
-    it('covers file-backed artifact lifecycle across create, list, retrieve, update, and delete', async () => {
+    it('covers file-backed artifact lifecycle across create, upload, list, retrieve, update, and delete', async () => {
       const fileStorage = testApp.app.get(FileStorageService);
       const payload = Buffer.from(
         'Binary machine code payload\x00\x01\x02\x03',
       );
-      const stored = await fileStorage.write('artifacts', payload);
 
-      // 1. Create file-backed artifact
+      // 1. Create artifact and upload binary content via PUT /content
       const createRes = await testApp
         .request()
         .post('/api/v1/artifacts')
@@ -701,12 +700,18 @@ describe('Projects and Artifacts Integration Test Suite (e2e)', () => {
           title: 'Kernel Driver Binary',
           type: 'file',
           mimeType: 'application/octet-stream',
-          filePath: stored.reference,
+          content: 'initial placeholder',
         })
         .expect(201);
 
-      const created = createRes.body;
-      expect(created.id).toBeDefined();
+      const uploadRes = await testApp
+        .request()
+        .put(`/api/v1/artifacts/${createRes.body.id}/content`)
+        .attach('file', payload, 'kernel-driver.bin')
+        .expect(200);
+
+      const created = uploadRes.body;
+      expect(created.id).toBe(createRes.body.id);
       expect(created.title).toBe('Kernel Driver Binary');
       expect(created.type).toBe('file');
       expect(created.hasFile).toBe(true);
@@ -714,7 +719,14 @@ describe('Projects and Artifacts Integration Test Suite (e2e)', () => {
       // Internal storage path is never exposed over the wire
       expect(created.filePath).toBeUndefined();
       expect(created.file_path).toBeUndefined();
-      expect(created.version).toBe(1);
+      expect(created.version).toBe(2);
+
+      const storedRow = testApp.db.get<{ file_path: string | null }>(
+        'SELECT file_path FROM artifacts WHERE id = ?',
+        [created.id],
+      );
+      expect(storedRow?.file_path).toBeTruthy();
+      const storedRef = storedRow!.file_path!;
 
       // 2. List
       const listRes = await testApp
@@ -743,11 +755,11 @@ describe('Projects and Artifacts Integration Test Suite (e2e)', () => {
         .patch(`/api/v1/artifacts/${created.id}`)
         .send({ title: 'Kernel Driver Binary v2' })
         .expect(200);
-      expect(patchRes.body.version).toBe(2);
+      expect(patchRes.body.version).toBe(3);
       expect(patchRes.body.hasFile).toBe(true);
 
       // 5. Delete and verify backing file is unlinked from storage
-      expect(await fileStorage.exists(stored.reference)).toBe(true);
+      expect(await fileStorage.exists(storedRef)).toBe(true);
 
       await testApp
         .request()
@@ -758,7 +770,7 @@ describe('Projects and Artifacts Integration Test Suite (e2e)', () => {
         .request()
         .get(`/api/v1/artifacts/${created.id}`)
         .expect(404);
-      expect(await fileStorage.exists(stored.reference)).toBe(false);
+      expect(await fileStorage.exists(storedRef)).toBe(false);
     });
   });
 
@@ -822,8 +834,8 @@ describe('Projects and Artifacts Integration Test Suite (e2e)', () => {
       expect(afterCount).toBe(initialCount);
     });
 
-    it('succeeds when exactly one of content or filePath is provided', async () => {
-      // 1. Only content
+    it('succeeds with inline content and rejects client-supplied filePath', async () => {
+      // 1. Only content succeeds
       const inlineRes = await testApp
         .request()
         .post('/api/v1/artifacts')
@@ -836,8 +848,8 @@ describe('Projects and Artifacts Integration Test Suite (e2e)', () => {
       expect(inlineRes.body.hasFile).toBe(false);
       expect(inlineRes.body.content).toBe('Just content');
 
-      // 2. Only filePath
-      const fileRes = await testApp
+      // 2. Client-supplied filePath is rejected (server-managed via PUT /content)
+      const rejectedRes = await testApp
         .request()
         .post('/api/v1/artifacts')
         .send({
@@ -845,12 +857,22 @@ describe('Projects and Artifacts Integration Test Suite (e2e)', () => {
           type: 'file',
           filePath: 'artifacts/only-file.bin',
         })
-        .expect(201);
-      expect(fileRes.body.hasFile).toBe(true);
-      expect(fileRes.body.content).toBeNull();
+        .expect(400);
+      expect(rejectedRes.body.details).toEqual(
+        expect.arrayContaining([expect.stringContaining('filePath')]),
+      );
+
+      // 3. Uploading content via PUT /content transitions the artifact to file-backed
+      const uploadedRes = await testApp
+        .request()
+        .put(`/api/v1/artifacts/${inlineRes.body.id}/content`)
+        .attach('file', Buffer.from('binary payload'), 'only-file.bin')
+        .expect(200);
+      expect(uploadedRes.body.hasFile).toBe(true);
+      expect(uploadedRes.body.content).toBeNull();
     });
 
-    it('enforces the XOR rule on PATCH updates (rejects setting both or clearing both)', async () => {
+    it('enforces the XOR rule on PATCH updates and rejects client-supplied filePath', async () => {
       const artifact = testApp.fixtures.createArtifact({
         content: 'Original Content',
         file_path: null,
@@ -866,35 +888,40 @@ describe('Projects and Artifacts Integration Test Suite (e2e)', () => {
         })
         .expect(400);
 
-      // Reject attempting to clear both
+      // Reject attempting to clear content without a backing file
       await testApp
         .request()
         .patch(`/api/v1/artifacts/${artifact.id}`)
         .send({
           content: null,
-          filePath: null,
         })
         .expect(400);
 
-      // Switching from content to file succeeds
-      const switchToFile = await testApp
+      // Reject supplying filePath on PATCH (including null or a path)
+      await testApp
         .request()
         .patch(`/api/v1/artifacts/${artifact.id}`)
         .send({
           content: null,
           filePath: 'artifacts/switched.bin',
         })
+        .expect(400);
+
+      // Switching from inline content to a stored file via PUT /content succeeds
+      const switchToFile = await testApp
+        .request()
+        .put(`/api/v1/artifacts/${artifact.id}/content`)
+        .attach('file', Buffer.from('switched binary'), 'switched.bin')
         .expect(200);
       expect(switchToFile.body.hasFile).toBe(true);
       expect(switchToFile.body.content).toBeNull();
 
-      // Switching from file to content succeeds
+      // Switching from file back to inline content via PATCH succeeds
       const switchToContent = await testApp
         .request()
         .patch(`/api/v1/artifacts/${artifact.id}`)
         .send({
           content: 'Back to inline content',
-          filePath: null,
         })
         .expect(200);
       expect(switchToContent.body.hasFile).toBe(false);
