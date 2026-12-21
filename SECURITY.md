@@ -61,6 +61,34 @@ property:
   remote content, or arbitrary command execution, into that webview is in
   scope.
 
+## Desktop webview Content-Security-Policy
+
+The packaged desktop webview enforces a Content-Security-Policy declared in
+[`apps/desktop/src-tauri/tauri.conf.json`](apps/desktop/src-tauri/tauri.conf.json)
+(`app.security.csp`) as defence in depth alongside Angular's template escaping
+and the API's loopback CORS allowlist.
+
+| Directive | Value | Reason |
+| --- | --- | --- |
+| `default-src` | `'none'` | Fail closed: any resource type not explicitly permitted below (workers, frames, media, manifests) is blocked. |
+| `script-src` | `'self'` | Only bundled Angular ES modules served from the Tauri origin (`tauri://localhost` on macOS/Linux, `http://tauri.localhost` on Windows). Neither `'unsafe-inline'` nor `'unsafe-eval'` is granted. Angular's production build sets `inlineCritical: false` in [`apps/web/angular.json`](apps/web/angular.json) so it emits a plain stylesheet `<link>` instead of an `onload="this.media='all'"` inline handler. |
+| `style-src` | `'self' 'unsafe-inline'` | Bundled `styles-*.css` plus runtime inline styles. `'unsafe-inline'` is scoped exclusively to `style-src` because Angular's emulated view encapsulation (`SharedStylesHost`) injects component `<style>` blocks into `<head>` at runtime, Angular Material overlays apply inline styles, and the Rust shell's startup error screen writes inline styles. `dangerousDisableAssetCspModification: ["style-src"]` stops Tauri from appending a hash/nonce to `style-src` (which would cause CSP Level 2/3 browsers to ignore `'unsafe-inline'`) while keeping Tauri's default protection on `script-src`. |
+| `font-src` | `'self'` | Material Symbols (`media/material-symbols-outlined-*.woff2`) is bundled locally into the app; UI and monospace fonts use OS system fonts. No remote font CDNs or `data:` fonts are used. |
+| `img-src` | `'self' http://localhost:3000` | Bundled `favicon.ico` and `logo.webp` (`'self'`), plus uploaded user, agent, and project images served by the local API (`http://localhost:3000`). No `data:` or `blob:` image URLs are required. |
+| `connect-src` | `'self' ipc: http://ipc.localhost http://localhost:3000` | Same-origin bundle loads, Tauri v2's IPC bridges (`ipc:` on macOS/Linux, `http://ipc.localhost` on Windows), and the local NestJS API including `POST /api/v1/chats/:chatId/completions` SSE streams. Every remote host and every other port is blocked. |
+| `object-src` | `'none'` | Blocks `<object>`, `<embed>`, and `<applet>`. |
+| `base-uri` | `'self'` | Permits `<base href="/">` in `index.html` while blocking base-URL hijacking to an external origin. |
+| `form-action` | `'none'` | Angular forms submit through `HttpClient`, never native form navigation; blocking native form actions prevents form-based exfiltration. |
+
+`frame-ancestors` is intentionally omitted because Tauri also injects the policy
+as a `<meta http-equiv="Content-Security-Policy">` element, where browsers
+ignore `frame-ancestors` and emit a console warning.
+
+Development (`npm run dev`) uses a separate `app.security.devCsp` that keeps the
+same restrictions (still without `'unsafe-eval'` or inline scripts) and adds
+only `http://localhost:4200 ws://localhost:4200` to `connect-src` for the
+Angular dev server and its live-reload WebSocket.
+
 Out of scope: an attacker who already has the user's operating-system account
 or filesystem access, missing authentication as such, and anything that
 requires the user to deliberately disable a protection documented in
