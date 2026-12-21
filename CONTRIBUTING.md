@@ -279,6 +279,15 @@ editors opened inside `apps/web/`). oxlint's rules live in
 lint with `--type-aware`, so the type-aware rules run on the API and the
 frontend alike.
 
+Bulk Prettier reformat commits are listed in
+[`.git-blame-ignore-revs`](.git-blame-ignore-revs). GitHub hides them from
+blame views automatically; to get the same behaviour in a local clone, run
+once:
+
+```bash
+git config blame.ignoreRevsFile .git-blame-ignore-revs
+```
+
 ## Tests, lint and formatting
 
 ```bash
@@ -294,9 +303,9 @@ npm run format:check                      # Prettier check (no writes)
 npm run build                             # type-check both apps the way CI does
 ```
 
-[CI](.github/workflows/ci.yml) runs lint, build, unit tests, e2e tests
-and desktop Rust checks on every pull request and on pushes to `main` and
-`develop`.
+[CI](.github/workflows/ci.yml) runs lint, formatting, build, unit tests, e2e
+tests and desktop Rust checks on every pull request and on pushes to `main`
+and `develop`.
 
 **OS matrix and merge policy.** `build`, `unit-tests`, and `e2e-tests` run
 across `ubuntu-latest`, `macos-latest`, and `windows-latest` with

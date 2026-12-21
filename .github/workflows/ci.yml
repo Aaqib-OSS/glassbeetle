@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   lint:
-    name: Lint API
+    name: Lint & Format
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -33,6 +33,9 @@ jobs:
 
       - name: Run oxlint
         run: npm run lint -w @glassbeetle/api
+
+      - name: Check formatting
+        run: npm run format:check
 
   lint-web:
     name: Lint Web

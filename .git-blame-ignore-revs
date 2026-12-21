@@ -1,0 +1,6 @@
+# Bulk formatting commits ignored by `git blame`.
+# GitHub applies this file automatically. For local clones, run once:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# chore: reformat api and web workspaces with Prettier (#246)
+b4a8d7b5fd3f779add419d31a4db85e045bbef7c
