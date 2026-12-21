@@ -27,14 +27,12 @@ describe('TeamsController', () => {
         {
           provide: TeamsService,
           useValue: {
-            findAll: vi
-              .fn()
-              .mockResolvedValue({
-                items: [TEAM],
-                total: 1,
-                limit: 50,
-                offset: 0,
-              }),
+            findAll: vi.fn().mockResolvedValue({
+              items: [TEAM],
+              total: 1,
+              limit: 50,
+              offset: 0,
+            }),
             findOne: vi.fn().mockResolvedValue(TEAM),
             create: vi.fn().mockResolvedValue(TEAM),
             update: vi.fn().mockResolvedValue(TEAM),

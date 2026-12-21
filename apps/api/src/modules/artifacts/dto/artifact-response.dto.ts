@@ -41,7 +41,8 @@ export class ArtifactResponseDto {
 
   @ApiProperty({
     type: String,
-    description: 'Identifier of the agent that produced the artifact (null if unassigned)',
+    description:
+      'Identifier of the agent that produced the artifact (null if unassigned)',
     example: '018f3a9e-0000-7000-8000-000000000004',
     nullable: true,
   })
@@ -54,7 +55,8 @@ export class ArtifactResponseDto {
   readonly title!: string;
 
   @ApiProperty({
-    description: "Classification type ('document', 'code', 'file', 'structured')",
+    description:
+      "Classification type ('document', 'code', 'file', 'structured')",
     example: 'document',
   })
   readonly type!: string;
@@ -107,4 +109,3 @@ export class ArtifactResponseDto {
  * Readonly view of {@link ArtifactResponseDto}.
  */
 export type ArtifactResponse = Readonly<ArtifactResponseDto>;
-

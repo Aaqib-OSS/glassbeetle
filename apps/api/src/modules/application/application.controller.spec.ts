@@ -112,9 +112,9 @@ describe('ApplicationController', () => {
         controller.reset({ confirm: 'false' as any }),
       ).rejects.toThrow(BadRequestException);
 
-      await expect(
-        controller.reset({ confirm: 'no' as any }),
-      ).rejects.toThrow(BadRequestException);
+      await expect(controller.reset({ confirm: 'no' as any })).rejects.toThrow(
+        BadRequestException,
+      );
     });
   });
 });

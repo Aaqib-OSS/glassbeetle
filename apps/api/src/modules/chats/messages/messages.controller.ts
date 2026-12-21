@@ -109,7 +109,8 @@ export class MessagesController {
     example: '018f3a9e-0000-7000-8000-000000000001',
   })
   @ApiCreatedResponse({
-    description: 'The message was successfully persisted with its assigned sequence number',
+    description:
+      'The message was successfully persisted with its assigned sequence number',
     type: MessageResponseDto,
   })
   @ApiBadRequestResponse({

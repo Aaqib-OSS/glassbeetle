@@ -108,7 +108,8 @@ export class ResetApplicationResponseDto {
   message!: string;
 
   @ApiProperty({
-    description: 'Detailed summary of cleared entities and preserved components.',
+    description:
+      'Detailed summary of cleared entities and preserved components.',
     type: ResetSummaryDto,
   })
   cleared!: ResetSummaryDto;

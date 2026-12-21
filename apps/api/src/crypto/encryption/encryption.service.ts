@@ -1,11 +1,24 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname } from 'node:path';
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { Injectable, Optional } from '@nestjs/common';
 import { AppConfigService } from '../../config/app-config.service.js';
-import { resolveDefaultDataDir, resolveDefaultMasterKeyPath } from '../../config/data-dir.js';
+import {
+  resolveDefaultDataDir,
+  resolveDefaultMasterKeyPath,
+} from '../../config/data-dir.js';
 import { DecryptionError, KeyManagementError } from './encryption.errors.js';
-import type { EncryptedData, EncryptionServiceOptions, MaskKeyOptions } from './encryption.types.js';
+import type {
+  EncryptedData,
+  EncryptionServiceOptions,
+  MaskKeyOptions,
+} from './encryption.types.js';
 import { maskKey } from './mask-key.js';
 
 /**
@@ -216,7 +229,9 @@ export class EncryptionService {
     }
 
     if (encBuf.length < MIN_ENCRYPTED_VALUE_LENGTH) {
-      throw new DecryptionError('Decryption failed: invalid ciphertext payload');
+      throw new DecryptionError(
+        'Decryption failed: invalid ciphertext payload',
+      );
     }
 
     const version = encBuf[0];
@@ -377,7 +392,10 @@ export class EncryptionService {
     }
 
     const trimmed = rawKey.trim();
-    return this.parseAndValidateKey(Buffer.from(trimmed), 'provided string key');
+    return this.parseAndValidateKey(
+      Buffer.from(trimmed),
+      'provided string key',
+    );
   }
 
   /**

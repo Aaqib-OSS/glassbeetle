@@ -4,12 +4,7 @@ import type { AdapterMessage } from './messages.js';
  * Standardised reason why generation finished.
  */
 export type FinishReason =
-  | 'stop'
-  | 'length'
-  | 'tool_calls'
-  | 'content_filter'
-  | 'abort'
-  | 'other';
+  'stop' | 'length' | 'tool_calls' | 'content_filter' | 'abort' | 'other';
 
 /**
  * Normalised token usage metrics reported by an LLM provider.

@@ -127,7 +127,10 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       ':memory:';
     this.currentDbPath = resolvedPath;
 
-    if (resolvedPath !== ':memory:' && !resolvedPath.startsWith('file::memory:')) {
+    if (
+      resolvedPath !== ':memory:' &&
+      !resolvedPath.startsWith('file::memory:')
+    ) {
       const dir = dirname(resolvedPath);
       mkdirSync(dir, { recursive: true });
     }
@@ -140,7 +143,6 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     runMigrations(this.dbInstance);
     this.sweepStrandedMessages();
   }
-
 
   /**
    * Verifies that SQLite JSON1 functions are available and functional.
@@ -208,7 +210,6 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
    * Cleanly closes the database connection.
    */
   public close(): void {
-
     if (this.dbInstance?.open) {
       this.dbInstance.close();
     }
@@ -257,9 +258,8 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     if (params === undefined) {
       return stmt.get() as T | undefined;
     }
-    return (
-      Array.isArray(params) ? stmt.get(...params) : stmt.get(params)
-    ) as T | undefined;
+    return (Array.isArray(params) ? stmt.get(...params) : stmt.get(params)) as
+      T | undefined;
   }
 
   /**
@@ -289,10 +289,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
    * @param params - Bound values, positional as an array or named as an object.
    * @returns The number of affected rows and the last inserted rowid.
    */
-  public run(
-    sql: string,
-    params?: any[] | Record<string, any>,
-  ): RunResult {
+  public run(sql: string, params?: any[] | Record<string, any>): RunResult {
     const stmt = this.db.prepare(sql);
     const result =
       params === undefined

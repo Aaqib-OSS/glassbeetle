@@ -66,10 +66,16 @@ export class PaginatedResponseDto<T> implements PaginatedResponse<T> {
   @ApiProperty({ isArray: true, description: 'Items in the current page' })
   readonly items!: readonly T[];
 
-  @ApiProperty({ example: 42, description: 'Total number of items matching filters' })
+  @ApiProperty({
+    example: 42,
+    description: 'Total number of items matching filters',
+  })
   readonly total!: number;
 
-  @ApiProperty({ example: 50, description: 'Maximum number of items returned per page' })
+  @ApiProperty({
+    example: 50,
+    description: 'Maximum number of items returned per page',
+  })
   readonly limit!: number;
 
   @ApiProperty({ example: 0, description: 'Offset of the first item returned' })

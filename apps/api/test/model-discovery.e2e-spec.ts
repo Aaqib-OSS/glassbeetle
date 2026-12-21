@@ -857,7 +857,10 @@ describe('Model discovery endpoint (POST /api/v1/providers/:providerId/models/di
         .send({ apiKey: 'sk-ant-test-key-mock' })
         .expect(200);
 
-      adapterFactory.register('anthropic', (config) => new AnthropicAdapter(config));
+      adapterFactory.register(
+        'anthropic',
+        (config) => new AnthropicAdapter(config),
+      );
 
       const mockAnthropicResponse = {
         data: [
@@ -882,9 +885,11 @@ describe('Model discovery endpoint (POST /api/v1/providers/:providerId/models/di
         has_more: false,
       };
 
-      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-        new Response(JSON.stringify(mockAnthropicResponse), { status: 200 }),
-      );
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify(mockAnthropicResponse), { status: 200 }),
+        );
 
       const res = await testApp
         .request()

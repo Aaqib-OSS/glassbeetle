@@ -54,7 +54,10 @@ describe('RestoreBackupDto', () => {
   });
 
   it('fails validation when unexpected fields are present', async () => {
-    const errors = await validateBodyDto({ confirm: 'true', unknownField: 'evil' });
+    const errors = await validateBodyDto({
+      confirm: 'true',
+      unknownField: 'evil',
+    });
     expect(errors.length).toBeGreaterThan(0);
     expect(errors.some((e) => e.property === 'unknownField')).toBe(true);
   });
@@ -81,4 +84,3 @@ describe('RestoreBackupQueryDto', () => {
     expect(errors.length).toBeGreaterThan(0);
   });
 });
-

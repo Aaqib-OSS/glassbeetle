@@ -1,9 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { newId } from '../../../common/persistence/identifiers.js';
 import { nowIso } from '../../../common/persistence/timestamps.js';
-import {
-  NEITHER_CONTENT_NOR_FILE_ERROR_MESSAGE,
-} from './artifact-validators.js';
+import { NEITHER_CONTENT_NOR_FILE_ERROR_MESSAGE } from './artifact-validators.js';
 import type { ArtifactResponseDto } from './artifact-response.dto.js';
 import type { ArtifactVersionResponseDto } from './artifact-version-response.dto.js';
 import type { CreateArtifactDto } from './create-artifact.dto.js';

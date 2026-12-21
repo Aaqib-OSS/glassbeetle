@@ -55,7 +55,10 @@ export class ExampleOpenAiCompatibleAdapter implements ModelAdapter {
 
   constructor(config: AdapterConfig, options?: ExampleAdapterOptions) {
     // Fallback to official endpoint if no custom baseUrl provided
-    this.baseUrl = (config.baseUrl || 'https://api.openai.com/v1').replace(/\/+$/, '');
+    this.baseUrl = (config.baseUrl || 'https://api.openai.com/v1').replace(
+      /\/+$/,
+      '',
+    );
     this.apiKey = config.apiKey;
     this.defaultModel = config.modelIdentifier || 'gpt-4o';
     this.timeoutMs = options?.timeoutMs ?? EXAMPLE_DEFAULT_TIMEOUT_MS;
@@ -74,7 +77,11 @@ export class ExampleOpenAiCompatibleAdapter implements ModelAdapter {
     const json = (await res.json()) as {
       model: string;
       choices: { message: { content: string }; finish_reason: string }[];
-      usage: { prompt_tokens: number; completion_tokens: number; total_tokens: number };
+      usage: {
+        prompt_tokens: number;
+        completion_tokens: number;
+        total_tokens: number;
+      };
     };
 
     const choice = json.choices[0];
@@ -102,7 +109,10 @@ export class ExampleOpenAiCompatibleAdapter implements ModelAdapter {
     const res = await this.executeFetch('/chat/completions', payload, options);
 
     if (!res.body) {
-      throw new ProviderUnavailableError('Response body is empty', 'openai_compatible');
+      throw new ProviderUnavailableError(
+        'Response body is empty',
+        'openai_compatible',
+      );
     }
 
     const reader = res.body.getReader();
@@ -166,7 +176,10 @@ export class ExampleOpenAiCompatibleAdapter implements ModelAdapter {
   /**
    * Builds the vendor wire payload, normalising top-level system prompt.
    */
-  private buildPayload(request: CompletionRequest, stream: boolean): Record<string, unknown> {
+  private buildPayload(
+    request: CompletionRequest,
+    stream: boolean,
+  ): Record<string, unknown> {
     const wireMessages: { role: string; content: string }[] = [];
 
     // Translate top-level systemPrompt to first message
@@ -216,9 +229,14 @@ export class ExampleOpenAiCompatibleAdapter implements ModelAdapter {
 
     if (signal) {
       if (signal.aborted) {
-        throw new RequestAbortedError('Request was aborted', 'openai_compatible');
+        throw new RequestAbortedError(
+          'Request was aborted',
+          'openai_compatible',
+        );
       }
-      signal.addEventListener('abort', () => controller.abort(), { once: true });
+      signal.addEventListener('abort', () => controller.abort(), {
+        once: true,
+      });
     }
 
     timeoutId = setTimeout(() => {
@@ -252,10 +270,17 @@ export class ExampleOpenAiCompatibleAdapter implements ModelAdapter {
         );
       }
 
-      if (signal?.aborted || (err instanceof Error && err.name === 'AbortError')) {
-        throw new RequestAbortedError('Request was aborted', 'openai_compatible', {
-          cause: err,
-        });
+      if (
+        signal?.aborted ||
+        (err instanceof Error && err.name === 'AbortError')
+      ) {
+        throw new RequestAbortedError(
+          'Request was aborted',
+          'openai_compatible',
+          {
+            cause: err,
+          },
+        );
       }
 
       const rawMsg = err instanceof Error ? err.message : String(err);
@@ -305,7 +330,9 @@ export class ExampleOpenAiCompatibleAdapter implements ModelAdapter {
     return message.split(this.apiKey).join('[REDACTED]');
   }
 
-  private mapFinishReason(reason?: string): 'stop' | 'length' | 'tool_calls' | 'content_filter' | 'other' {
+  private mapFinishReason(
+    reason?: string,
+  ): 'stop' | 'length' | 'tool_calls' | 'content_filter' | 'other' {
     switch (reason) {
       case 'stop':
         return 'stop';

@@ -140,11 +140,14 @@ export class OllamaAdapter implements ModelAdapter {
     private readonly config: AdapterConfig,
     options?: OllamaAdapterOptions,
   ) {
-    const rawBaseUrl = (config.baseUrl?.trim() || OLLAMA_DEFAULT_BASE_URL).replace(/\/+$/, '');
+    const rawBaseUrl = (
+      config.baseUrl?.trim() || OLLAMA_DEFAULT_BASE_URL
+    ).replace(/\/+$/, '');
     this.baseUrl = rawBaseUrl;
     this.apiKey = config.apiKey?.trim() || undefined;
     this.defaultModel = config.modelIdentifier?.trim() || OLLAMA_DEFAULT_MODEL;
-    this.connectTimeoutMs = options?.connectTimeoutMs ?? OLLAMA_DEFAULT_CONNECT_TIMEOUT_MS;
+    this.connectTimeoutMs =
+      options?.connectTimeoutMs ?? OLLAMA_DEFAULT_CONNECT_TIMEOUT_MS;
     this.generationTimeoutMs =
       options?.generationTimeoutMs ?? OLLAMA_DEFAULT_GENERATION_TIMEOUT_MS;
     this.logger = options?.logger;
@@ -166,7 +169,9 @@ export class OllamaAdapter implements ModelAdapter {
     const url = `${this.baseUrl}/api/chat`;
     const headers = this.buildHeaders(options?.headers);
 
-    this.logDebug(`Executing Ollama complete for model "${targetModel}" at ${url}`);
+    this.logDebug(
+      `Executing Ollama complete for model "${targetModel}" at ${url}`,
+    );
 
     const res = await this.executeFetch(
       url,
@@ -223,7 +228,9 @@ export class OllamaAdapter implements ModelAdapter {
     const url = `${this.baseUrl}/api/chat`;
     const headers = this.buildHeaders(options?.headers);
 
-    this.logDebug(`Executing Ollama stream for model "${targetModel}" at ${url}`);
+    this.logDebug(
+      `Executing Ollama stream for model "${targetModel}" at ${url}`,
+    );
 
     const res = await this.executeFetch(
       url,
@@ -287,7 +294,11 @@ export class OllamaAdapter implements ModelAdapter {
           sawAnyEvent = true;
 
           if (chunk.error) {
-            const mappedError = this.mapError(res.status, chunk.error, targetModel);
+            const mappedError = this.mapError(
+              res.status,
+              chunk.error,
+              targetModel,
+            );
             yield {
               type: 'error',
               error: mappedError,
@@ -557,7 +568,9 @@ export class OllamaAdapter implements ModelAdapter {
       if (!isConnected) {
         connectTimedOut = true;
         controller.abort(
-          new Error(`Connection to Ollama timed out after ${this.connectTimeoutMs}ms`),
+          new Error(
+            `Connection to Ollama timed out after ${this.connectTimeoutMs}ms`,
+          ),
         );
       }
     }, this.connectTimeoutMs);
@@ -568,7 +581,9 @@ export class OllamaAdapter implements ModelAdapter {
       generationTimer = setTimeout(() => {
         generationTimedOut = true;
         controller.abort(
-          new Error(`Ollama generation timed out after ${this.generationTimeoutMs}ms`),
+          new Error(
+            `Ollama generation timed out after ${this.generationTimeoutMs}ms`,
+          ),
         );
       }, this.generationTimeoutMs);
     }
@@ -722,12 +737,18 @@ export class OllamaAdapter implements ModelAdapter {
 
     // 4. Rate limit (if Ollama is behind rate-limited proxy)
     if (status === 429) {
-      return new RateLimitError(`Ollama rate limit exceeded: ${safeMessage}`, 'ollama');
+      return new RateLimitError(
+        `Ollama rate limit exceeded: ${safeMessage}`,
+        'ollama',
+      );
     }
 
     // 5. Invalid request
     if (status === 400) {
-      return new InvalidRequestError(`Ollama rejected request: ${safeMessage}`, 'ollama');
+      return new InvalidRequestError(
+        `Ollama rejected request: ${safeMessage}`,
+        'ollama',
+      );
     }
 
     // 6. Server / generic errors
@@ -754,10 +775,12 @@ export class OllamaAdapter implements ModelAdapter {
   /**
    * Constructs request headers, attaching Authorization header only if an API key is configured.
    */
-  private buildHeaders(customHeaders?: Record<string, string>): Record<string, string> {
+  private buildHeaders(
+    customHeaders?: Record<string, string>,
+  ): Record<string, string> {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
-      ...(customHeaders),
+      ...customHeaders,
     };
 
     if (this.apiKey) {

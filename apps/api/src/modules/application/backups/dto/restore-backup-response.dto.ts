@@ -5,7 +5,8 @@ import { ApiProperty } from '@nestjs/swagger';
  */
 export class RestoreCredentialsOutcomeDto {
   @ApiProperty({
-    description: 'Whether the restored database contains any encrypted provider credentials.',
+    description:
+      'Whether the restored database contains any encrypted provider credentials.',
     example: true,
   })
   hasCredentials!: boolean;
@@ -25,8 +26,10 @@ export class RestoreCredentialsOutcomeDto {
   requiresReentry!: boolean;
 
   @ApiProperty({
-    description: 'Explanatory message describing credential state and necessary action.',
-    example: 'Provider credentials successfully verified with the active master key.',
+    description:
+      'Explanatory message describing credential state and necessary action.',
+    example:
+      'Provider credentials successfully verified with the active master key.',
   })
   message!: string;
 }
@@ -51,13 +54,15 @@ export class RestoreBackupResponseDto {
   restoredAt!: string;
 
   @ApiProperty({
-    description: 'Whether the SQLite database was successfully replaced and reopened.',
+    description:
+      'Whether the SQLite database was successfully replaced and reopened.',
     example: true,
   })
   databaseRestored!: boolean;
 
   @ApiProperty({
-    description: 'Number of files restored to the application file storage tree.',
+    description:
+      'Number of files restored to the application file storage tree.',
     example: 42,
   })
   filesRestored!: number;
@@ -75,13 +80,15 @@ export class RestoreBackupResponseDto {
   appVersion!: string;
 
   @ApiProperty({
-    description: 'Detailed outcome of provider credential verification after restore.',
+    description:
+      'Detailed outcome of provider credential verification after restore.',
     type: RestoreCredentialsOutcomeDto,
   })
   credentials!: RestoreCredentialsOutcomeDto;
 
   @ApiProperty({
-    description: 'Convenience flag indicating whether provider credentials must be re-entered.',
+    description:
+      'Convenience flag indicating whether provider credentials must be re-entered.',
     example: false,
   })
   requiresCredentialReentry!: boolean;
@@ -96,7 +103,9 @@ export class RestoreBackupResponseDto {
   @ApiProperty({
     description: 'Plain-language checklist of actions the user must now take.',
     type: [String],
-    example: ['Restart the application to reload running services with the restored state.'],
+    example: [
+      'Restart the application to reload running services with the restored state.',
+    ],
   })
   actionsRequired!: string[];
 
@@ -106,4 +115,3 @@ export class RestoreBackupResponseDto {
   })
   message!: string;
 }
-

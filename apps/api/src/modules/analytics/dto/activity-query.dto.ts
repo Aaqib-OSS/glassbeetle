@@ -92,4 +92,3 @@ export class ActivityQueryDto {
   @IsString()
   readonly timezone?: string;
 }
-

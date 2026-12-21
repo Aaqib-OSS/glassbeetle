@@ -118,34 +118,37 @@ describe('GET /api/v1/application/backup-policy/status (e2e)', () => {
     // The run fails because chmod made the target unwritable. chmod cannot
     // take write access away on NTFS (there it takes an ACL, icacls /deny,
     // which this suite does not set), and root ignores the mode bits.
-    it.runIf(chmodRevokesWrite)('reports consecutiveFailures and a path-stripped lastRunError', async () => {
-      testApp.db.run(
-        `UPDATE backup_policy
+    it.runIf(chmodRevokesWrite)(
+      'reports consecutiveFailures and a path-stripped lastRunError',
+      async () => {
+        testApp.db.run(
+          `UPDATE backup_policy
          SET enabled = 1, frequency = 'daily', retention_count = 7, target_directory = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
          WHERE id = 1`,
-        [targetDir],
-      );
-      fs.chmodSync(targetDir, 0o500);
+          [targetDir],
+        );
+        fs.chmodSync(targetDir, 0o500);
 
-      const result = await scheduler.checkAndRunScheduledBackup();
-      expect(result.status).toBe('failed');
+        const result = await scheduler.checkAndRunScheduledBackup();
+        expect(result.status).toBe('failed');
 
-      const response = await testApp
-        .request()
-        .get('/api/v1/application/backup-policy/status')
-        .expect(200);
+        const response = await testApp
+          .request()
+          .get('/api/v1/application/backup-policy/status')
+          .expect(200);
 
-      expect(response.body).toMatchObject({
-        isRunning: false,
-        lastRunStatus: 'failure',
-        lastRunError: 'Backup target directory is not writable',
-        code: 'TARGET_DIRECTORY_NOT_WRITABLE',
-        consecutiveFailures: 1,
-      });
-      expect(response.body.lastRunAttemptAt).toEqual(expect.any(String));
-      expect(response.body.lastSuccessfulRunAt).toBeNull();
-      expect(JSON.stringify(response.body)).not.toContain(targetDir);
-      expect(JSON.stringify(response.body)).not.toContain(testApp.dataDir);
-    });
+        expect(response.body).toMatchObject({
+          isRunning: false,
+          lastRunStatus: 'failure',
+          lastRunError: 'Backup target directory is not writable',
+          code: 'TARGET_DIRECTORY_NOT_WRITABLE',
+          consecutiveFailures: 1,
+        });
+        expect(response.body.lastRunAttemptAt).toEqual(expect.any(String));
+        expect(response.body.lastSuccessfulRunAt).toBeNull();
+        expect(JSON.stringify(response.body)).not.toContain(targetDir);
+        expect(JSON.stringify(response.body)).not.toContain(testApp.dataDir);
+      },
+    );
   });
 });

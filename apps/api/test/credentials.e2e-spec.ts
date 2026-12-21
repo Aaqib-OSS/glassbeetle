@@ -1,6 +1,14 @@
 import http from 'node:http';
 import https from 'node:https';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { createTestApp, type TestApp } from './harness/index.js';
 
 describe('Provider credentials endpoints (e2e)', () => {
@@ -57,7 +65,9 @@ describe('Provider credentials endpoints (e2e)', () => {
   // 2. GET /api/v1/providers/:providerId/credential
   describe('GET /api/v1/providers/:providerId/credential', () => {
     it('returns 404 when provider exists but has no credential configured', async () => {
-      const provider = testApp.fixtures.createProvider({ name: 'Uncredentialed Provider' });
+      const provider = testApp.fixtures.createProvider({
+        name: 'Uncredentialed Provider',
+      });
 
       const res = await testApp
         .request()
@@ -70,7 +80,9 @@ describe('Provider credentials endpoints (e2e)', () => {
     });
 
     it('returns 200 with metadata when credential is configured', async () => {
-      const provider = testApp.fixtures.createProvider({ name: 'Anthropic Provider' });
+      const provider = testApp.fixtures.createProvider({
+        name: 'Anthropic Provider',
+      });
       const secret = 'sk-ant-api03-abcdef12345678904f2a';
 
       // Set via PUT
@@ -168,7 +180,9 @@ describe('Provider credentials endpoints (e2e)', () => {
       expect(res.body.statusCode).toBe(400);
       expect(res.body.code).toBe('BAD_REQUEST');
       expect(res.body.details).toEqual(
-        expect.arrayContaining([expect.stringContaining('property disallowedField should not exist')]),
+        expect.arrayContaining([
+          expect.stringContaining('property disallowedField should not exist'),
+        ]),
       );
     });
   });
@@ -196,7 +210,9 @@ describe('Provider credentials endpoints (e2e)', () => {
         masked_preview: string;
         created_at: string;
         updated_at: string;
-      }>('SELECT * FROM provider_credentials WHERE provider_id = ?', [provider.id]);
+      }>('SELECT * FROM provider_credentials WHERE provider_id = ?', [
+        provider.id,
+      ]);
 
       expect(row).toBeDefined();
       expect(row?.provider_id).toBe(provider.id);
@@ -239,7 +255,10 @@ describe('Provider credentials endpoints (e2e)', () => {
       const firstRow = testApp.db.get<{
         encrypted_value: Buffer;
         nonce: Buffer;
-      }>('SELECT encrypted_value, nonce FROM provider_credentials WHERE provider_id = ?', [provider.id]);
+      }>(
+        'SELECT encrypted_value, nonce FROM provider_credentials WHERE provider_id = ?',
+        [provider.id],
+      );
 
       // Second write with the exact same plaintext value
       await testApp
@@ -251,12 +270,17 @@ describe('Provider credentials endpoints (e2e)', () => {
       const secondRow = testApp.db.get<{
         encrypted_value: Buffer;
         nonce: Buffer;
-      }>('SELECT encrypted_value, nonce FROM provider_credentials WHERE provider_id = ?', [provider.id]);
+      }>(
+        'SELECT encrypted_value, nonce FROM provider_credentials WHERE provider_id = ?',
+        [provider.id],
+      );
 
       // Nonce must be freshly generated (never reused)
       expect(firstRow?.nonce.equals(secondRow!.nonce)).toBe(false);
       // Ciphertext must differ because of different nonces
-      expect(firstRow?.encrypted_value.equals(secondRow!.encrypted_value)).toBe(false);
+      expect(firstRow?.encrypted_value.equals(secondRow!.encrypted_value)).toBe(
+        false,
+      );
     });
 
     it('upserts: replacing existing credential leaves only one row and refreshes updatedAt', async () => {
@@ -279,7 +303,10 @@ describe('Provider credentials endpoints (e2e)', () => {
         .expect(200);
 
       // Verify only 1 row exists
-      const rows = testApp.db.all('SELECT * FROM provider_credentials WHERE provider_id = ?', [provider.id]);
+      const rows = testApp.db.all(
+        'SELECT * FROM provider_credentials WHERE provider_id = ?',
+        [provider.id],
+      );
       expect(rows).toHaveLength(1);
 
       // Masked preview reflects new value
@@ -334,7 +361,9 @@ describe('Provider credentials endpoints (e2e)', () => {
     });
 
     it('is idempotent: returns 204 when deleting on a provider with no credential configured', async () => {
-      const provider = testApp.fixtures.createProvider({ name: 'No Credential' });
+      const provider = testApp.fixtures.createProvider({
+        name: 'No Credential',
+      });
 
       // First delete
       await testApp
@@ -416,23 +445,33 @@ describe('Provider credentials endpoints (e2e)', () => {
       const provider = testApp.fixtures.createProvider();
       const logChunks: string[] = [];
 
-      const stdoutSpy = vi.spyOn(process.stdout, 'write').mockImplementation((chunk: any) => {
-        logChunks.push(String(chunk));
-        return true;
-      });
-      const stderrSpy = vi.spyOn(process.stderr, 'write').mockImplementation((chunk: any) => {
-        logChunks.push(String(chunk));
-        return true;
-      });
-      const consoleLogSpy = vi.spyOn(console, 'log').mockImplementation((...args: any[]) => {
-        logChunks.push(args.map(String).join(' '));
-      });
-      const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation((...args: any[]) => {
-        logChunks.push(args.map(String).join(' '));
-      });
-      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation((...args: any[]) => {
-        logChunks.push(args.map(String).join(' '));
-      });
+      const stdoutSpy = vi
+        .spyOn(process.stdout, 'write')
+        .mockImplementation((chunk: any) => {
+          logChunks.push(String(chunk));
+          return true;
+        });
+      const stderrSpy = vi
+        .spyOn(process.stderr, 'write')
+        .mockImplementation((chunk: any) => {
+          logChunks.push(String(chunk));
+          return true;
+        });
+      const consoleLogSpy = vi
+        .spyOn(console, 'log')
+        .mockImplementation((...args: any[]) => {
+          logChunks.push(args.map(String).join(' '));
+        });
+      const consoleWarnSpy = vi
+        .spyOn(console, 'warn')
+        .mockImplementation((...args: any[]) => {
+          logChunks.push(args.map(String).join(' '));
+        });
+      const consoleErrorSpy = vi
+        .spyOn(console, 'error')
+        .mockImplementation((...args: any[]) => {
+          logChunks.push(args.map(String).join(' '));
+        });
 
       try {
         // PUT

@@ -401,10 +401,7 @@ describe('Projects Endpoints (e2e)', () => {
         .expect(204);
 
       // Verify row is gone
-      await testApp
-        .request()
-        .get(`/api/v1/projects/${project.id}`)
-        .expect(404);
+      await testApp.request().get(`/api/v1/projects/${project.id}`).expect(404);
     });
 
     it('returns 404 when deleting unknown project ID', async () => {
@@ -418,7 +415,9 @@ describe('Projects Endpoints (e2e)', () => {
     });
 
     it('asserts ON DELETE SET NULL cascade: deleting project leaves chats and artifacts intact with null projectId', async () => {
-      const project = testApp.fixtures.createProject({ name: 'Main Workspace' });
+      const project = testApp.fixtures.createProject({
+        name: 'Main Workspace',
+      });
       const chat = testApp.fixtures.createChat({
         project_id: project.id,
         title: 'Project Chat',
@@ -434,10 +433,9 @@ describe('Projects Endpoints (e2e)', () => {
         .expect(204);
 
       // Project row is deleted
-      const projectRow = testApp.db.get(
-        'SELECT * FROM projects WHERE id = ?',
-        [project.id],
-      );
+      const projectRow = testApp.db.get('SELECT * FROM projects WHERE id = ?', [
+        project.id,
+      ]);
       expect(projectRow).toBeUndefined();
 
       // Referencing chat survived with null project_id
@@ -499,38 +497,66 @@ describe('Projects Endpoints (e2e)', () => {
     ]);
 
     it('reads and removes an uploaded project image', async () => {
-      const project = testApp.fixtures.createProject({ name: 'Image lifecycle' });
+      const project = testApp.fixtures.createProject({
+        name: 'Image lifecycle',
+      });
       const path = `/api/v1/projects/${project.id}/image`;
 
-      await testApp.request().put(path).attach('file', validPng, 'cover.png').expect(200);
+      await testApp
+        .request()
+        .put(path)
+        .attach('file', validPng, 'cover.png')
+        .expect(200);
 
-      const image = await testApp.request().get(path).responseType('blob').expect(200);
+      const image = await testApp
+        .request()
+        .get(path)
+        .responseType('blob')
+        .expect(200);
       expect(image.headers['content-type']).toBe('image/png');
       expect(image.headers['x-content-type-options']).toBe('nosniff');
       expect(Buffer.compare(image.body, validPng)).toBe(0);
-      await testApp.request().get(path).set('If-None-Match', image.headers.etag).expect(304);
+      await testApp
+        .request()
+        .get(path)
+        .set('If-None-Match', image.headers.etag)
+        .expect(304);
 
       const row = testApp.db.get<{ image_path: string }>(
-        'SELECT image_path FROM projects WHERE id = ?', [project.id],
+        'SELECT image_path FROM projects WHERE id = ?',
+        [project.id],
       );
       await testApp.request().delete(path).expect(204);
-      expect(await testApp.app.get(FileStorageService).exists(row!.image_path)).toBe(false);
-      const result = await testApp.request().get(`/api/v1/projects/${project.id}`).expect(200);
+      expect(
+        await testApp.app.get(FileStorageService).exists(row!.image_path),
+      ).toBe(false);
+      const result = await testApp
+        .request()
+        .get(`/api/v1/projects/${project.id}`)
+        .expect(200);
       expect(result.body.hasImage).toBe(false);
       await testApp.request().get(path).expect(404);
       await testApp.request().delete(path).expect(204);
     });
 
     it('distinguishes missing projects and missing image files', async () => {
-      const missing = '/api/v1/projects/018f3a9e-0000-7000-8000-999999999999/image';
-      expect((await testApp.request().get(missing).expect(404)).body.code).toBe('PROJECT_NOT_FOUND');
-      expect((await testApp.request().delete(missing).expect(404)).body.code).toBe('PROJECT_NOT_FOUND');
+      const missing =
+        '/api/v1/projects/018f3a9e-0000-7000-8000-999999999999/image';
+      expect((await testApp.request().get(missing).expect(404)).body.code).toBe(
+        'PROJECT_NOT_FOUND',
+      );
+      expect(
+        (await testApp.request().delete(missing).expect(404)).body.code,
+      ).toBe('PROJECT_NOT_FOUND');
 
       const project = testApp.fixtures.createProject({ name: 'Missing image' });
       const path = `/api/v1/projects/${project.id}/image`;
-      expect((await testApp.request().get(path).expect(404)).body.code).toBe('IMAGE_NOT_FOUND');
+      expect((await testApp.request().get(path).expect(404)).body.code).toBe(
+        'IMAGE_NOT_FOUND',
+      );
       testApp.db.run('UPDATE projects SET image_path = ? WHERE id = ?', [
-        'project-images/never-written.png', project.id,
+        'project-images/never-written.png',
+        project.id,
       ]);
       const response = await testApp.request().get(path).expect(404);
       expect(response.body.code).toBe('IMAGE_NOT_FOUND');
@@ -567,7 +593,9 @@ describe('Projects Endpoints (e2e)', () => {
     });
 
     it('accepts upload with field name "image"', async () => {
-      const project = testApp.fixtures.createProject({ name: 'Field Image Project' });
+      const project = testApp.fixtures.createProject({
+        name: 'Field Image Project',
+      });
 
       const res = await testApp
         .request()
@@ -581,7 +609,9 @@ describe('Projects Endpoints (e2e)', () => {
 
     it('replaces an existing image, writes the new file and deletes the old file from storage', async () => {
       const fileStorage = testApp.app.get(FileStorageService);
-      const project = testApp.fixtures.createProject({ name: 'Replace Image Project' });
+      const project = testApp.fixtures.createProject({
+        name: 'Replace Image Project',
+      });
 
       // First upload
       await testApp
@@ -620,7 +650,9 @@ describe('Projects Endpoints (e2e)', () => {
     });
 
     it('rejects a non-image file disguised as image (magic bytes sniffing) with 415', async () => {
-      const project = testApp.fixtures.createProject({ name: 'Disguised Project' });
+      const project = testApp.fixtures.createProject({
+        name: 'Disguised Project',
+      });
       const textBuffer = Buffer.from('Just plain text disguised as PNG image');
 
       const res = await testApp
@@ -656,7 +688,9 @@ describe('Projects Endpoints (e2e)', () => {
     });
 
     it('rejects a file exceeding the maximum size limit with 413 Payload Too Large', async () => {
-      const project = testApp.fixtures.createProject({ name: 'Big Image Project' });
+      const project = testApp.fixtures.createProject({
+        name: 'Big Image Project',
+      });
       const hugeBuffer = Buffer.alloc(5 * 1024 * 1024 + 1024);
       validPng.copy(hugeBuffer, 0, 0, validPng.length);
 
@@ -671,7 +705,9 @@ describe('Projects Endpoints (e2e)', () => {
     });
 
     it('rejects request with no file attached with 400 Bad Request', async () => {
-      const project = testApp.fixtures.createProject({ name: 'No File Project' });
+      const project = testApp.fixtures.createProject({
+        name: 'No File Project',
+      });
 
       const res = await testApp
         .request()
@@ -684,7 +720,9 @@ describe('Projects Endpoints (e2e)', () => {
 
     it('stores file using server-generated UUIDv7 even if client filename has directory traversal ../', async () => {
       const fileStorage = testApp.app.get(FileStorageService);
-      const project = testApp.fixtures.createProject({ name: 'Traversal Project' });
+      const project = testApp.fixtures.createProject({
+        name: 'Traversal Project',
+      });
 
       await testApp
         .request()
@@ -715,7 +753,9 @@ describe('Projects Endpoints (e2e)', () => {
 
     it('integration test: delete project and assert the image file is cleaned up', async () => {
       const fileStorage = testApp.app.get(FileStorageService);
-      const project = testApp.fixtures.createProject({ name: 'Project to Delete' });
+      const project = testApp.fixtures.createProject({
+        name: 'Project to Delete',
+      });
 
       await testApp
         .request()
@@ -935,4 +975,3 @@ describe('Projects Endpoints (e2e)', () => {
     });
   });
 });
-

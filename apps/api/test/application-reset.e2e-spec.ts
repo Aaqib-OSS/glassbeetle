@@ -1,6 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { newId } from '../src/common/persistence/identifiers.js';
 import { nowIso } from '../src/common/persistence/timestamps.js';
 import { FileStorageService } from '../src/file-storage/file-storage.service.js';
@@ -150,15 +158,21 @@ describe('Application reset endpoint (e2e)', () => {
   describe('POST /api/v1/application/reset - Fully populated installation reset', () => {
     it('clears all user data, removes files, resets singletons, and preserves backups and master.key', async () => {
       // 1. Fully populate the installation
-      const prompt = testApp.fixtures.createSystemPrompt({ name: 'Dev Prompt' });
-      const provider = testApp.fixtures.createProvider({ name: 'Dev Provider' });
+      const prompt = testApp.fixtures.createSystemPrompt({
+        name: 'Dev Prompt',
+      });
+      const provider = testApp.fixtures.createProvider({
+        name: 'Dev Provider',
+      });
       const model = testApp.fixtures.createModel({ provider_id: provider.id });
       testApp.fixtures.createCredential(provider.id);
 
       // Upload stored files
       const pic = await fileStorageService.write(
         'pictures',
-        Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00]),
+        Buffer.from([
+          0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00,
+        ]),
         { extension: 'jpg' },
       );
       const projImg = await fileStorageService.write(
@@ -346,7 +360,9 @@ describe('Application reset endpoint (e2e)', () => {
     });
 
     it('preserves providers when keepProviders: true option is supplied', async () => {
-      const provider = testApp.fixtures.createProvider({ name: 'Keep Provider' });
+      const provider = testApp.fixtures.createProvider({
+        name: 'Keep Provider',
+      });
       testApp.fixtures.createModel({ provider_id: provider.id });
       testApp.fixtures.createCredential(provider.id);
       testApp.fixtures.createAgent({ name: 'Drop Agent' });
@@ -429,12 +445,14 @@ describe('Application reset endpoint (e2e)', () => {
       expect(count('agents')).toBe(1);
 
       // Spy on databaseService.run to fail mid-clearing
-      const dbSpy = vi.spyOn(testApp.db, 'run').mockImplementation((sql: string) => {
-        if (sql.includes('DELETE FROM agents')) {
-          throw new Error('Simulated SQLite fatal write error');
-        }
-        return (testApp.db as any).db.prepare(sql).run();
-      });
+      const dbSpy = vi
+        .spyOn(testApp.db, 'run')
+        .mockImplementation((sql: string) => {
+          if (sql.includes('DELETE FROM agents')) {
+            throw new Error('Simulated SQLite fatal write error');
+          }
+          return (testApp.db as any).db.prepare(sql).run();
+        });
 
       const response = await testApp
         .request()

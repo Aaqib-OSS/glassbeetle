@@ -85,10 +85,14 @@ describe('UpdateModelDto', () => {
 
     it('rejects negative or zero contextWindow', async () => {
       const resZero = await validateDto({ contextWindow: 0 });
-      expect(resZero.errors.some((e) => e.property === 'contextWindow')).toBe(true);
+      expect(resZero.errors.some((e) => e.property === 'contextWindow')).toBe(
+        true,
+      );
 
       const resNeg = await validateDto({ contextWindow: -100 });
-      expect(resNeg.errors.some((e) => e.property === 'contextWindow')).toBe(true);
+      expect(resNeg.errors.some((e) => e.property === 'contextWindow')).toBe(
+        true,
+      );
     });
 
     it('accepts 0 for defaultTemperature but rejects negative', async () => {
@@ -96,15 +100,21 @@ describe('UpdateModelDto', () => {
       expect(resZero.errors).toHaveLength(0);
 
       const resNeg = await validateDto({ defaultTemperature: -0.1 });
-      expect(resNeg.errors.some((e) => e.property === 'defaultTemperature')).toBe(true);
+      expect(
+        resNeg.errors.some((e) => e.property === 'defaultTemperature'),
+      ).toBe(true);
     });
 
     it('rejects negative or zero defaultMaxTokens', async () => {
       const resZero = await validateDto({ defaultMaxTokens: 0 });
-      expect(resZero.errors.some((e) => e.property === 'defaultMaxTokens')).toBe(true);
+      expect(
+        resZero.errors.some((e) => e.property === 'defaultMaxTokens'),
+      ).toBe(true);
 
       const resNeg = await validateDto({ defaultMaxTokens: -50 });
-      expect(resNeg.errors.some((e) => e.property === 'defaultMaxTokens')).toBe(true);
+      expect(resNeg.errors.some((e) => e.property === 'defaultMaxTokens')).toBe(
+        true,
+      );
     });
   });
 
@@ -118,7 +128,9 @@ describe('UpdateModelDto', () => {
     });
 
     it('rejects non-boolean value', async () => {
-      const { errors } = await validateDto({ enabled: 'true' as unknown as boolean });
+      const { errors } = await validateDto({
+        enabled: 'true' as unknown as boolean,
+      });
       const err = errors.find((e) => e.property === 'enabled');
       expect(err).toBeDefined();
     });

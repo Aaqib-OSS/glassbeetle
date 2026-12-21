@@ -167,7 +167,6 @@ describe('Agents OpenAPI specification', () => {
     });
   });
 
-
   describe('GET /api/v1/agents/{agentId}/picture', () => {
     it('documents a binary response rather than JSON', () => {
       const op = doc.paths['/api/v1/agents/{agentId}/picture'].get;

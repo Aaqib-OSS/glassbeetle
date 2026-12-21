@@ -119,7 +119,9 @@ export function normalizeProviderError(
   if (
     status === 499 ||
     (cause instanceof Error && cause.name === 'AbortError') ||
-    (typeof cause === 'object' && cause !== null && (cause as { code?: unknown }).code === 'ABORT_ERR')
+    (typeof cause === 'object' &&
+      cause !== null &&
+      (cause as { code?: unknown }).code === 'ABORT_ERR')
   ) {
     return new RequestAbortedError(
       'The model request was aborted.',
@@ -176,7 +178,11 @@ export function normalizeProviderError(
   // Extract a user-safe message from errorBody or rawMessage
   const extracted =
     input.rawMessage ??
-    extractSafeErrorMessage(errorBody, 'Provider request failed.', knownSecrets);
+    extractSafeErrorMessage(
+      errorBody,
+      'Provider request failed.',
+      knownSecrets,
+    );
   const safeMessage = redactSecrets(extracted, knownSecrets);
   const lowerMsg = safeMessage.toLowerCase();
 

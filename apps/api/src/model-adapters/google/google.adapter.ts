@@ -36,7 +36,8 @@ import type {
 /**
  * Standard Google Gemini API public base endpoint URL.
  */
-export const GOOGLE_DEFAULT_BASE_URL = 'https://generativelanguage.googleapis.com';
+export const GOOGLE_DEFAULT_BASE_URL =
+  'https://generativelanguage.googleapis.com';
 
 /**
  * Default Gemini model identifier when omitted from both request and provider configuration.
@@ -145,7 +146,9 @@ export class GoogleAdapter implements ModelAdapter {
     private readonly config: AdapterConfig,
     options?: GoogleAdapterOptions,
   ) {
-    const rawBaseUrl = (config.baseUrl?.trim() || GOOGLE_DEFAULT_BASE_URL).replace(/\/+$/, '');
+    const rawBaseUrl = (
+      config.baseUrl?.trim() || GOOGLE_DEFAULT_BASE_URL
+    ).replace(/\/+$/, '');
     this.baseUrl = rawBaseUrl;
     this.apiKey = config.apiKey?.trim() || undefined;
     this.defaultModel = config.modelIdentifier?.trim() || GOOGLE_DEFAULT_MODEL;
@@ -171,7 +174,9 @@ export class GoogleAdapter implements ModelAdapter {
     const url = this.resolveEndpointUrl(':generateContent', targetModel);
     const headers = this.buildHeaders(options?.headers);
 
-    this.logDebug(`Executing Gemini complete for model "${targetModel}" at ${this.sanitizeUrl(url)}`);
+    this.logDebug(
+      `Executing Gemini complete for model "${targetModel}" at ${this.sanitizeUrl(url)}`,
+    );
 
     const res = await this.executeFetch(
       url,
@@ -216,7 +221,9 @@ export class GoogleAdapter implements ModelAdapter {
     }
 
     const textContent = this.extractTextContent(candidate.content?.parts);
-    const reasoningContent = this.extractReasoningContent(candidate.content?.parts);
+    const reasoningContent = this.extractReasoningContent(
+      candidate.content?.parts,
+    );
 
     // If candidate has no text and was not marked normal stop
     if (!textContent && candidate.finishReason !== 'STOP') {
@@ -257,10 +264,14 @@ export class GoogleAdapter implements ModelAdapter {
   ): AsyncIterable<StreamEvent> {
     const payload = this.buildGenerateContentPayload(request);
     const targetModel = request.model?.trim() || this.defaultModel;
-    const url = this.resolveEndpointUrl(':streamGenerateContent', targetModel, { alt: 'sse' });
+    const url = this.resolveEndpointUrl(':streamGenerateContent', targetModel, {
+      alt: 'sse',
+    });
     const headers = this.buildHeaders(options?.headers);
 
-    this.logDebug(`Executing Gemini stream for model "${targetModel}" at ${this.sanitizeUrl(url)}`);
+    this.logDebug(
+      `Executing Gemini stream for model "${targetModel}" at ${this.sanitizeUrl(url)}`,
+    );
 
     const res = await this.executeFetch(
       url,
@@ -525,11 +536,15 @@ export class GoogleAdapter implements ModelAdapter {
           modelIdentifier,
           displayName: item.displayName || modelIdentifier,
           contextWindow:
-            typeof item.inputTokenLimit === 'number' ? item.inputTokenLimit : null,
+            typeof item.inputTokenLimit === 'number'
+              ? item.inputTokenLimit
+              : null,
           defaultTemperature:
             typeof item.temperature === 'number' ? item.temperature : null,
           defaultMaxTokens:
-            typeof item.outputTokenLimit === 'number' ? item.outputTokenLimit : null,
+            typeof item.outputTokenLimit === 'number'
+              ? item.outputTokenLimit
+              : null,
         });
       }
 
@@ -547,7 +562,9 @@ export class GoogleAdapter implements ModelAdapter {
   /**
    * Translates a normalised {@link CompletionRequest} into Gemini's wire payload.
    */
-  buildGenerateContentPayload(request: CompletionRequest): GeminiGenerateContentRequest {
+  buildGenerateContentPayload(
+    request: CompletionRequest,
+  ): GeminiGenerateContentRequest {
     const { systemInstruction, contents } = this.translateMessages(request);
 
     const payload: GeminiGenerateContentRequest = {
@@ -633,14 +650,20 @@ export class GoogleAdapter implements ModelAdapter {
     const contents: GeminiContent[] = [];
 
     for (const msg of nonSystemMessages) {
-      const role: 'user' | 'model' = msg.role === 'assistant' ? 'model' : 'user';
-      const formattedContent = msg.name ? `${msg.name}: ${msg.content}` : msg.content;
+      const role: 'user' | 'model' =
+        msg.role === 'assistant' ? 'model' : 'user';
+      const formattedContent = msg.name
+        ? `${msg.name}: ${msg.content}`
+        : msg.content;
 
       const previous = contents[contents.length - 1];
 
       if (previous && previous.role === role) {
         // Merge consecutive same-role turn by concatenating with double newline
-        if (previous.parts.length > 0 && typeof previous.parts[0].text === 'string') {
+        if (
+          previous.parts.length > 0 &&
+          typeof previous.parts[0].text === 'string'
+        ) {
           previous.parts[0].text = `${previous.parts[0].text}\n\n${formattedContent}`;
         } else {
           previous.parts.push({ text: formattedContent });
@@ -714,10 +737,12 @@ export class GoogleAdapter implements ModelAdapter {
   /**
    * Constructs request headers, including Google API key authentication when using header mode.
    */
-  private buildHeaders(customHeaders?: Record<string, string>): Record<string, string> {
+  private buildHeaders(
+    customHeaders?: Record<string, string>,
+  ): Record<string, string> {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
-      ...(customHeaders),
+      ...customHeaders,
     };
 
     if (this.apiKey && this.authMethod === 'header') {
@@ -742,7 +767,9 @@ export class GoogleAdapter implements ModelAdapter {
     if (this.timeoutMs > 0) {
       timeoutId = setTimeout(() => {
         timedOut = true;
-        controller.abort(new Error(`Gemini request timed out after ${this.timeoutMs}ms`));
+        controller.abort(
+          new Error(`Gemini request timed out after ${this.timeoutMs}ms`),
+        );
       }, this.timeoutMs);
     }
 
@@ -913,7 +940,11 @@ export class GoogleAdapter implements ModelAdapter {
       onUsage: (inputTokens?: number, outputTokens?: number) => void;
       onComplete: () => void;
       onParsed: () => void;
-      getUsage: () => { inputTokens: number; outputTokens: number; totalTokens: number };
+      getUsage: () => {
+        inputTokens: number;
+        outputTokens: number;
+        totalTokens: number;
+      };
       getModel: () => string;
       getFinishReason: () => FinishReason;
     },
@@ -947,7 +978,11 @@ export class GoogleAdapter implements ModelAdapter {
     if (parsed.error) {
       const errStatus = parsed.error.status || '';
       const errMsg = parsed.error.message || 'Gemini streaming error';
-      const mapped = this.mapErrorByStatus(parsed.error.code ?? 500, errMsg, errStatus);
+      const mapped = this.mapErrorByStatus(
+        parsed.error.code ?? 500,
+        errMsg,
+        errStatus,
+      );
       events.push({
         type: 'error',
         error: mapped,
@@ -1036,7 +1071,10 @@ export class GoogleAdapter implements ModelAdapter {
     ratings?: GeminiSafetyRating[],
   ): InvalidRequestError {
     const blockedCategories = ratings
-      ?.filter((r) => r.blocked || r.probability === 'HIGH' || r.probability === 'MEDIUM')
+      ?.filter(
+        (r) =>
+          r.blocked || r.probability === 'HIGH' || r.probability === 'MEDIUM',
+      )
       .map((r) => `${r.category} (${r.probability})`)
       .join(', ');
 
@@ -1049,7 +1087,9 @@ export class GoogleAdapter implements ModelAdapter {
   /**
    * Extracts text content from candidate parts, excluding reasoning/thought parts.
    */
-  private extractTextContent(parts?: Array<{ text?: string; thought?: boolean }>): string {
+  private extractTextContent(
+    parts?: Array<{ text?: string; thought?: boolean }>,
+  ): string {
     if (!parts) return '';
     return parts
       .filter((p) => !p.thought && typeof p.text === 'string')

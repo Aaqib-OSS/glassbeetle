@@ -1,7 +1,4 @@
-import {
-  normalizeTagsOnWrite,
-  parseTagsOnRead,
-} from '../../tags/index.js';
+import { normalizeTagsOnWrite, parseTagsOnRead } from '../../tags/index.js';
 import type {
   AgentMemoryResponseDto,
   AgentMemoryRow,

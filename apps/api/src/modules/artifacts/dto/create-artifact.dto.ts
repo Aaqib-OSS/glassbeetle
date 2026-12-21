@@ -47,7 +47,8 @@ export class CreateArtifactDto {
   title!: string;
 
   @ApiProperty({
-    description: "Classification of artifact product ('document', 'code', 'file', 'structured')",
+    description:
+      "Classification of artifact product ('document', 'code', 'file', 'structured')",
     example: 'document',
     enum: ALLOWED_ARTIFACT_TYPES,
   })
@@ -60,7 +61,8 @@ export class CreateArtifactDto {
 
   @ApiPropertyOptional({
     type: String,
-    description: 'MIME type describing artifact format (e.g. text/markdown, application/json)',
+    description:
+      'MIME type describing artifact format (e.g. text/markdown, application/json)',
     example: 'text/markdown',
     maxLength: MAX_ARTIFACT_MIME_TYPE_LENGTH,
     nullable: true,
@@ -102,7 +104,8 @@ export class CreateArtifactDto {
 
   @ApiPropertyOptional({
     type: String,
-    description: 'Identifier of the project this artifact belongs to (or null if unassigned)',
+    description:
+      'Identifier of the project this artifact belongs to (or null if unassigned)',
     example: '018f3a9e-0000-7000-8000-000000000002',
     nullable: true,
   })
@@ -150,22 +153,33 @@ export class CreateArtifactDto {
   @DisallowField('id is server-managed and cannot be supplied by the client')
   id?: unknown;
 
-  @DisallowField('version is server-managed and cannot be supplied by the client')
+  @DisallowField(
+    'version is server-managed and cannot be supplied by the client',
+  )
   version?: unknown;
 
-  @DisallowField('hasFile is a computed property and cannot be supplied by the client')
+  @DisallowField(
+    'hasFile is a computed property and cannot be supplied by the client',
+  )
   hasFile?: unknown;
 
-  @DisallowField('createdAt is server-managed and cannot be supplied by the client')
+  @DisallowField(
+    'createdAt is server-managed and cannot be supplied by the client',
+  )
   createdAt?: unknown;
 
-  @DisallowField('created_at is server-managed and cannot be supplied by the client')
+  @DisallowField(
+    'created_at is server-managed and cannot be supplied by the client',
+  )
   created_at?: unknown;
 
-  @DisallowField('updatedAt is server-managed and cannot be supplied by the client')
+  @DisallowField(
+    'updatedAt is server-managed and cannot be supplied by the client',
+  )
   updatedAt?: unknown;
 
-  @DisallowField('updated_at is server-managed and cannot be supplied by the client')
+  @DisallowField(
+    'updated_at is server-managed and cannot be supplied by the client',
+  )
   updated_at?: unknown;
 }
-

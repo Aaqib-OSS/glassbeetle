@@ -13,7 +13,8 @@ export const MODEL_SOURCES = ['discovered', 'manual'] as const;
  */
 export class ListProviderModelsQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({
-    description: 'Filter models by enabled status (?enabled=true or ?enabled=false)',
+    description:
+      'Filter models by enabled status (?enabled=true or ?enabled=false)',
     example: true,
   })
   @IsOptional()
@@ -22,7 +23,8 @@ export class ListProviderModelsQueryDto extends PaginationQueryDto {
   enabled?: boolean;
 
   @ApiPropertyOptional({
-    description: 'Filter models by source (?source=manual or ?source=discovered)',
+    description:
+      'Filter models by source (?source=manual or ?source=discovered)',
     enum: MODEL_SOURCES,
     example: 'manual',
   })

@@ -18,4 +18,3 @@ export class ListProjectsQueryDto extends PaginationQueryDto {
   @IsString()
   search?: string;
 }
-

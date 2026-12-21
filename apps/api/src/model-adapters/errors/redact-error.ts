@@ -20,11 +20,14 @@ const OPENAI_KEY_REGEX = /\bsk-[a-zA-Z0-9_-]{20,}\b/g;
 const ANTHROPIC_KEY_REGEX = /\bsk-ant-[a-zA-Z0-9_-]{15,}\b/g;
 const GOOGLE_KEY_REGEX = /\bAIza[0-9A-Za-z_-]{30,}\b/g;
 const BEARER_TOKEN_REGEX = /Bearer\s+[a-zA-Z0-9_.-]+/gi;
-const QUERY_PARAM_KEY_REGEX = /([?&](?:key|api[_-]?key|secret|token)=)[^&\s]+/gi;
+const QUERY_PARAM_KEY_REGEX =
+  /([?&](?:key|api[_-]?key|secret|token)=)[^&\s]+/gi;
 
 // Patterns for account, organization, and project identifiers that should not leak
-const ORG_IDENTIFIER_REGEX = /\b(?:org-[a-zA-Z0-9]{8,}|organization:\s*[a-zA-Z0-9_-]+)/gi;
-const ACCOUNT_IDENTIFIER_REGEX = /\b(?:acc-[a-zA-Z0-9]{8,}|account(?:_id)?:\s*[a-zA-Z0-9_-]+)/gi;
+const ORG_IDENTIFIER_REGEX =
+  /\b(?:org-[a-zA-Z0-9]{8,}|organization:\s*[a-zA-Z0-9_-]+)/gi;
+const ACCOUNT_IDENTIFIER_REGEX =
+  /\b(?:acc-[a-zA-Z0-9]{8,}|account(?:_id)?:\s*[a-zA-Z0-9_-]+)/gi;
 const PROJECT_IDENTIFIER_REGEX = /\b(?:projects\/|project\s+)\d{6,}\b/gi;
 const USER_IDENTIFIER_REGEX = /\buser(?:_id)?:\s*[a-zA-Z0-9_-]+\b/gi;
 
@@ -102,7 +105,11 @@ export function extractSafeErrorMessage(
     const trimmed = rawBody.trim();
     if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
       try {
-        return extractSafeErrorMessage(JSON.parse(trimmed), fallback, knownSecrets);
+        return extractSafeErrorMessage(
+          JSON.parse(trimmed),
+          fallback,
+          knownSecrets,
+        );
       } catch {
         // Not valid JSON, continue with string processing
       }
@@ -115,7 +122,8 @@ export function extractSafeErrorMessage(
     if (
       record.promptFeedback &&
       typeof record.promptFeedback === 'object' &&
-      (record.promptFeedback as Record<string, unknown>).blockReason === 'SAFETY'
+      (record.promptFeedback as Record<string, unknown>).blockReason ===
+        'SAFETY'
     ) {
       return 'Generation was blocked by Google Gemini safety filters.';
     }
@@ -151,7 +159,11 @@ export function extractSafeErrorMessage(
   let clean = redactSecrets(candidate.trim(), knownSecrets);
 
   // If the extracted candidate looks like an internal HTML error page or raw JSON blob, use fallback
-  if (clean.startsWith('<!DOCTYPE') || clean.startsWith('<html') || clean.startsWith('{"')) {
+  if (
+    clean.startsWith('<!DOCTYPE') ||
+    clean.startsWith('<html') ||
+    clean.startsWith('{"')
+  ) {
     return fallback;
   }
 

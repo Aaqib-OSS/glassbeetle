@@ -74,7 +74,8 @@ export class CreateChatDto {
 
   @ApiPropertyOptional({
     type: String,
-    description: 'Identifier of the project this chat belongs to (or null if unassigned)',
+    description:
+      'Identifier of the project this chat belongs to (or null if unassigned)',
     example: '018f3a9e-0000-7000-8000-000000000002',
     nullable: true,
   })
@@ -87,7 +88,8 @@ export class CreateChatDto {
 
   @ApiPropertyOptional({
     type: String,
-    description: 'Identifier of the owning agent (mutually exclusive with teamId)',
+    description:
+      'Identifier of the owning agent (mutually exclusive with teamId)',
     example: '018f3a9e-0000-7000-8000-000000000003',
     nullable: true,
   })
@@ -99,7 +101,8 @@ export class CreateChatDto {
 
   @ApiPropertyOptional({
     type: String,
-    description: 'Identifier of the owning team (mutually exclusive with agentId)',
+    description:
+      'Identifier of the owning team (mutually exclusive with agentId)',
     example: '018f3a9e-0000-7000-8000-000000000004',
     nullable: true,
   })
@@ -118,15 +121,23 @@ export class CreateChatDto {
   @DisallowField('id is server-managed and cannot be supplied by the client')
   id?: unknown;
 
-  @DisallowField('createdAt is server-managed and cannot be supplied by the client')
+  @DisallowField(
+    'createdAt is server-managed and cannot be supplied by the client',
+  )
   createdAt?: unknown;
 
-  @DisallowField('created_at is server-managed and cannot be supplied by the client')
+  @DisallowField(
+    'created_at is server-managed and cannot be supplied by the client',
+  )
   created_at?: unknown;
 
-  @DisallowField('updatedAt is server-managed and cannot be supplied by the client')
+  @DisallowField(
+    'updatedAt is server-managed and cannot be supplied by the client',
+  )
   updatedAt?: unknown;
 
-  @DisallowField('updated_at is server-managed and cannot be supplied by the client')
+  @DisallowField(
+    'updated_at is server-managed and cannot be supplied by the client',
+  )
   updated_at?: unknown;
 }

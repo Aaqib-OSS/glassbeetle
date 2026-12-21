@@ -97,20 +97,48 @@ describe('MessagesService', () => {
   describe('ordering by sequence', () => {
     it('orders by sequence ascending by default', async () => {
       const chat = fixtures.createChat();
-      fixtures.createMessage({ chat_id: chat.id, sequence: 1, content: 'First' });
-      fixtures.createMessage({ chat_id: chat.id, sequence: 2, content: 'Second' });
-      fixtures.createMessage({ chat_id: chat.id, sequence: 3, content: 'Third' });
+      fixtures.createMessage({
+        chat_id: chat.id,
+        sequence: 1,
+        content: 'First',
+      });
+      fixtures.createMessage({
+        chat_id: chat.id,
+        sequence: 2,
+        content: 'Second',
+      });
+      fixtures.createMessage({
+        chat_id: chat.id,
+        sequence: 3,
+        content: 'Third',
+      });
 
       const res = await service.findAll(chat.id, { limit: 50, offset: 0 });
       expect(res.items.map((m) => m.sequence)).toEqual([1, 2, 3]);
-      expect(res.items.map((m) => m.content)).toEqual(['First', 'Second', 'Third']);
+      expect(res.items.map((m) => m.content)).toEqual([
+        'First',
+        'Second',
+        'Third',
+      ]);
     });
 
     it('reverses order when order=desc is specified', async () => {
       const chat = fixtures.createChat();
-      fixtures.createMessage({ chat_id: chat.id, sequence: 1, content: 'First' });
-      fixtures.createMessage({ chat_id: chat.id, sequence: 2, content: 'Second' });
-      fixtures.createMessage({ chat_id: chat.id, sequence: 3, content: 'Third' });
+      fixtures.createMessage({
+        chat_id: chat.id,
+        sequence: 1,
+        content: 'First',
+      });
+      fixtures.createMessage({
+        chat_id: chat.id,
+        sequence: 2,
+        content: 'Second',
+      });
+      fixtures.createMessage({
+        chat_id: chat.id,
+        sequence: 3,
+        content: 'Third',
+      });
 
       const res = await service.findAll(chat.id, {
         limit: 50,
@@ -118,7 +146,11 @@ describe('MessagesService', () => {
         order: 'desc',
       });
       expect(res.items.map((m) => m.sequence)).toEqual([3, 2, 1]);
-      expect(res.items.map((m) => m.content)).toEqual(['Third', 'Second', 'First']);
+      expect(res.items.map((m) => m.content)).toEqual([
+        'Third',
+        'Second',
+        'First',
+      ]);
     });
 
     it('rejects an invalid sort field with 400 BadRequestException', async () => {
@@ -135,7 +167,11 @@ describe('MessagesService', () => {
 
     it('accepts explicitly sort=sequence', async () => {
       const chat = fixtures.createChat();
-      fixtures.createMessage({ chat_id: chat.id, sequence: 1, content: 'First' });
+      fixtures.createMessage({
+        chat_id: chat.id,
+        sequence: 1,
+        content: 'First',
+      });
 
       const res = await service.findAll(chat.id, {
         limit: 50,
@@ -150,7 +186,11 @@ describe('MessagesService', () => {
     it('supports offset pagination: first page, last page, and offset past the end', async () => {
       const chat = fixtures.createChat();
       for (let i = 1; i <= 5; i += 1) {
-        fixtures.createMessage({ chat_id: chat.id, sequence: i, content: `Message ${i}` });
+        fixtures.createMessage({
+          chat_id: chat.id,
+          sequence: i,
+          content: `Message ${i}`,
+        });
       }
 
       // First page
@@ -178,7 +218,11 @@ describe('MessagesService', () => {
       const chat = fixtures.createChat();
       const totalMessages = 10;
       for (let i = 1; i <= totalMessages; i += 1) {
-        fixtures.createMessage({ chat_id: chat.id, sequence: i, content: `Msg ${i}` });
+        fixtures.createMessage({
+          chat_id: chat.id,
+          sequence: i,
+          content: `Msg ${i}`,
+        });
       }
 
       const collectedMessages: number[] = [];
@@ -212,7 +256,11 @@ describe('MessagesService', () => {
       const chat = fixtures.createChat();
       const totalMessages = 10;
       for (let i = 1; i <= totalMessages; i += 1) {
-        fixtures.createMessage({ chat_id: chat.id, sequence: i, content: `Msg ${i}` });
+        fixtures.createMessage({
+          chat_id: chat.id,
+          sequence: i,
+          content: `Msg ${i}`,
+        });
       }
 
       const collectedMessages: number[] = [];
@@ -260,10 +308,30 @@ describe('MessagesService', () => {
   describe('filters (role, status, agentId)', () => {
     it('filters messages by role', async () => {
       const chat = fixtures.createChat();
-      fixtures.createMessage({ chat_id: chat.id, sequence: 1, role: 'user', content: 'User Q' });
-      fixtures.createMessage({ chat_id: chat.id, sequence: 2, role: 'assistant', content: 'Bot A' });
-      fixtures.createMessage({ chat_id: chat.id, sequence: 3, role: 'system', content: 'Sys Prompt' });
-      fixtures.createMessage({ chat_id: chat.id, sequence: 4, role: 'tool', content: 'Tool Result' });
+      fixtures.createMessage({
+        chat_id: chat.id,
+        sequence: 1,
+        role: 'user',
+        content: 'User Q',
+      });
+      fixtures.createMessage({
+        chat_id: chat.id,
+        sequence: 2,
+        role: 'assistant',
+        content: 'Bot A',
+      });
+      fixtures.createMessage({
+        chat_id: chat.id,
+        sequence: 3,
+        role: 'system',
+        content: 'Sys Prompt',
+      });
+      fixtures.createMessage({
+        chat_id: chat.id,
+        sequence: 4,
+        role: 'tool',
+        content: 'Tool Result',
+      });
 
       const userRes = await service.findAll(chat.id, { role: 'user' });
       expect(userRes.total).toBe(1);
@@ -317,7 +385,9 @@ describe('MessagesService', () => {
       expect(allRes.items[2].content).toBe('');
 
       // Filter by streaming
-      const streamingRes = await service.findAll(chat.id, { status: 'streaming' });
+      const streamingRes = await service.findAll(chat.id, {
+        status: 'streaming',
+      });
       expect(streamingRes.total).toBe(1);
       expect(streamingRes.items[0].status).toBe('streaming');
       expect(streamingRes.items[0].content).toBe('Partial ans...');
@@ -375,7 +445,9 @@ describe('MessagesService', () => {
       expect(msg1?.agentId).toBeNull();
 
       // Now filter by agentId="null" matches two messages
-      const resNullAfterDelete = await service.findAll(chat.id, { agentId: 'null' });
+      const resNullAfterDelete = await service.findAll(chat.id, {
+        agentId: 'null',
+      });
       expect(resNullAfterDelete.total).toBe(2);
     });
 
@@ -461,7 +533,11 @@ describe('MessagesService', () => {
       const list = await service.findAll(chat.id, {});
       expect(list.total).toBe(3);
       expect(list.items.map((m) => m.sequence)).toEqual([1, 2, 3]);
-      expect(list.items.map((m) => m.content)).toEqual(['Turn 1', 'Turn 2', 'Turn 3']);
+      expect(list.items.map((m) => m.content)).toEqual([
+        'Turn 1',
+        'Turn 2',
+        'Turn 3',
+      ]);
     });
 
     it('maintains independent sequence numbering for different chats', async () => {
@@ -530,7 +606,8 @@ describe('MessagesService', () => {
       } catch (err: any) {
         expect(err.getResponse()).toEqual({
           code: 'CHAT_NOT_FOUND',
-          message: 'Chat with ID "018f3a9e-0000-7000-8000-000000000099" not found',
+          message:
+            'Chat with ID "018f3a9e-0000-7000-8000-000000000099" not found',
         });
       }
     });
@@ -611,8 +688,13 @@ describe('MessagesService', () => {
 
       expect(results).toHaveLength(messageCount);
 
-      const assignedSequences = results.map((m) => m.sequence).sort((a, b) => a - b);
-      const expectedSequences = Array.from({ length: messageCount }, (_, i) => i + 1);
+      const assignedSequences = results
+        .map((m) => m.sequence)
+        .sort((a, b) => a - b);
+      const expectedSequences = Array.from(
+        { length: messageCount },
+        (_, i) => i + 1,
+      );
 
       expect(assignedSequences).toEqual(expectedSequences);
 
@@ -634,7 +716,9 @@ describe('MessagesService', () => {
       });
 
       await expect(
-        service.create(chat.id, { content: 'Will fail due to exhausted retries' }),
+        service.create(chat.id, {
+          content: 'Will fail due to exhausted retries',
+        }),
       ).rejects.toThrow(ConflictException);
 
       vi.restoreAllMocks();

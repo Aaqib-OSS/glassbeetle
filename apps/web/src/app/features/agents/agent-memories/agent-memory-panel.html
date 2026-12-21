@@ -4,7 +4,10 @@
       @if (!list.loadedOnce()) {
         <ng-container i18n>Loading…</ng-container>
       } @else {
-        <ng-container i18n>{list.total(), plural, =1 {1 entry · {{ agent().name }} only} other {{{ list.total() }} entries · {{ agent().name }} only}}</ng-container>
+        <ng-container i18n>{list.total(), plural,
+          =1 {1 entry · {{ agent().name }} only}
+          other {{{ list.total() }} entries · {{ agent().name }} only}
+        }</ng-container>
       }
     </ng-container>
     <button matButton="filled" panel-actions (click)="openEditor(null)" i18n>

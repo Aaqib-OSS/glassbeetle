@@ -27,11 +27,13 @@ describe('ProjectsService', () => {
     db.connect(':memory:');
     fixtures = new TestFixtures(db);
     fileStorage = {
-      write: vi.fn().mockImplementation(async (bucket: string, buffer: Buffer) => ({
-        reference: `${bucket}/018f3a9e-0000-7000-8000-000000000001.png`,
-        bytesWritten: buffer.length,
-        mimeType: 'image/png',
-      })),
+      write: vi
+        .fn()
+        .mockImplementation(async (bucket: string, buffer: Buffer) => ({
+          reference: `${bucket}/018f3a9e-0000-7000-8000-000000000001.png`,
+          bytesWritten: buffer.length,
+          mimeType: 'image/png',
+        })),
       delete: vi.fn().mockResolvedValue(undefined),
       stat: vi.fn().mockResolvedValue({ size: 68, contentType: 'image/png' }),
       createReadStream: vi.fn().mockResolvedValue('stream'),
@@ -233,10 +235,13 @@ describe('ProjectsService', () => {
       expect(created.createdAt).toBeDefined();
       expect(created.updatedAt).toBe(created.createdAt);
 
-      const inDb = db.get<{ name: string; description: string; image_path: string | null }>(
-        'SELECT name, description, image_path FROM projects WHERE id = ?',
-        [created.id],
-      );
+      const inDb = db.get<{
+        name: string;
+        description: string;
+        image_path: string | null;
+      }>('SELECT name, description, image_path FROM projects WHERE id = ?', [
+        created.id,
+      ]);
       expect(inDb?.name).toBe('New Project');
       expect(inDb?.description).toBe('Initial description');
       expect(inDb?.image_path).toBeNull();
@@ -538,7 +543,11 @@ describe('ProjectsService', () => {
     });
 
     it('throws Error when FileStorageService is not configured', async () => {
-      const serviceWithoutStorage = new ProjectsService(db, undefined, appConfig);
+      const serviceWithoutStorage = new ProjectsService(
+        db,
+        undefined,
+        appConfig,
+      );
       const project = fixtures.createProject({ name: 'No Storage Project' });
 
       const mockFile = {

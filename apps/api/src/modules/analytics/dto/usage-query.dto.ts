@@ -115,4 +115,3 @@ export class UsageQueryDto {
   @IsString()
   readonly timezone?: string;
 }
-

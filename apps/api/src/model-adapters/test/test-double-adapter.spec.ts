@@ -135,7 +135,10 @@ describe('TestDoubleAdapter', () => {
       const customEvents: StreamEvent[] = [
         { type: 'thought-delta', delta: 'Thinking...' },
         { type: 'text-delta', delta: 'Answer' },
-        { type: 'usage', usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 } },
+        {
+          type: 'usage',
+          usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 },
+        },
         { type: 'complete', finishReason: 'stop' },
       ];
 
@@ -157,7 +160,9 @@ describe('TestDoubleAdapter', () => {
       const adapter = new TestDoubleAdapter(
         {},
         {
-          cannedResponse: { content: 'This is a long sentence meant to be cancelled mid-stream' },
+          cannedResponse: {
+            content: 'This is a long sentence meant to be cancelled mid-stream',
+          },
           streamChunkSize: 5,
         },
       );
@@ -166,7 +171,9 @@ describe('TestDoubleAdapter', () => {
       let abortedCaught = false;
 
       try {
-        for await (const event of adapter.stream(sampleRequest, { signal: controller.signal })) {
+        for await (const event of adapter.stream(sampleRequest, {
+          signal: controller.signal,
+        })) {
           if (event.type === 'text-delta') {
             received.push(event.delta);
             if (received.length === 2) {
@@ -235,7 +242,10 @@ describe('TestDoubleAdapter', () => {
           displayName: 'Custom 1',
         },
       ];
-      const adapter = new TestDoubleAdapter({}, { discoveredModels: customModels });
+      const adapter = new TestDoubleAdapter(
+        {},
+        { discoveredModels: customModels },
+      );
 
       const models = await adapter.discoverModels();
       expect(models).toEqual(customModels);

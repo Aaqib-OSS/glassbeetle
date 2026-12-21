@@ -137,9 +137,9 @@ describe('ChatsService', () => {
     it('rejects non-existent agentId with 422 UnprocessableEntityException naming the field', async () => {
       const missingAgentId = '018f3a9e-0000-7000-8000-999999999999';
 
-      await expect(
-        service.create({ agentId: missingAgentId }),
-      ).rejects.toThrow(UnprocessableEntityException);
+      await expect(service.create({ agentId: missingAgentId })).rejects.toThrow(
+        UnprocessableEntityException,
+      );
 
       try {
         await service.create({ agentId: missingAgentId });
@@ -155,9 +155,9 @@ describe('ChatsService', () => {
     it('rejects non-existent teamId with 422 UnprocessableEntityException naming the field', async () => {
       const missingTeamId = '018f3a9e-0000-7000-8000-888888888888';
 
-      await expect(
-        service.create({ teamId: missingTeamId }),
-      ).rejects.toThrow(UnprocessableEntityException);
+      await expect(service.create({ teamId: missingTeamId })).rejects.toThrow(
+        UnprocessableEntityException,
+      );
 
       try {
         await service.create({ teamId: missingTeamId });
@@ -188,7 +188,9 @@ describe('ChatsService', () => {
         });
       } catch (err: any) {
         expect(err.response?.code).toBe('PROJECT_NOT_FOUND');
-        expect(err.response?.message).toContain(`projectId "${missingProjectId}"`);
+        expect(err.response?.message).toContain(
+          `projectId "${missingProjectId}"`,
+        );
       }
 
       const rows = db.all('SELECT * FROM chats');
@@ -211,7 +213,9 @@ describe('ChatsService', () => {
           contextSummary: 'Summary',
         } as any);
       } catch (err: any) {
-        expect(err.response?.message).toBe(CONTEXT_SUMMARY_READONLY_ERROR_MESSAGE);
+        expect(err.response?.message).toBe(
+          CONTEXT_SUMMARY_READONLY_ERROR_MESSAGE,
+        );
       }
 
       await expect(
@@ -255,8 +259,16 @@ describe('ChatsService', () => {
       const team1 = fixtures.createTeam({ name: 'Team 1' });
       const team2 = fixtures.createTeam({ name: 'Team 2' });
 
-      fixtures.createChat({ team_id: team1.id, agent_id: null, title: 'Team 1 Chat' });
-      fixtures.createChat({ team_id: team2.id, agent_id: null, title: 'Team 2 Chat' });
+      fixtures.createChat({
+        team_id: team1.id,
+        agent_id: null,
+        title: 'Team 1 Chat',
+      });
+      fixtures.createChat({
+        team_id: team2.id,
+        agent_id: null,
+        title: 'Team 2 Chat',
+      });
 
       const result = await service.findAll({
         teamId: team1.id,
@@ -389,7 +401,10 @@ describe('ChatsService', () => {
 
     it('defensively lists chats whose owner was deleted without crashing', async () => {
       const agent = fixtures.createAgent();
-      const chat = fixtures.createChat({ agent_id: agent.id, title: 'Owner Will Be Deleted' });
+      const chat = fixtures.createChat({
+        agent_id: agent.id,
+        title: 'Owner Will Be Deleted',
+      });
 
       // Simulate orphaned row state by disabling check constraint check in test setup
       db.exec('PRAGMA ignore_check_constraints = ON');
@@ -626,20 +641,24 @@ describe('ChatsService', () => {
       });
 
       // Verify records are present before deletion
-      expect(db.all('SELECT * FROM messages WHERE chat_id = ?', [chat.id])).toHaveLength(2);
       expect(
-        db.get<{ chat_id: string }>('SELECT chat_id FROM artifacts WHERE id = ?', [
-          artifact.id,
-        ])?.chat_id,
+        db.all('SELECT * FROM messages WHERE chat_id = ?', [chat.id]),
+      ).toHaveLength(2);
+      expect(
+        db.get<{ chat_id: string }>(
+          'SELECT chat_id FROM artifacts WHERE id = ?',
+          [artifact.id],
+        )?.chat_id,
       ).toBe(chat.id);
 
       // Delete the chat
       await service.delete(chat.id);
 
       // Verify messages are destroyed (ON DELETE CASCADE)
-      const remainingMessages = db.all('SELECT * FROM messages WHERE chat_id = ?', [
-        chat.id,
-      ]);
+      const remainingMessages = db.all(
+        'SELECT * FROM messages WHERE chat_id = ?',
+        [chat.id],
+      );
       expect(remainingMessages).toHaveLength(0);
 
       const msg1Row = db.get('SELECT * FROM messages WHERE id = ?', [msg1.id]);
@@ -672,7 +691,10 @@ describe('ChatsService', () => {
       const project = fixtures.createProject({ name: 'Alpha' });
 
       // Create 3 chats with multiple messages
-      const chat1 = fixtures.createChat({ agent_id: agent.id, project_id: project.id });
+      const chat1 = fixtures.createChat({
+        agent_id: agent.id,
+        project_id: project.id,
+      });
       const chat2 = fixtures.createChat({ agent_id: agent.id });
       const chat3 = fixtures.createChat({ team_id: team.id, agent_id: null });
 
@@ -694,7 +716,10 @@ describe('ChatsService', () => {
       });
 
       // Also create a private memory and a shared memory
-      fixtures.createAgentMemory({ agent_id: agent.id, content: 'Agent memory' });
+      fixtures.createAgentMemory({
+        agent_id: agent.id,
+        content: 'Agent memory',
+      });
       fixtures.createSharedMemory({ content: 'Shared memory' });
 
       // Pre-assert counts
@@ -723,10 +748,12 @@ describe('ChatsService', () => {
       expect(survivingArtifact?.chat_id).toBeNull();
 
       // Assert usage event survived with chat_id = NULL (ON DELETE SET NULL)
-      const survivingUsageEvent = db.get<{ chat_id: string | null; agent_id: string }>(
-        'SELECT chat_id, agent_id FROM usage_events WHERE id = ?',
-        [usageEvent.id],
-      );
+      const survivingUsageEvent = db.get<{
+        chat_id: string | null;
+        agent_id: string;
+      }>('SELECT chat_id, agent_id FROM usage_events WHERE id = ?', [
+        usageEvent.id,
+      ]);
       expect(survivingUsageEvent).toBeDefined();
       expect(survivingUsageEvent?.chat_id).toBeNull();
       expect(survivingUsageEvent?.agent_id).toBe(agent.id);

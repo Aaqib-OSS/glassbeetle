@@ -10,9 +10,7 @@ import {
   nowIso,
   toDbBoolean,
 } from '../../common/persistence/index.js';
-import {
-  buildPaginationSqlFragment,
-} from '../../common/pagination/sql-query-builder.js';
+import { buildPaginationSqlFragment } from '../../common/pagination/sql-query-builder.js';
 import { createPaginatedResponse } from '../../common/pagination/paginated-response.dto.js';
 import type {
   CreateProviderDto,
@@ -59,7 +57,7 @@ const SORT_COLUMNS: Record<string, string> = {
  */
 @Injectable()
 export class ProvidersService {
-  constructor(private readonly db: DatabaseService) { }
+  constructor(private readonly db: DatabaseService) {}
 
   /**
    * Returns a paginated, filterable list of providers.
@@ -147,7 +145,16 @@ export class ProvidersService {
     this.db.run(
       `INSERT INTO providers (id, name, kind, is_local, base_url, enabled, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [id, dto.name, dto.kind, toDbBoolean(isLocal), dto.baseUrl ?? null, toDbBoolean(enabled), now, now],
+      [
+        id,
+        dto.name,
+        dto.kind,
+        toDbBoolean(isLocal),
+        dto.baseUrl ?? null,
+        toDbBoolean(enabled),
+        now,
+        now,
+      ],
     );
 
     return this.findOneOrFail(id);
@@ -214,7 +221,15 @@ export class ProvidersService {
               enabled    = ?,
               updated_at = ?
         WHERE id = ?`,
-      [newName, newKind, toDbBoolean(newIsLocal), newBaseUrl, toDbBoolean(newEnabled), now, id],
+      [
+        newName,
+        newKind,
+        toDbBoolean(newIsLocal),
+        newBaseUrl,
+        toDbBoolean(newEnabled),
+        now,
+        id,
+      ],
     );
 
     return this.findOneOrFail(id);

@@ -47,7 +47,8 @@ export class UpdateChatDto {
 
   @ApiPropertyOptional({
     type: String,
-    description: 'Project identifier to move the chat to, or null to detach from any project',
+    description:
+      'Project identifier to move the chat to, or null to detach from any project',
     example: '018f3a9e-0000-7000-8000-000000000002',
     nullable: true,
   })
@@ -73,15 +74,23 @@ export class UpdateChatDto {
   @DisallowField('id is server-managed and cannot be supplied by the client')
   id?: unknown;
 
-  @DisallowField('createdAt is server-managed and cannot be supplied by the client')
+  @DisallowField(
+    'createdAt is server-managed and cannot be supplied by the client',
+  )
   createdAt?: unknown;
 
-  @DisallowField('created_at is server-managed and cannot be supplied by the client')
+  @DisallowField(
+    'created_at is server-managed and cannot be supplied by the client',
+  )
   created_at?: unknown;
 
-  @DisallowField('updatedAt is server-managed and cannot be supplied by the client')
+  @DisallowField(
+    'updatedAt is server-managed and cannot be supplied by the client',
+  )
   updatedAt?: unknown;
 
-  @DisallowField('updated_at is server-managed and cannot be supplied by the client')
+  @DisallowField(
+    'updated_at is server-managed and cannot be supplied by the client',
+  )
   updated_at?: unknown;
 }

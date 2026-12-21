@@ -69,4 +69,3 @@ describe('UsageQueryDto', () => {
     expect(errors.some((e) => e.property === 'from')).toBe(true);
   });
 });
-

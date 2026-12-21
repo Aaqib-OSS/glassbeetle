@@ -3,7 +3,11 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { ProvidersService } from './providers.service.js';
 import { DatabaseService } from '../../database/database.service.js';
-import type { CreateProviderDto, ProviderRow, UpdateProviderDto } from './dto/provider.dto.js';
+import type {
+  CreateProviderDto,
+  ProviderRow,
+  UpdateProviderDto,
+} from './dto/provider.dto.js';
 
 // Helpers
 function makeRow(overrides: Partial<ProviderRow> = {}): ProviderRow {
@@ -118,7 +122,13 @@ describe('ProvidersService.findAll', () => {
     mockDb.get.mockReturnValue({ total: 0 });
     mockDb.all.mockReturnValue([]);
 
-    service.findAll({ limit: 50, offset: 0, kind: 'ollama', enabled: true, isLocal: true });
+    service.findAll({
+      limit: 50,
+      offset: 0,
+      kind: 'ollama',
+      enabled: true,
+      isLocal: true,
+    });
 
     const countCall = mockDb.get.mock.calls[0];
     expect(countCall[0]).toContain('kind = ?');
@@ -154,7 +164,11 @@ describe('ProvidersService.create', () => {
     const row = makeRow({ kind: 'openai', base_url: 'https://api.openai.com' });
     mockDb.get.mockReturnValue(row);
 
-    const dto: CreateProviderDto = { name: 'My OpenAI', kind: 'openai', baseUrl: 'https://api.openai.com' };
+    const dto: CreateProviderDto = {
+      name: 'My OpenAI',
+      kind: 'openai',
+      baseUrl: 'https://api.openai.com',
+    };
     const result = service.create(dto);
 
     expect(result.baseUrl).toBe('https://api.openai.com');
@@ -171,15 +185,26 @@ describe('ProvidersService.create', () => {
   });
 
   it('throws 400 when kind=openai_compatible and baseUrl is missing', () => {
-    const dto: CreateProviderDto = { name: 'Custom', kind: 'openai_compatible' };
+    const dto: CreateProviderDto = {
+      name: 'Custom',
+      kind: 'openai_compatible',
+    };
     expect(() => service.create(dto)).toThrow(BadRequestException);
   });
 
   it('creates an ollama provider when baseUrl is supplied', () => {
-    const row = makeRow({ kind: 'ollama', is_local: 1, base_url: 'http://localhost:11434' });
+    const row = makeRow({
+      kind: 'ollama',
+      is_local: 1,
+      base_url: 'http://localhost:11434',
+    });
     mockDb.get.mockReturnValue(row);
 
-    const dto: CreateProviderDto = { name: 'Ollama', kind: 'ollama', baseUrl: 'http://localhost:11434' };
+    const dto: CreateProviderDto = {
+      name: 'Ollama',
+      kind: 'ollama',
+      baseUrl: 'http://localhost:11434',
+    };
     const result = service.create(dto);
 
     expect(result.isLocal).toBe(true);
@@ -187,7 +212,11 @@ describe('ProvidersService.create', () => {
   });
 
   it('derives isLocal=true for ollama regardless of client value', () => {
-    const row = makeRow({ kind: 'ollama', is_local: 1, base_url: 'http://localhost:11434' });
+    const row = makeRow({
+      kind: 'ollama',
+      is_local: 1,
+      base_url: 'http://localhost:11434',
+    });
     mockDb.get.mockReturnValue(row);
 
     const dto: CreateProviderDto = {
@@ -205,7 +234,11 @@ describe('ProvidersService.create', () => {
   });
 
   it('derives isLocal=true for lmstudio regardless of client value', () => {
-    const row = makeRow({ kind: 'lmstudio', is_local: 1, base_url: 'http://localhost:1234' });
+    const row = makeRow({
+      kind: 'lmstudio',
+      is_local: 1,
+      base_url: 'http://localhost:1234',
+    });
     mockDb.get.mockReturnValue(row);
 
     const dto: CreateProviderDto = {
@@ -222,7 +255,11 @@ describe('ProvidersService.create', () => {
   });
 
   it('respects client isLocal for openai_compatible', () => {
-    const row = makeRow({ kind: 'openai_compatible', is_local: 1, base_url: 'http://my-host/v1' });
+    const row = makeRow({
+      kind: 'openai_compatible',
+      is_local: 1,
+      base_url: 'http://my-host/v1',
+    });
     mockDb.get.mockReturnValue(row);
 
     const dto: CreateProviderDto = {
@@ -255,7 +292,11 @@ describe('ProvidersService.create', () => {
     const row = makeRow({ enabled: 0 });
     mockDb.get.mockReturnValue(row);
 
-    const dto: CreateProviderDto = { name: 'Test', kind: 'anthropic', enabled: false };
+    const dto: CreateProviderDto = {
+      name: 'Test',
+      kind: 'anthropic',
+      enabled: false,
+    };
     service.create(dto);
 
     const insertCall = mockDb.run.mock.calls[0];
@@ -290,7 +331,9 @@ describe('ProvidersService.findOne', () => {
 
     expect(() => service.findOne('ghost')).toThrow(NotFoundException);
     expect(() => service.findOne('ghost')).toThrow(
-      expect.objectContaining({ response: expect.objectContaining({ code: 'PROVIDER_NOT_FOUND' }) }),
+      expect.objectContaining({
+        response: expect.objectContaining({ code: 'PROVIDER_NOT_FOUND' }),
+      }),
     );
   });
 });
@@ -300,7 +343,9 @@ describe('ProvidersService.update', () => {
   it('updates only the supplied fields', () => {
     const existing = makeRow({ name: 'Old Name', kind: 'openai', enabled: 1 });
     // first call: find existing; second call: re-read after update
-    mockDb.get.mockReturnValueOnce(existing).mockReturnValueOnce({ ...existing, name: 'New Name' });
+    mockDb.get
+      .mockReturnValueOnce(existing)
+      .mockReturnValueOnce({ ...existing, name: 'New Name' });
 
     const dto: UpdateProviderDto = { name: 'New Name' };
     const result = service.update('test-id', dto);
@@ -314,9 +359,13 @@ describe('ProvidersService.update', () => {
   it('throws NotFoundException when the id does not exist', () => {
     mockDb.get.mockReturnValue(undefined);
 
-    expect(() => service.update('ghost', { name: 'X' })).toThrow(NotFoundException);
     expect(() => service.update('ghost', { name: 'X' })).toThrow(
-      expect.objectContaining({ response: expect.objectContaining({ code: 'PROVIDER_NOT_FOUND' }) }),
+      NotFoundException,
+    );
+    expect(() => service.update('ghost', { name: 'X' })).toThrow(
+      expect.objectContaining({
+        response: expect.objectContaining({ code: 'PROVIDER_NOT_FOUND' }),
+      }),
     );
   });
 
@@ -329,8 +378,15 @@ describe('ProvidersService.update', () => {
   });
 
   it('allows clearing baseUrl when switching to a managed remote kind', () => {
-    const existing = makeRow({ kind: 'openai', base_url: 'https://proxy.example.com' });
-    const updated = { ...existing, base_url: null, updated_at: '2026-06-01T00:00:00.000Z' };
+    const existing = makeRow({
+      kind: 'openai',
+      base_url: 'https://proxy.example.com',
+    });
+    const updated = {
+      ...existing,
+      base_url: null,
+      updated_at: '2026-06-01T00:00:00.000Z',
+    };
     mockDb.get.mockReturnValueOnce(existing).mockReturnValueOnce(updated);
 
     const dto: UpdateProviderDto = { baseUrl: null };
@@ -340,11 +396,22 @@ describe('ProvidersService.update', () => {
   });
 
   it('forces isLocal=true when updating kind to ollama', () => {
-    const existing = makeRow({ kind: 'anthropic', is_local: 0, base_url: null });
-    const afterUpdate = makeRow({ kind: 'ollama', is_local: 1, base_url: 'http://localhost:11434' });
+    const existing = makeRow({
+      kind: 'anthropic',
+      is_local: 0,
+      base_url: null,
+    });
+    const afterUpdate = makeRow({
+      kind: 'ollama',
+      is_local: 1,
+      base_url: 'http://localhost:11434',
+    });
     mockDb.get.mockReturnValueOnce(existing).mockReturnValueOnce(afterUpdate);
 
-    service.update('test-id', { kind: 'ollama', baseUrl: 'http://localhost:11434' });
+    service.update('test-id', {
+      kind: 'ollama',
+      baseUrl: 'http://localhost:11434',
+    });
 
     const updateCall = mockDb.run.mock.calls[0];
     const params = updateCall[1] as unknown[];
@@ -371,7 +438,10 @@ describe('ProvidersService.remove', () => {
     mockDb.get.mockReturnValue(row);
 
     expect(() => service.remove('test-id')).not.toThrow();
-    expect(mockDb.run).toHaveBeenCalledWith('DELETE FROM providers WHERE id = ?', ['test-id']);
+    expect(mockDb.run).toHaveBeenCalledWith(
+      'DELETE FROM providers WHERE id = ?',
+      ['test-id'],
+    );
   });
 
   it('throws NotFoundException when the id does not exist', () => {
@@ -379,7 +449,9 @@ describe('ProvidersService.remove', () => {
 
     expect(() => service.remove('ghost')).toThrow(NotFoundException);
     expect(() => service.remove('ghost')).toThrow(
-      expect.objectContaining({ response: expect.objectContaining({ code: 'PROVIDER_NOT_FOUND' }) }),
+      expect.objectContaining({
+        response: expect.objectContaining({ code: 'PROVIDER_NOT_FOUND' }),
+      }),
     );
   });
 });

@@ -233,7 +233,9 @@ Cascade behaviour:
     description: 'No team found with that ID',
     type: ApiErrorResponseDto,
   })
-  async delete(@Param('teamId', ParseUuidV7Pipe) teamId: string): Promise<void> {
+  async delete(
+    @Param('teamId', ParseUuidV7Pipe) teamId: string,
+  ): Promise<void> {
     await this.teamsService.delete(teamId);
   }
 }

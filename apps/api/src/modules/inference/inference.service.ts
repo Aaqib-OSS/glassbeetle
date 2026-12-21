@@ -1597,7 +1597,12 @@ When the task is complete and no further response is needed, end with:
     extraInstructions?: string,
   ): AsyncGenerator<
     SseCompletionEvent,
-    { content: string; rawContent: string; usage?: TokenUsage; error?: unknown },
+    {
+      content: string;
+      rawContent: string;
+      usage?: TokenUsage;
+      error?: unknown;
+    },
     unknown
   > {
     const agent = this.db.get<AgentRow>('SELECT * FROM agents WHERE id = ?', [

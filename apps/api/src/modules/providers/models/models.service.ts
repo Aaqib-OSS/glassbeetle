@@ -74,7 +74,9 @@ export const ALLOWED_MODEL_SORT_COLUMNS: Readonly<Record<string, string>> = {
  * Whitelist of client-facing sort keys for the global models list, with table qualification
  * to prevent ambiguous column errors in queries joining `providers`.
  */
-export const ALLOWED_GLOBAL_MODEL_SORT_COLUMNS: Readonly<Record<string, string>> = {
+export const ALLOWED_GLOBAL_MODEL_SORT_COLUMNS: Readonly<
+  Record<string, string>
+> = {
   id: 'models.id',
   providerId: 'models.provider_id',
   modelIdentifier: 'models.model_identifier',

@@ -43,7 +43,8 @@ export class CreateProjectDto {
   @ApiPropertyOptional({
     type: String,
     description: 'Detailed description of what the project is for',
-    example: 'Optimising compiler infrastructure for intermediate representation analysis.',
+    example:
+      'Optimising compiler infrastructure for intermediate representation analysis.',
     maxLength: MAX_PROJECT_DESCRIPTION_LENGTH,
     nullable: true,
   })
@@ -55,4 +56,3 @@ export class CreateProjectDto {
   })
   description?: string | null;
 }
-

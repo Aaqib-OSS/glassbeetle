@@ -28,7 +28,8 @@ export class ChatResponseDto {
 
   @ApiProperty({
     type: String,
-    description: 'Unique identifier of the project this chat belongs to (or null if outside any project)',
+    description:
+      'Unique identifier of the project this chat belongs to (or null if outside any project)',
     example: '018f3a9e-0000-7000-8000-000000000002',
     nullable: true,
   })
@@ -36,7 +37,8 @@ export class ChatResponseDto {
 
   @ApiProperty({
     type: String,
-    description: 'Unique identifier of the owning agent (null if owned by a team or deleted)',
+    description:
+      'Unique identifier of the owning agent (null if owned by a team or deleted)',
     example: '018f3a9e-0000-7000-8000-000000000003',
     nullable: true,
   })
@@ -44,7 +46,8 @@ export class ChatResponseDto {
 
   @ApiProperty({
     type: String,
-    description: 'Unique identifier of the owning team (null if owned by an agent or deleted)',
+    description:
+      'Unique identifier of the owning team (null if owned by an agent or deleted)',
     example: '018f3a9e-0000-7000-8000-000000000004',
     nullable: true,
   })
@@ -52,7 +55,8 @@ export class ChatResponseDto {
 
   @ApiProperty({
     type: String,
-    description: 'Compacted conversation summary written by the compaction endpoint',
+    description:
+      'Compacted conversation summary written by the compaction endpoint',
     example: 'Summary of earlier messages in the conversation...',
     nullable: true,
   })

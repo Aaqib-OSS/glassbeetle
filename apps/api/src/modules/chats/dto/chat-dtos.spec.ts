@@ -64,7 +64,6 @@ describe('CreateChatDto', () => {
     expect(messages).toContain(NEITHER_OWNER_ERROR_MESSAGE);
   });
 
-
   it('rejects malformed UUIDv7 ids on create', async () => {
     const badAgent = await validateCreate({ agentId: 'not-a-uuid' });
     expect(
@@ -110,7 +109,13 @@ describe('CreateChatDto', () => {
   });
 
   it('rejects server-managed fields', async () => {
-    for (const property of ['id', 'createdAt', 'created_at', 'updatedAt', 'updated_at']) {
+    for (const property of [
+      'id',
+      'createdAt',
+      'created_at',
+      'updatedAt',
+      'updated_at',
+    ]) {
       const errors = await validateCreate({
         agentId: '018f3a9e-0000-7000-8000-000000000001',
         [property]: 'client-value',
@@ -202,7 +207,13 @@ describe('UpdateChatDto', () => {
   });
 
   it('rejects server-managed fields in update', async () => {
-    for (const property of ['id', 'createdAt', 'created_at', 'updatedAt', 'updated_at']) {
+    for (const property of [
+      'id',
+      'createdAt',
+      'created_at',
+      'updatedAt',
+      'updated_at',
+    ]) {
       const errors = await validateUpdate({
         [property]: 'client-value',
       });

@@ -154,4 +154,3 @@ Cascade behavior across referencing tables:
     this.modelsService.delete(modelId);
   }
 }
-

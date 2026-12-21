@@ -112,13 +112,12 @@ describe('Agents endpoints (e2e)', () => {
       expect(fetched).toEqual(created);
 
       // 3. LIST (Collection read)
-      const listRes = await testApp
-        .request()
-        .get('/api/v1/agents')
-        .expect(200);
+      const listRes = await testApp.request().get('/api/v1/agents').expect(200);
 
       expect(listRes.body.total).toBe(1);
-      const listed = listRes.body.items.find((item: any) => item.id === created.id);
+      const listed = listRes.body.items.find(
+        (item: any) => item.id === created.id,
+      );
       expect(listed).toBeDefined();
       // Representation must be IDENTICAL across create, get, and list
       expect(listed).toEqual(created);
@@ -163,10 +162,7 @@ describe('Agents endpoints (e2e)', () => {
         .expect(204);
 
       // 6. CONFIRM GONE
-      await testApp
-        .request()
-        .get(`/api/v1/agents/${created.id}`)
-        .expect(404);
+      await testApp.request().get(`/api/v1/agents/${created.id}`).expect(404);
 
       const listAfterDelete = await testApp
         .request()
@@ -237,7 +233,9 @@ describe('Agents endpoints (e2e)', () => {
     });
 
     it('survives deletion of provider (cascading to model, which sets agent modelId to null)', async () => {
-      const provider = testApp.fixtures.createProvider({ name: 'Root Provider' });
+      const provider = testApp.fixtures.createProvider({
+        name: 'Root Provider',
+      });
       const model = testApp.fixtures.createModel({ provider_id: provider.id });
       const agent = testApp.fixtures.createAgent({ model_id: model.id });
 
@@ -535,10 +533,7 @@ describe('Agents endpoints (e2e)', () => {
       expect(response.headers['location']).toBe(`/api/v1/agents/${agent.id}`);
 
       // Verify readable via collection endpoint
-      const listRes = await testApp
-        .request()
-        .get('/api/v1/agents')
-        .expect(200);
+      const listRes = await testApp.request().get('/api/v1/agents').expect(200);
 
       expect(listRes.body.total).toBe(1);
       expect(listRes.body.items[0].id).toBe(agent.id);
@@ -987,16 +982,10 @@ describe('Agents endpoints (e2e)', () => {
     it('removes the agent and returns 204 No Content', async () => {
       const agent = testApp.fixtures.createAgent({ name: 'To Be Deleted' });
 
-      await testApp
-        .request()
-        .delete(`/api/v1/agents/${agent.id}`)
-        .expect(204);
+      await testApp.request().delete(`/api/v1/agents/${agent.id}`).expect(204);
 
       // Verify agent is gone from DB via GET endpoint
-      await testApp
-        .request()
-        .get(`/api/v1/agents/${agent.id}`)
-        .expect(404);
+      await testApp.request().get(`/api/v1/agents/${agent.id}`).expect(404);
     });
 
     it('returns 404 Not Found for non-existent agentId', async () => {
@@ -1033,10 +1022,7 @@ describe('Agents endpoints (e2e)', () => {
         agent_id: agent.id,
       });
 
-      await testApp
-        .request()
-        .delete(`/api/v1/agents/${agent.id}`)
-        .expect(204);
+      await testApp.request().delete(`/api/v1/agents/${agent.id}`).expect(204);
 
       // 1. agent_memories: deleted (CASCADE)
       const memoryRow = testApp.db.get(
@@ -1082,7 +1068,9 @@ describe('Agents endpoints (e2e)', () => {
       // Write sample picture file to pictures bucket
       const stored = await fileStorage.write(
         'pictures',
-        Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]), // JPEG header
+        Buffer.from([
+          0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46,
+        ]), // JPEG header
       );
 
       const agent = testApp.fixtures.createAgent({
@@ -1092,10 +1080,7 @@ describe('Agents endpoints (e2e)', () => {
 
       expect(await fileStorage.exists(stored.reference)).toBe(true);
 
-      await testApp
-        .request()
-        .delete(`/api/v1/agents/${agent.id}`)
-        .expect(204);
+      await testApp.request().delete(`/api/v1/agents/${agent.id}`).expect(204);
 
       // Verify picture file was deleted from disk
       expect(await fileStorage.exists(stored.reference)).toBe(false);
@@ -1116,15 +1101,9 @@ describe('Agents endpoints (e2e)', () => {
         .expect(201);
       const chat = chatRes.body;
 
-      await testApp
-        .request()
-        .delete(`/api/v1/agents/${agent.id}`)
-        .expect(204);
+      await testApp.request().delete(`/api/v1/agents/${agent.id}`).expect(204);
 
-      await testApp
-        .request()
-        .get(`/api/v1/agents/${agent.id}`)
-        .expect(404);
+      await testApp.request().get(`/api/v1/agents/${agent.id}`).expect(404);
 
       const chatResAfter = await testApp
         .request()
@@ -1148,15 +1127,9 @@ describe('Agents endpoints (e2e)', () => {
       const agent = testApp.fixtures.createAgent({ name: 'Chat Owner Agent' });
       const chat = testApp.fixtures.createChat({ agent_id: agent.id });
 
-      await testApp
-        .request()
-        .delete(`/api/v1/agents/${agent.id}`)
-        .expect(204);
+      await testApp.request().delete(`/api/v1/agents/${agent.id}`).expect(204);
 
-      await testApp
-        .request()
-        .get(`/api/v1/agents/${agent.id}`)
-        .expect(404);
+      await testApp.request().get(`/api/v1/agents/${agent.id}`).expect(404);
 
       const chatRow = testApp.db.get<{ agent_id: string | null }>(
         'SELECT agent_id FROM chats WHERE id = ?',
@@ -1166,7 +1139,6 @@ describe('Agents endpoints (e2e)', () => {
       expect(chatRow?.agent_id).toBeNull();
     });
   });
-
 
   describe('GET /api/v1/agents/:agentId/picture', () => {
     const PNG = Buffer.concat([
@@ -1180,7 +1152,11 @@ describe('Agents endpoints (e2e)', () => {
       Buffer.alloc(32, 0x02),
     ]);
 
-    async function upload(agentId: string, bytes: Buffer, filename = 'avatar.png') {
+    async function upload(
+      agentId: string,
+      bytes: Buffer,
+      filename = 'avatar.png',
+    ) {
       return testApp
         .request()
         .put(`/api/v1/agents/${agentId}/picture`)
@@ -1189,7 +1165,9 @@ describe('Agents endpoints (e2e)', () => {
     }
 
     it('serves the bytes back with the type detected from the file', async () => {
-      const agent = testApp.fixtures.createAgent({ name: 'Picture Download Agent' });
+      const agent = testApp.fixtures.createAgent({
+        name: 'Picture Download Agent',
+      });
       await upload(agent.id, PNG);
 
       const response = await testApp
@@ -1231,7 +1209,9 @@ describe('Agents endpoints (e2e)', () => {
     });
 
     it('replaces the picture and changes the validator', async () => {
-      const agent = testApp.fixtures.createAgent({ name: 'Replace ETag Agent' });
+      const agent = testApp.fixtures.createAgent({
+        name: 'Replace ETag Agent',
+      });
       await upload(agent.id, PNG);
       const before = await testApp
         .request()
@@ -1277,7 +1257,9 @@ describe('Agents endpoints (e2e)', () => {
     });
 
     it('reports 404 with PICTURE_NOT_FOUND when the stored file is gone', async () => {
-      const agent = testApp.fixtures.createAgent({ name: 'Missing File Agent' });
+      const agent = testApp.fixtures.createAgent({
+        name: 'Missing File Agent',
+      });
       await upload(agent.id, PNG);
       testApp.db.run('UPDATE agents SET picture_path = ? WHERE id = ?', [
         'pictures/never-written.png',
@@ -1326,10 +1308,12 @@ describe('Agents endpoints (e2e)', () => {
       expect(response.body.updatedAt).not.toBe('2026-10-04T10:00:00.000Z');
 
       // Verify database row
-      const dbRow = testApp.db.get<{ picture_path: string; updated_at: string }>(
-        'SELECT picture_path, updated_at FROM agents WHERE id = ?',
-        [agent.id],
-      );
+      const dbRow = testApp.db.get<{
+        picture_path: string;
+        updated_at: string;
+      }>('SELECT picture_path, updated_at FROM agents WHERE id = ?', [
+        agent.id,
+      ]);
       expect(dbRow?.picture_path).toMatch(/^pictures\/.*\.png$/);
       expect(await fileStorage.exists(dbRow!.picture_path)).toBe(true);
 
@@ -1339,7 +1323,9 @@ describe('Agents endpoints (e2e)', () => {
     });
 
     it('accepts upload with field name "picture" in addition to "file"', async () => {
-      const agent = testApp.fixtures.createAgent({ name: 'Alternative Field Agent' });
+      const agent = testApp.fixtures.createAgent({
+        name: 'Alternative Field Agent',
+      });
 
       const response = await testApp
         .request()
@@ -1397,7 +1383,9 @@ describe('Agents endpoints (e2e)', () => {
       const storedFilesBefore = (await readdir(picturesDirectory)).sort();
       const agent = testApp.fixtures.createAgent({ name: 'Spoofed Agent' });
 
-      const textBuffer = Buffer.from('Just some plain text pretending to be PNG');
+      const textBuffer = Buffer.from(
+        'Just some plain text pretending to be PNG',
+      );
 
       const response = await testApp
         .request()
@@ -1416,7 +1404,9 @@ describe('Agents endpoints (e2e)', () => {
       expect(dbRow?.picture_path).toBeNull();
 
       // Rejected uploads must not leave either a picture or a temporary file.
-      expect((await readdir(picturesDirectory)).sort()).toEqual(storedFilesBefore);
+      expect((await readdir(picturesDirectory)).sort()).toEqual(
+        storedFilesBefore,
+      );
     });
 
     it('rejects an SVG file due to stored-XSS concern with 415', async () => {
@@ -1534,10 +1524,12 @@ describe('Agents endpoints (e2e)', () => {
       expect(await fileStorage.exists(filePath)).toBe(false);
 
       // Database row must have NULL picture_path
-      const dbRow = testApp.db.get<{ picture_path: string | null; updated_at: string }>(
-        'SELECT picture_path, updated_at FROM agents WHERE id = ?',
-        [agent.id],
-      );
+      const dbRow = testApp.db.get<{
+        picture_path: string | null;
+        updated_at: string;
+      }>('SELECT picture_path, updated_at FROM agents WHERE id = ?', [
+        agent.id,
+      ]);
       expect(dbRow?.picture_path).toBeNull();
       expect(dbRow?.updated_at).not.toBe('2026-10-04T10:00:00.000Z');
 
@@ -1730,5 +1722,3 @@ describe('Agents endpoints (e2e)', () => {
     });
   });
 });
-
-

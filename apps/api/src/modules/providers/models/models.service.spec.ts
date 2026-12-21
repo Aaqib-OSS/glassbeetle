@@ -677,9 +677,9 @@ describe('ModelsService', () => {
 
   describe('update', () => {
     it('throws BadRequestException when providerId is supplied', () => {
-      expect(() =>
-        service.update('m1', { providerId: 'p2' } as any),
-      ).toThrow(BadRequestException);
+      expect(() => service.update('m1', { providerId: 'p2' } as any)).toThrow(
+        BadRequestException,
+      );
     });
 
     it('throws BadRequestException when modelIdentifier is supplied', () => {
@@ -747,9 +747,7 @@ describe('ModelsService', () => {
 
     it('clears nullable fields when set to null', () => {
       const existing = makeModelRow({ id: 'm1' });
-      mockDb.get
-        .mockReturnValueOnce(existing)
-        .mockReturnValueOnce(existing);
+      mockDb.get.mockReturnValueOnce(existing).mockReturnValueOnce(existing);
 
       service.update('m1', {
         contextWindow: null,
@@ -767,9 +765,7 @@ describe('ModelsService', () => {
 
     it('does not execute UPDATE query when body is empty ({})', () => {
       const existing = makeModelRow({ id: 'm1' });
-      mockDb.get
-        .mockReturnValueOnce(existing)
-        .mockReturnValueOnce(existing);
+      mockDb.get.mockReturnValueOnce(existing).mockReturnValueOnce(existing);
 
       service.update('m1', {});
 

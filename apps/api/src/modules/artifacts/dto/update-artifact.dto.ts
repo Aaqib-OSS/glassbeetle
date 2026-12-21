@@ -50,7 +50,8 @@ export class UpdateArtifactDto extends PartialType(CreateArtifactDto) {
 
   @ApiPropertyOptional({
     type: String,
-    description: "Classification of artifact product ('document', 'code', 'file', 'structured')",
+    description:
+      "Classification of artifact product ('document', 'code', 'file', 'structured')",
     example: 'document',
     enum: ALLOWED_ARTIFACT_TYPES,
   })
@@ -64,7 +65,8 @@ export class UpdateArtifactDto extends PartialType(CreateArtifactDto) {
 
   @ApiPropertyOptional({
     type: String,
-    description: 'MIME type describing artifact format (explicit null clears it)',
+    description:
+      'MIME type describing artifact format (explicit null clears it)',
     example: 'text/markdown',
     maxLength: MAX_ARTIFACT_MIME_TYPE_LENGTH,
     nullable: true,
@@ -146,4 +148,3 @@ export class UpdateArtifactDto extends PartialType(CreateArtifactDto) {
   @IsOptional()
   override agentId?: string | null;
 }
-

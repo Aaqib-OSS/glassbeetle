@@ -41,7 +41,8 @@ export class TeamResponseDto {
   readonly memberCount!: number;
 
   @ApiProperty({
-    description: 'How the agents on the roster take turns in a multi-agent chat',
+    description:
+      'How the agents on the roster take turns in a multi-agent chat',
     enum: ['sequential', 'coordinator', 'broadcast', 'autonomous'],
     example: 'sequential',
   })

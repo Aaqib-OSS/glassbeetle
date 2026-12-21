@@ -99,7 +99,9 @@ describe('AnthropicAdapter', () => {
         new Response(JSON.stringify(sampleSuccessResponse), { status: 200 }),
       );
       await adapter1.complete({ messages: [{ role: 'user', content: 'Hi' }] });
-      expect(fetchMock.mock.calls[0][0]).toBe('https://proxy.internal/anthropic/v1/messages');
+      expect(fetchMock.mock.calls[0][0]).toBe(
+        'https://proxy.internal/anthropic/v1/messages',
+      );
 
       // 2. Base URL already ending with /v1
       const adapter2 = new AnthropicAdapter({
@@ -110,7 +112,9 @@ describe('AnthropicAdapter', () => {
         new Response(JSON.stringify(sampleSuccessResponse), { status: 200 }),
       );
       await adapter2.complete({ messages: [{ role: 'user', content: 'Hi' }] });
-      expect(fetchMock.mock.calls[1][0]).toBe('https://proxy.internal/anthropic/v1/messages');
+      expect(fetchMock.mock.calls[1][0]).toBe(
+        'https://proxy.internal/anthropic/v1/messages',
+      );
     });
 
     it('falls back to ANTHROPIC_DEFAULT_MODEL when modelIdentifier is undefined', () => {
@@ -217,7 +221,9 @@ describe('AnthropicAdapter', () => {
         );
 
         expect(payload.system).toBe('You are an expert tutor.');
-        expect(payload.messages).toEqual([{ role: 'user', content: 'Help me.' }]);
+        expect(payload.messages).toEqual([
+          { role: 'user', content: 'Help me.' },
+        ]);
       });
 
       it('hoists messages with role === "system" and removes them from messages array', () => {
@@ -251,7 +257,9 @@ describe('AnthropicAdapter', () => {
         );
 
         expect(payload.system).toBe('Base prompt.\n\nContext note.');
-        expect(payload.messages).toEqual([{ role: 'user', content: 'What is 2+2?' }]);
+        expect(payload.messages).toEqual([
+          { role: 'user', content: 'What is 2+2?' },
+        ]);
       });
     });
 
@@ -262,8 +270,16 @@ describe('AnthropicAdapter', () => {
           {
             messages: [
               { role: 'user', content: 'Plan the trip.' },
-              { role: 'assistant', name: 'Researcher', content: 'Here are hotels.' },
-              { role: 'assistant', name: 'Planner', content: 'Here is the itinerary.' },
+              {
+                role: 'assistant',
+                name: 'Researcher',
+                content: 'Here are hotels.',
+              },
+              {
+                role: 'assistant',
+                name: 'Planner',
+                content: 'Here is the itinerary.',
+              },
               { role: 'user', content: 'Great, thanks.' },
             ],
           },
@@ -274,7 +290,8 @@ describe('AnthropicAdapter', () => {
           { role: 'user', content: 'Plan the trip.' },
           {
             role: 'assistant',
-            content: 'Researcher: Here are hotels.\n\nPlanner: Here is the itinerary.',
+            content:
+              'Researcher: Here are hotels.\n\nPlanner: Here is the itinerary.',
           },
           { role: 'user', content: 'Great, thanks.' },
         ]);
@@ -387,7 +404,9 @@ describe('AnthropicAdapter', () => {
       });
 
       expect(result.content).toBe('The answer is 42.');
-      expect(result.reasoningContent).toBe('Let me analyze the math puzzle first...');
+      expect(result.reasoningContent).toBe(
+        'Let me analyze the math puzzle first...',
+      );
       expect(result.finishReason).toBe('stop');
     });
 
@@ -428,7 +447,10 @@ describe('AnthropicAdapter', () => {
         new Response(
           JSON.stringify({
             type: 'error',
-            error: { type: 'authentication_error', message: 'invalid x-api-key' },
+            error: {
+              type: 'authentication_error',
+              message: 'invalid x-api-key',
+            },
           }),
           { status: 401 },
         ),
@@ -468,7 +490,9 @@ describe('AnthropicAdapter', () => {
         ),
       );
 
-      const errPromise = adapter.complete({ messages: [{ role: 'user', content: 'Hi' }] });
+      const errPromise = adapter.complete({
+        messages: [{ role: 'user', content: 'Hi' }],
+      });
       await expect(errPromise).rejects.toThrow(RateLimitError);
       await errPromise.catch((err: RateLimitError) => {
         expect(err.retryable).toBe(true);
@@ -484,7 +508,8 @@ describe('AnthropicAdapter', () => {
             type: 'error',
             error: {
               type: 'invalid_request_error',
-              message: 'prompt is too long: 250000 tokens > 200000 maximum context length',
+              message:
+                'prompt is too long: 250000 tokens > 200000 maximum context length',
             },
           }),
           { status: 400 },
@@ -504,7 +529,8 @@ describe('AnthropicAdapter', () => {
             type: 'error',
             error: {
               type: 'invalid_request_error',
-              message: 'messages.0.content: String should have at least 1 character',
+              message:
+                'messages.0.content: String should have at least 1 character',
             },
           }),
           { status: 400 },
@@ -522,13 +548,18 @@ describe('AnthropicAdapter', () => {
         new Response(
           JSON.stringify({
             type: 'error',
-            error: { type: 'overloaded_error', message: 'Anthropic is overloaded' },
+            error: {
+              type: 'overloaded_error',
+              message: 'Anthropic is overloaded',
+            },
           }),
           { status: 529 },
         ),
       );
 
-      const errPromise = adapter.complete({ messages: [{ role: 'user', content: 'Hi' }] });
+      const errPromise = adapter.complete({
+        messages: [{ role: 'user', content: 'Hi' }],
+      });
       await expect(errPromise).rejects.toThrow(ProviderUnavailableError);
       await errPromise.catch((err: ProviderUnavailableError) => {
         expect(err.retryable).toBe(true);
@@ -603,7 +634,9 @@ describe('AnthropicAdapter', () => {
 
     it('maps generic fetch network failures to ProviderUnavailableError', async () => {
       const adapter = new AnthropicAdapter(defaultConfig);
-      fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch (DNS lookup failed)'));
+      fetchMock.mockRejectedValueOnce(
+        new TypeError('Failed to fetch (DNS lookup failed)'),
+      );
 
       await expect(
         adapter.complete({ messages: [{ role: 'user', content: 'Hi' }] }),
@@ -630,7 +663,9 @@ describe('AnthropicAdapter', () => {
       );
 
       try {
-        await adapter.complete({ messages: [{ role: 'user', content: 'Test' }] });
+        await adapter.complete({
+          messages: [{ role: 'user', content: 'Test' }],
+        });
         expect.unreachable('Should have thrown AuthenticationError');
       } catch (err: unknown) {
         expect(err).toBeInstanceOf(AuthenticationError);
@@ -643,11 +678,15 @@ describe('AnthropicAdapter', () => {
 
     it('redacts the API key from network exception messages if present', async () => {
       const adapter = new AnthropicAdapter(defaultConfig);
-      const networkError = new Error(`Connection error with header x-api-key: ${secretKey}`);
+      const networkError = new Error(
+        `Connection error with header x-api-key: ${secretKey}`,
+      );
       fetchMock.mockRejectedValueOnce(networkError);
 
       try {
-        await adapter.complete({ messages: [{ role: 'user', content: 'Test' }] });
+        await adapter.complete({
+          messages: [{ role: 'user', content: 'Test' }],
+        });
         expect.unreachable('Should have thrown ProviderUnavailableError');
       } catch (err: unknown) {
         expect(err).toBeInstanceOf(ProviderUnavailableError);
@@ -659,13 +698,17 @@ describe('AnthropicAdapter', () => {
   });
 
   describe('stream() execution', () => {
-    function createSseStream(events: { event?: string; data: unknown }[]): ReadableStream<Uint8Array> {
+    function createSseStream(
+      events: { event?: string; data: unknown }[],
+    ): ReadableStream<Uint8Array> {
       const lines: string[] = [];
       for (const e of events) {
         if (e.event) {
           lines.push(`event: ${e.event}\n`);
         }
-        lines.push(`data: ${typeof e.data === 'string' ? e.data : JSON.stringify(e.data)}\n\n`);
+        lines.push(
+          `data: ${typeof e.data === 'string' ? e.data : JSON.stringify(e.data)}\n\n`,
+        );
       }
       const rawText = lines.join('');
       const encoder = new TextEncoder();
@@ -694,15 +737,27 @@ describe('AnthropicAdapter', () => {
         },
         {
           event: 'content_block_start',
-          data: { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
+          data: {
+            type: 'content_block_start',
+            index: 0,
+            content_block: { type: 'text', text: '' },
+          },
         },
         {
           event: 'content_block_delta',
-          data: { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'Hello, ' } },
+          data: {
+            type: 'content_block_delta',
+            index: 0,
+            delta: { type: 'text_delta', text: 'Hello, ' },
+          },
         },
         {
           event: 'content_block_delta',
-          data: { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'streaming world!' } },
+          data: {
+            type: 'content_block_delta',
+            index: 0,
+            delta: { type: 'text_delta', text: 'streaming world!' },
+          },
         },
         {
           event: 'content_block_stop',
@@ -727,7 +782,9 @@ describe('AnthropicAdapter', () => {
       );
 
       const emitted: any[] = [];
-      for await (const event of adapter.stream({ messages: [{ role: 'user', content: 'Hi' }] })) {
+      for await (const event of adapter.stream({
+        messages: [{ role: 'user', content: 'Hi' }],
+      })) {
         emitted.push(event);
       }
 
@@ -766,7 +823,10 @@ describe('AnthropicAdapter', () => {
           data: {
             type: 'content_block_delta',
             index: 0,
-            delta: { type: 'thinking_delta', thinking: 'Let me ponder this...' },
+            delta: {
+              type: 'thinking_delta',
+              thinking: 'Let me ponder this...',
+            },
           },
         },
         {
@@ -788,7 +848,9 @@ describe('AnthropicAdapter', () => {
       );
 
       const emitted: any[] = [];
-      for await (const event of adapter.stream({ messages: [{ role: 'user', content: 'Think' }] })) {
+      for await (const event of adapter.stream({
+        messages: [{ role: 'user', content: 'Think' }],
+      })) {
         emitted.push(event);
       }
 
@@ -806,8 +868,10 @@ describe('AnthropicAdapter', () => {
     it('handles chunk fragmentation across network packets seamlessly', async () => {
       const adapter = new AnthropicAdapter(defaultConfig);
 
-      const chunk1 = 'event: content_block_delta\ndata: {"type":"content_block_d';
-      const chunk2 = 'elta","index":0,"delta":{"type":"text_delta","text":"Frag';
+      const chunk1 =
+        'event: content_block_delta\ndata: {"type":"content_block_d';
+      const chunk2 =
+        'elta","index":0,"delta":{"type":"text_delta","text":"Frag';
       const chunk3 = 'mented token"}}\n\nevent: message_stop\ndata: {}\n\n';
 
       const encoder = new TextEncoder();
@@ -826,7 +890,9 @@ describe('AnthropicAdapter', () => {
       fetchMock.mockResolvedValueOnce(new Response(stream, { status: 200 }));
 
       const emitted: any[] = [];
-      for await (const event of adapter.stream({ messages: [{ role: 'user', content: 'Test' }] })) {
+      for await (const event of adapter.stream({
+        messages: [{ role: 'user', content: 'Test' }],
+      })) {
         emitted.push(event);
       }
 
@@ -910,19 +976,29 @@ describe('AnthropicAdapter', () => {
     // Regression for #315: a body with no parseable events is a provider
     // failure, not an empty successful completion.
     it('rejects with ProviderUnavailableError when the body is an HTML page, not a stream', async () => {
-      const err = await collectAnthropic(['<!doctype html><html><body><h1>Service under maintenance</h1></body></html>\n']).catch((e: unknown) => e);
+      const err = await collectAnthropic([
+        '<!doctype html><html><body><h1>Service under maintenance</h1></body></html>\n',
+      ]).catch((e: unknown) => e);
 
       expect(err).toBeInstanceOf(ProviderUnavailableError);
-      expect((err as ProviderUnavailableError).code).toBe('PROVIDER_UNAVAILABLE');
-      expect((err as ProviderUnavailableError).message).toMatch(/no stream events/);
+      expect((err as ProviderUnavailableError).code).toBe(
+        'PROVIDER_UNAVAILABLE',
+      );
+      expect((err as ProviderUnavailableError).message).toMatch(
+        /no stream events/,
+      );
     });
 
     it('rejects with ProviderUnavailableError when the body has no bytes', async () => {
-      await expect(collectAnthropic([])).rejects.toBeInstanceOf(ProviderUnavailableError);
+      await expect(collectAnthropic([])).rejects.toBeInstanceOf(
+        ProviderUnavailableError,
+      );
     });
 
     it('still completes a stream whose only event carries no text', async () => {
-      const emitted = await collectAnthropic(['event: message_delta\ndata: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":0}}\n\n']);
+      const emitted = await collectAnthropic([
+        'event: message_delta\ndata: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":0}}\n\n',
+      ]);
 
       expect(emitted[emitted.length - 1].type).toBe('complete');
     });
@@ -1013,7 +1089,9 @@ describe('AnthropicAdapter', () => {
         },
       });
 
-      fetchMock.mockResolvedValueOnce(new Response(infiniteStream, { status: 200 }));
+      fetchMock.mockResolvedValueOnce(
+        new Response(infiniteStream, { status: 200 }),
+      );
 
       const streamIterator = adapter.stream(
         { messages: [{ role: 'user', content: 'Test' }] },
@@ -1025,9 +1103,9 @@ describe('AnthropicAdapter', () => {
 
       controller.abort();
 
-      await expect(streamIterator[Symbol.asyncIterator]().next()).rejects.toThrow(
-        RequestAbortedError,
-      );
+      await expect(
+        streamIterator[Symbol.asyncIterator]().next(),
+      ).rejects.toThrow(RequestAbortedError);
     });
 
     it('emits error event when in-band error event arrives over SSE', async () => {
@@ -1051,13 +1129,18 @@ describe('AnthropicAdapter', () => {
       );
 
       const emitted: any[] = [];
-      for await (const event of adapter.stream({ messages: [{ role: 'user', content: 'Hi' }] })) {
+      for await (const event of adapter.stream({
+        messages: [{ role: 'user', content: 'Hi' }],
+      })) {
         emitted.push(event);
       }
 
       expect(emitted.length).toBeGreaterThan(0);
       expect(emitted[0].type).toBe('error');
-      const errEvent = emitted[0] as { type: 'error'; error: ProviderUnavailableError };
+      const errEvent = emitted[0] as {
+        type: 'error';
+        error: ProviderUnavailableError;
+      };
       expect(errEvent.error).toBeInstanceOf(ProviderUnavailableError);
       expect(errEvent.error.message).toContain('overloaded');
     });
@@ -1067,7 +1150,9 @@ describe('AnthropicAdapter', () => {
       fetchMock.mockResolvedValueOnce(new Response(null, { status: 200 }));
 
       await expect(async () => {
-        for await (const _ of adapter.stream({ messages: [{ role: 'user', content: 'Hi' }] })) {
+        for await (const _ of adapter.stream({
+          messages: [{ role: 'user', content: 'Hi' }],
+        })) {
           // do nothing
         }
       }).rejects.toThrow(ProviderUnavailableError);
@@ -1110,8 +1195,12 @@ describe('AnthropicAdapter', () => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
       const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
       expect(url).toContain('/v1/models?limit=100');
-      expect((init.headers as Record<string, string>)['x-api-key']).toBe(secretKey);
-      expect((init.headers as Record<string, string>)['X-Trace-Id']).toBe('trace-123');
+      expect((init.headers as Record<string, string>)['x-api-key']).toBe(
+        secretKey,
+      );
+      expect((init.headers as Record<string, string>)['X-Trace-Id']).toBe(
+        'trace-123',
+      );
       expect(init.method).toBe('GET');
 
       expect(models).toEqual([
@@ -1136,27 +1225,40 @@ describe('AnthropicAdapter', () => {
       const adapter = new AnthropicAdapter(defaultConfig);
 
       const page1 = {
-        data: [{ type: 'model', id: 'model-page-1', display_name: 'Model Page 1' }],
+        data: [
+          { type: 'model', id: 'model-page-1', display_name: 'Model Page 1' },
+        ],
         has_more: true,
         last_id: 'model-page-1',
       };
       const page2 = {
-        data: [{ type: 'model', id: 'model-page-2', display_name: 'Model Page 2' }],
+        data: [
+          { type: 'model', id: 'model-page-2', display_name: 'Model Page 2' },
+        ],
         has_more: false,
       };
 
       fetchMock
-        .mockResolvedValueOnce(new Response(JSON.stringify(page1), { status: 200 }))
-        .mockResolvedValueOnce(new Response(JSON.stringify(page2), { status: 200 }));
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify(page1), { status: 200 }),
+        )
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify(page2), { status: 200 }),
+        );
 
       const models = await adapter.discoverModels();
 
       expect(fetchMock).toHaveBeenCalledTimes(2);
       expect(fetchMock.mock.calls[0][0]).toContain('/v1/models?limit=100');
-      expect(fetchMock.mock.calls[1][0]).toContain('/v1/models?limit=100&after_id=model-page-1');
+      expect(fetchMock.mock.calls[1][0]).toContain(
+        '/v1/models?limit=100&after_id=model-page-1',
+      );
 
       expect(models).toHaveLength(2);
-      expect(models.map((m) => m.modelIdentifier)).toEqual(['model-page-1', 'model-page-2']);
+      expect(models.map((m) => m.modelIdentifier)).toEqual([
+        'model-page-1',
+        'model-page-2',
+      ]);
     });
 
     it('propagates cancellation signal on discovery', async () => {
@@ -1179,13 +1281,18 @@ describe('AnthropicAdapter', () => {
         new Response(
           JSON.stringify({
             type: 'error',
-            error: { type: 'authentication_error', message: 'invalid x-api-key' },
+            error: {
+              type: 'authentication_error',
+              message: 'invalid x-api-key',
+            },
           }),
           { status: 401 },
         ),
       );
 
-      await expect(adapter.discoverModels()).rejects.toThrow(AuthenticationError);
+      await expect(adapter.discoverModels()).rejects.toThrow(
+        AuthenticationError,
+      );
     });
   });
 

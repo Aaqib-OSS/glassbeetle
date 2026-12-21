@@ -66,7 +66,10 @@ describe('ModelAdapterError Taxonomy', () => {
     });
 
     it('constructs InvalidRequestError with stable code and HTTP 400', () => {
-      const err = new InvalidRequestError('Invalid temperature value', 'google');
+      const err = new InvalidRequestError(
+        'Invalid temperature value',
+        'google',
+      );
       expect(err.code).toBe('INVALID_REQUEST');
       expect(err.statusCode).toBe(400);
       expect(err.retryable).toBe(false);
@@ -135,7 +138,10 @@ describe('ModelAdapterError Taxonomy', () => {
       expect(aborted.retryable).toBe(false);
       expect(aborted.isCancellation).toBe(true);
 
-      const cancelled = new RequestCancelledError('Cancelled by user', 'anthropic');
+      const cancelled = new RequestCancelledError(
+        'Cancelled by user',
+        'anthropic',
+      );
       expect(cancelled.code).toBe('REQUEST_ABORTED');
       expect(cancelled.statusCode).toBe(499);
       expect(cancelled.isCancellation).toBe(true);
@@ -169,12 +175,18 @@ describe('ModelAdapterError Taxonomy', () => {
   describe('Cause Retained for Logging But Non-Serializable to Client', () => {
     it('retains cause for server inspection but omits cause from JSON.stringify and toJSON', () => {
       const sensitiveSecret = 'sk-ant-api03-TOP_SECRET_CREDENTIAL_1234567890';
-      const rootCause = new Error(`Connection crashed with key ${sensitiveSecret}`);
+      const rootCause = new Error(
+        `Connection crashed with key ${sensitiveSecret}`,
+      );
 
-      const error = new AuthenticationError('Authentication failed', 'anthropic', {
-        cause: rootCause,
-        modelIdentifier: 'claude-3-5-sonnet',
-      });
+      const error = new AuthenticationError(
+        'Authentication failed',
+        'anthropic',
+        {
+          cause: rootCause,
+          modelIdentifier: 'claude-3-5-sonnet',
+        },
+      );
 
       // 1. Direct server-side access to cause works for logger
       expect((error as unknown as { cause: Error }).cause).toBe(rootCause);
@@ -280,7 +292,9 @@ describe('ModelAdapterError Taxonomy', () => {
       };
 
       const extracted = extractSafeErrorMessage(geminiBody);
-      expect(extracted).toBe('Generation was blocked by Google Gemini safety filters.');
+      expect(extracted).toBe(
+        'Generation was blocked by Google Gemini safety filters.',
+      );
     });
 
     it('extracts safe error message from Ollama error body', () => {
@@ -289,12 +303,16 @@ describe('ModelAdapterError Taxonomy', () => {
       };
 
       const extracted = extractSafeErrorMessage(ollamaBody);
-      expect(extracted).toBe("model 'mistral:latest' not found, try pulling it first");
+      expect(extracted).toBe(
+        "model 'mistral:latest' not found, try pulling it first",
+      );
     });
 
     it('truncates excessively long messages that could contain echoed prompts', () => {
       const giantEcho = `Invalid syntax near token: ${'A'.repeat(500)}`;
-      const extracted = extractSafeErrorMessage({ error: { message: giantEcho } });
+      const extracted = extractSafeErrorMessage({
+        error: { message: giantEcho },
+      });
 
       expect(extracted.length).toBeLessThanOrEqual(300);
       expect(extracted.endsWith('...')).toBe(true);
@@ -330,9 +348,9 @@ describe('ModelAdapterError Taxonomy', () => {
       };
 
       for (const [code, status] of Object.entries(expectedMappings)) {
-        expect(
-          mapErrorCodeToHttpStatus(code as ModelAdapterErrorCode),
-        ).toBe(status);
+        expect(mapErrorCodeToHttpStatus(code as ModelAdapterErrorCode)).toBe(
+          status,
+        );
       }
     });
 
@@ -456,7 +474,10 @@ describe('ModelAdapterError Taxonomy', () => {
           status: 401,
           errorBody: {
             type: 'error',
-            error: { type: 'authentication_error', message: 'invalid x-api-key' },
+            error: {
+              type: 'authentication_error',
+              message: 'invalid x-api-key',
+            },
           },
           model: 'claude-3-5-sonnet-20241022',
         });
@@ -574,7 +595,8 @@ describe('ModelAdapterError Taxonomy', () => {
           status: 403,
           errorBody: {
             error: {
-              message: 'You do not have access to model gpt-4o with your organization tier.',
+              message:
+                'You do not have access to model gpt-4o with your organization tier.',
               code: 'permission_denied',
             },
           },
@@ -658,9 +680,12 @@ describe('ModelAdapterError Taxonomy', () => {
 
     describe('Ollama', () => {
       it('maps ECONNREFUSED to ConnectionFailedError (502) with actionable message', () => {
-        const connectionError = Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:11434'), {
-          code: 'ECONNREFUSED',
-        });
+        const connectionError = Object.assign(
+          new Error('connect ECONNREFUSED 127.0.0.1:11434'),
+          {
+            code: 'ECONNREFUSED',
+          },
+        );
 
         const mapped = normalizeProviderError({
           providerKind: 'ollama',

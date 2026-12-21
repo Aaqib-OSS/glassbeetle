@@ -27,8 +27,7 @@ export class ResetApplicationDto {
     value === true ? 'true' : typeof value === 'string' ? value.trim() : value,
   )
   @IsIn(VALID_RESET_CONFIRMATIONS, {
-    message:
-      'confirm must be "true" or "RESET" to authorize application reset',
+    message: 'confirm must be "true" or "RESET" to authorize application reset',
   })
   confirm?: string;
 
@@ -84,8 +83,7 @@ export class ResetApplicationQueryDto {
     value === true ? 'true' : typeof value === 'string' ? value.trim() : value,
   )
   @IsIn(VALID_RESET_CONFIRMATIONS, {
-    message:
-      'confirm must be "true" or "RESET" to authorize application reset',
+    message: 'confirm must be "true" or "RESET" to authorize application reset',
   })
   confirm?: string;
 }

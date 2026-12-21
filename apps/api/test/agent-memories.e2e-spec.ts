@@ -223,7 +223,9 @@ describe('Agent Memories Endpoints (e2e)', () => {
       // Request page 1 with limit=2 (if pagination happened in app before filter, this would return 0 items)
       const page1 = await testApp
         .request()
-        .get(`/api/v1/agents/${agent.id}/memories?tag=filtered-topic&limit=2&offset=0&sortBy=content&order=asc`)
+        .get(
+          `/api/v1/agents/${agent.id}/memories?tag=filtered-topic&limit=2&offset=0&sortBy=content&order=asc`,
+        )
         .expect(200);
 
       expect(page1.body.total).toBe(5);
@@ -234,7 +236,9 @@ describe('Agent Memories Endpoints (e2e)', () => {
       // Request page 2 with limit=2, offset=2
       const page2 = await testApp
         .request()
-        .get(`/api/v1/agents/${agent.id}/memories?tag=filtered-topic&limit=2&offset=2&sortBy=content&order=asc`)
+        .get(
+          `/api/v1/agents/${agent.id}/memories?tag=filtered-topic&limit=2&offset=2&sortBy=content&order=asc`,
+        )
         .expect(200);
 
       expect(page2.body.total).toBe(5);
@@ -245,7 +249,9 @@ describe('Agent Memories Endpoints (e2e)', () => {
       // Request page 3 with limit=2, offset=4
       const page3 = await testApp
         .request()
-        .get(`/api/v1/agents/${agent.id}/memories?tag=filtered-topic&limit=2&offset=4&sortBy=content&order=asc`)
+        .get(
+          `/api/v1/agents/${agent.id}/memories?tag=filtered-topic&limit=2&offset=4&sortBy=content&order=asc`,
+        )
         .expect(200);
 
       expect(page3.body.total).toBe(5);
@@ -333,7 +339,9 @@ describe('Agent Memories Endpoints (e2e)', () => {
         .expect(200);
 
       expect(listRes.body.total).toBe(2);
-      const corruptItem = listRes.body.items.find((i: any) => i.id === 'bad-json-row-e2e');
+      const corruptItem = listRes.body.items.find(
+        (i: any) => i.id === 'bad-json-row-e2e',
+      );
       expect(corruptItem.tags).toEqual([]);
 
       // Filter query also succeeds without json_each throwing

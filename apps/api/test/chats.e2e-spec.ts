@@ -1,4 +1,12 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { createTestApp, type TestApp } from './harness/index.js';
 import {
   BOTH_OWNERS_ERROR_MESSAGE,
@@ -48,9 +56,7 @@ describe('Chats endpoints (e2e)', () => {
   }
 
   it('asserts foreign-key enforcement is enabled (PRAGMA foreign_keys = ON) as the suite first test', () => {
-    const row = testApp.db.get<{ foreign_keys: number }>(
-      'PRAGMA foreign_keys',
-    );
+    const row = testApp.db.get<{ foreign_keys: number }>('PRAGMA foreign_keys');
     expect(row?.foreign_keys).toBe(1);
   });
 
@@ -101,9 +107,9 @@ describe('Chats endpoints (e2e)', () => {
       expect(patchRes.body.title).toBe('Updated Lifecycle Chat');
       expect(patchRes.body.agentId).toBe(agent.id);
       expect(patchRes.body.createdAt).toBe(created.createdAt);
-      expect(new Date(patchRes.body.updatedAt).getTime()).toBeGreaterThanOrEqual(
-        new Date(created.updatedAt).getTime(),
-      );
+      expect(
+        new Date(patchRes.body.updatedAt).getTime(),
+      ).toBeGreaterThanOrEqual(new Date(created.updatedAt).getTime());
 
       // 4. Retrieve by ID after update
       const updatedGetRes = await testApp
@@ -113,16 +119,10 @@ describe('Chats endpoints (e2e)', () => {
       expect(updatedGetRes.body).toEqual(patchRes.body);
 
       // 5. Delete chat
-      await testApp
-        .request()
-        .delete(`/api/v1/chats/${created.id}`)
-        .expect(204);
+      await testApp.request().delete(`/api/v1/chats/${created.id}`).expect(204);
 
       // 6. Confirm removal via GET and List
-      await testApp
-        .request()
-        .get(`/api/v1/chats/${created.id}`)
-        .expect(404);
+      await testApp.request().get(`/api/v1/chats/${created.id}`).expect(404);
 
       const emptyListRes = await testApp
         .request()
@@ -151,7 +151,9 @@ describe('Chats endpoints (e2e)', () => {
         updatedAt: expect.any(String),
       });
 
-      expect(response.headers.location).toBe(`/api/v1/chats/${response.body.id}`);
+      expect(response.headers.location).toBe(
+        `/api/v1/chats/${response.body.id}`,
+      );
     });
 
     it('creates a team-owned chat with project', async () => {
@@ -212,7 +214,9 @@ describe('Chats endpoints (e2e)', () => {
         .post('/api/v1/chats')
         .send({ agentId: null, teamId: null, title: 'Explicit Nulls' })
         .expect(400);
-      expect(JSON.stringify(nullResponse.body)).toContain(NEITHER_OWNER_ERROR_MESSAGE);
+      expect(JSON.stringify(nullResponse.body)).toContain(
+        NEITHER_OWNER_ERROR_MESSAGE,
+      );
       expect(testApp.db.all('SELECT * FROM chats')).toHaveLength(0);
     });
 
@@ -266,13 +270,16 @@ describe('Chats endpoints (e2e)', () => {
 
     it('returns context_summary in responses when populated in database', async () => {
       const agent = createAgent();
-      const chat = await createChat({ agentId: agent.id, title: 'Chat With Summary' });
+      const chat = await createChat({
+        agentId: agent.id,
+        title: 'Chat With Summary',
+      });
 
       // Simulate compaction written by background process
-      testApp.db.run(
-        'UPDATE chats SET context_summary = ? WHERE id = ?',
-        ['Compacted conversation summary of previous 20 turns', chat.id],
-      );
+      testApp.db.run('UPDATE chats SET context_summary = ? WHERE id = ?', [
+        'Compacted conversation summary of previous 20 turns',
+        chat.id,
+      ]);
 
       // Assert GET by ID returns contextSummary
       const getRes = await testApp
@@ -316,7 +323,10 @@ describe('Chats endpoints (e2e)', () => {
         .patch(`/api/v1/chats/${missingChatId}`)
         .send({ title: 'New' })
         .expect(404);
-      await testApp.request().delete(`/api/v1/chats/${missingChatId}`).expect(404);
+      await testApp
+        .request()
+        .delete(`/api/v1/chats/${missingChatId}`)
+        .expect(404);
     });
 
     it('updates title and moves between projects via PATCH', async () => {
@@ -395,10 +405,26 @@ describe('Chats endpoints (e2e)', () => {
       const a2 = createAgent('A2');
       const t1 = createTeam('T1');
 
-      await createChat({ agentId: a1.id, projectId: p1.id, title: 'Chat-A1-P1' });
-      await createChat({ agentId: a1.id, projectId: p2.id, title: 'Chat-A1-P2' });
-      await createChat({ agentId: a2.id, projectId: p1.id, title: 'Chat-A2-P1' });
-      await createChat({ teamId: t1.id, projectId: p1.id, title: 'Chat-T1-P1' });
+      await createChat({
+        agentId: a1.id,
+        projectId: p1.id,
+        title: 'Chat-A1-P1',
+      });
+      await createChat({
+        agentId: a1.id,
+        projectId: p2.id,
+        title: 'Chat-A1-P2',
+      });
+      await createChat({
+        agentId: a2.id,
+        projectId: p1.id,
+        title: 'Chat-A2-P1',
+      });
+      await createChat({
+        teamId: t1.id,
+        projectId: p1.id,
+        title: 'Chat-T1-P1',
+      });
 
       // Filter by agentId
       const resA1 = await testApp
@@ -623,11 +649,16 @@ describe('Chats endpoints (e2e)', () => {
   describe('Owner deletion (ON DELETE SET NULL)', () => {
     it('deletes an owning agent and clears the chat owner reference', async () => {
       const agent = createAgent('Owner Agent');
-      const chat = await createChat({ agentId: agent.id, title: 'Dependent Chat' });
+      const chat = await createChat({
+        agentId: agent.id,
+        title: 'Dependent Chat',
+      });
 
       testApp.db.run('DELETE FROM agents WHERE id = ?', [agent.id]);
 
-      expect(testApp.db.get('SELECT id FROM agents WHERE id = ?', [agent.id])).toBeUndefined();
+      expect(
+        testApp.db.get('SELECT id FROM agents WHERE id = ?', [agent.id]),
+      ).toBeUndefined();
       const chatRow = testApp.db.get<{ agent_id: string | null }>(
         'SELECT agent_id FROM chats WHERE id = ?',
         [chat.id],
@@ -638,11 +669,16 @@ describe('Chats endpoints (e2e)', () => {
 
     it('deletes an owning team and clears the chat owner reference', async () => {
       const team = createTeam('Owner Team');
-      const chat = await createChat({ teamId: team.id, title: 'Team Dependent Chat' });
+      const chat = await createChat({
+        teamId: team.id,
+        title: 'Team Dependent Chat',
+      });
 
       testApp.db.run('DELETE FROM teams WHERE id = ?', [team.id]);
 
-      expect(testApp.db.get('SELECT id FROM teams WHERE id = ?', [team.id])).toBeUndefined();
+      expect(
+        testApp.db.get('SELECT id FROM teams WHERE id = ?', [team.id]),
+      ).toBeUndefined();
       const chatRow = testApp.db.get<{ team_id: string | null }>(
         'SELECT team_id FROM chats WHERE id = ?',
         [chat.id],
@@ -653,11 +689,16 @@ describe('Chats endpoints (e2e)', () => {
 
     it('defensively handles orphaned chats (both agent_id and team_id null) on list and get without crashing', async () => {
       const agent = createAgent('Temporary Agent');
-      const chat = await createChat({ agentId: agent.id, title: 'Orphaned Chat' });
+      const chat = await createChat({
+        agentId: agent.id,
+        title: 'Orphaned Chat',
+      });
 
       // Simulate an orphaned row by temporarily disabling check constraints in SQLite
       testApp.db.exec('PRAGMA ignore_check_constraints = ON');
-      testApp.db.run('UPDATE chats SET agent_id = NULL WHERE id = ?', [chat.id]);
+      testApp.db.run('UPDATE chats SET agent_id = NULL WHERE id = ?', [
+        chat.id,
+      ]);
       testApp.db.exec('PRAGMA ignore_check_constraints = OFF');
 
       // 1. GET /api/v1/chats/:chatId must return 200 with null owners rather than crashing
@@ -674,10 +715,7 @@ describe('Chats endpoints (e2e)', () => {
       });
 
       // 2. GET /api/v1/chats must include the orphaned chat without crashing
-      const listRes = await testApp
-        .request()
-        .get('/api/v1/chats')
-        .expect(200);
+      const listRes = await testApp.request().get('/api/v1/chats').expect(200);
 
       const found = listRes.body.items.find((c: any) => c.id === chat.id);
       expect(found).toBeDefined();
@@ -687,7 +725,6 @@ describe('Chats endpoints (e2e)', () => {
   });
 
   describe('Bulk deletion (DELETE /api/v1/chats)', () => {
-
     it('rejects bulk deletion when confirm parameter is omitted and deletes nothing', async () => {
       const agent = createAgent();
       await createChat({ agentId: agent.id, title: 'Chat to protect' });
@@ -827,18 +864,31 @@ describe('Chats endpoints (e2e)', () => {
       const providerFailureMessage =
         'Architectural boundary violation: Provider or inference service was unexpectedly invoked during persistence';
 
-      const forbiddenMethods = ['complete', 'stream', 'invoke', 'embed', 'generate', 'call'];
+      const forbiddenMethods = [
+        'complete',
+        'stream',
+        'invoke',
+        'embed',
+        'generate',
+        'call',
+      ];
 
       for (const method of forbiddenMethods) {
-        (InferenceService.prototype as any)[method] = vi.fn().mockImplementation(() => {
-          throw new Error(providerFailureMessage);
-        });
-        (ProvidersService.prototype as any)[method] = vi.fn().mockImplementation(() => {
-          throw new Error(providerFailureMessage);
-        });
-        (AdapterFactoryService.prototype as any)[method] = vi.fn().mockImplementation(() => {
-          throw new Error(providerFailureMessage);
-        });
+        (InferenceService.prototype as any)[method] = vi
+          .fn()
+          .mockImplementation(() => {
+            throw new Error(providerFailureMessage);
+          });
+        (ProvidersService.prototype as any)[method] = vi
+          .fn()
+          .mockImplementation(() => {
+            throw new Error(providerFailureMessage);
+          });
+        (AdapterFactoryService.prototype as any)[method] = vi
+          .fn()
+          .mockImplementation(() => {
+            throw new Error(providerFailureMessage);
+          });
       }
 
       try {
@@ -861,13 +911,21 @@ describe('Chats endpoints (e2e)', () => {
           .expect(201);
 
         expect(msgRes.body.sequence).toBe(1);
-        expect(msgRes.body.content).toBe('Persistent turn without model invocation');
+        expect(msgRes.body.content).toBe(
+          'Persistent turn without model invocation',
+        );
         expect(msgRes.body.status).toBe('complete');
 
         for (const method of forbiddenMethods) {
-          expect((InferenceService.prototype as any)[method]).not.toHaveBeenCalled();
-          expect((ProvidersService.prototype as any)[method]).not.toHaveBeenCalled();
-          expect((AdapterFactoryService.prototype as any)[method]).not.toHaveBeenCalled();
+          expect(
+            (InferenceService.prototype as any)[method],
+          ).not.toHaveBeenCalled();
+          expect(
+            (ProvidersService.prototype as any)[method],
+          ).not.toHaveBeenCalled();
+          expect(
+            (AdapterFactoryService.prototype as any)[method],
+          ).not.toHaveBeenCalled();
         }
       } finally {
         for (const method of forbiddenMethods) {
@@ -882,8 +940,14 @@ describe('Chats endpoints (e2e)', () => {
   describe('Message Sequencing and Concurrency', () => {
     it('assigns sequence starting at 1 and increments with no gaps, independent across chats', async () => {
       const agent = createAgent();
-      const chatA = await createChat({ agentId: agent.id, title: 'Seq Chat A' });
-      const chatB = await createChat({ agentId: agent.id, title: 'Seq Chat B' });
+      const chatA = await createChat({
+        agentId: agent.id,
+        title: 'Seq Chat A',
+      });
+      const chatB = await createChat({
+        agentId: agent.id,
+        title: 'Seq Chat B',
+      });
 
       // Chat A turn 1
       const resA1 = await testApp
@@ -941,7 +1005,10 @@ describe('Chats endpoints (e2e)', () => {
 
     it('persists simultaneous HTTP POST requests with distinct contiguous sequences and none are lost', async () => {
       const agent = createAgent();
-      const chat = await createChat({ agentId: agent.id, title: 'Concurrent Chat' });
+      const chat = await createChat({
+        agentId: agent.id,
+        title: 'Concurrent Chat',
+      });
       const concurrentPosts = 15;
 
       const requests = Array.from({ length: concurrentPosts }, (_, i) =>
@@ -980,7 +1047,10 @@ describe('Chats endpoints (e2e)', () => {
 
     it('exercises concurrency at the service layer directly to prove atomic sequence assignment without driver serialization', async () => {
       const agent = createAgent();
-      const chat = await createChat({ agentId: agent.id, title: 'Service Concurrent Chat' });
+      const chat = await createChat({
+        agentId: agent.id,
+        title: 'Service Concurrent Chat',
+      });
       const messagesService = testApp.app.get(MessagesService);
       const concurrentCalls = 12;
 
@@ -1008,7 +1078,10 @@ describe('Chats endpoints (e2e)', () => {
   describe('Message Scoping and Cross-Chat Isolation', () => {
     it('ensures messages in one chat do not leak into another chat message list or URL', async () => {
       const agent = createAgent();
-      const chatA = await createChat({ agentId: agent.id, title: 'Chat Alpha' });
+      const chatA = await createChat({
+        agentId: agent.id,
+        title: 'Chat Alpha',
+      });
       const chatB = await createChat({ agentId: agent.id, title: 'Chat Beta' });
 
       const msgA = await testApp
@@ -1052,7 +1125,10 @@ describe('Chats endpoints (e2e)', () => {
   describe('Message Ordering and Pagination Completeness', () => {
     it('orders by sequence ascending by default and descending when order=desc', async () => {
       const agent = createAgent();
-      const chat = await createChat({ agentId: agent.id, title: 'Ordering Chat' });
+      const chat = await createChat({
+        agentId: agent.id,
+        title: 'Ordering Chat',
+      });
 
       for (let i = 1; i <= 5; i += 1) {
         testApp.fixtures.createMessage({
@@ -1066,18 +1142,25 @@ describe('Chats endpoints (e2e)', () => {
         .request()
         .get(`/api/v1/chats/${chat.id}/messages`)
         .expect(200);
-      expect(ascRes.body.items.map((m: any) => m.sequence)).toEqual([1, 2, 3, 4, 5]);
+      expect(ascRes.body.items.map((m: any) => m.sequence)).toEqual([
+        1, 2, 3, 4, 5,
+      ]);
 
       const descRes = await testApp
         .request()
         .get(`/api/v1/chats/${chat.id}/messages?order=desc`)
         .expect(200);
-      expect(descRes.body.items.map((m: any) => m.sequence)).toEqual([5, 4, 3, 2, 1]);
+      expect(descRes.body.items.map((m: any) => m.sequence)).toEqual([
+        5, 4, 3, 2, 1,
+      ]);
     });
 
     it('pages through a long conversation returning every message exactly once with no gaps or duplicates', async () => {
       const agent = createAgent();
-      const chat = await createChat({ agentId: agent.id, title: 'Long Conversation' });
+      const chat = await createChat({
+        agentId: agent.id,
+        title: 'Long Conversation',
+      });
       const totalMessages = 25;
 
       for (let i = 1; i <= totalMessages; i += 1) {
@@ -1116,7 +1199,8 @@ describe('Chats endpoints (e2e)', () => {
       let beforeCursor: number | undefined = undefined;
 
       while (true) {
-        const query = beforeCursor !== undefined ? `&before=${beforeCursor}` : '';
+        const query =
+          beforeCursor !== undefined ? `&before=${beforeCursor}` : '';
         const res = await testApp
           .request()
           .get(`/api/v1/chats/${chat.id}/messages?limit=6&order=desc${query}`)
@@ -1141,7 +1225,9 @@ describe('Chats endpoints (e2e)', () => {
       while (offset < totalMessages) {
         const res = await testApp
           .request()
-          .get(`/api/v1/chats/${chat.id}/messages?limit=${pageSize}&offset=${offset}`)
+          .get(
+            `/api/v1/chats/${chat.id}/messages?limit=${pageSize}&offset=${offset}`,
+          )
           .expect(200);
 
         for (const item of res.body.items) {
@@ -1157,7 +1243,10 @@ describe('Chats endpoints (e2e)', () => {
   describe('Referential Behaviour and In-Flight States', () => {
     it('returns a message whose agent was deleted with a null agentId rather than disappearing or erroring', async () => {
       const ownerAgent = createAgent('Chat Owner');
-      const chat = await createChat({ agentId: ownerAgent.id, title: 'Chat With Agent Message' });
+      const chat = await createChat({
+        agentId: ownerAgent.id,
+        title: 'Chat With Agent Message',
+      });
 
       // Create a contributing agent who produces a message
       const contributingAgent = createAgent('Contributing Agent');
@@ -1183,7 +1272,9 @@ describe('Chats endpoints (e2e)', () => {
         .get(`/api/v1/chats/${chat.id}/messages`)
         .expect(200);
 
-      const targetMsg = listRes.body.items.find((m: any) => m.id === contribMsg.body.id);
+      const targetMsg = listRes.body.items.find(
+        (m: any) => m.id === contribMsg.body.id,
+      );
       expect(targetMsg).toBeDefined();
       expect(targetMsg.agentId).toBeNull();
       expect(targetMsg.content).toBe('Contributing agent answer.');
@@ -1191,7 +1282,10 @@ describe('Chats endpoints (e2e)', () => {
 
     it('returns messages with in-flight status (pending or streaming) rather than filtering them out', async () => {
       const agent = createAgent();
-      const chat = await createChat({ agentId: agent.id, title: 'In-flight Status Chat' });
+      const chat = await createChat({
+        agentId: agent.id,
+        title: 'In-flight Status Chat',
+      });
 
       testApp.fixtures.createMessage({
         chat_id: chat.id,
@@ -1393,4 +1487,3 @@ describe('Chats endpoints (e2e)', () => {
     });
   });
 });
-

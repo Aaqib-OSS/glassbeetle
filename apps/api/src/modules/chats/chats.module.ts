@@ -20,4 +20,3 @@ import { CompletionsController } from './completions/completions.controller.js';
   providers: [ChatsService, MessagesService],
 })
 export class ChatsModule {}
-

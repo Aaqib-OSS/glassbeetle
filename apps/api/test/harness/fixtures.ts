@@ -675,4 +675,3 @@ export class TestFixtures {
     return row;
   }
 }
-

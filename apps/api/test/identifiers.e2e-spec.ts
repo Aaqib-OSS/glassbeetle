@@ -305,9 +305,7 @@ describe('Identifier validation (e2e)', () => {
         .request()
         .get(`/api/v1/chats/${chat.id}/messages?agentId=not-a-uuid`)
         .expect(400);
-      expect(res.body.details).toContain(
-        'agentId must be a UUIDv7 or "null"',
-      );
+      expect(res.body.details).toContain('agentId must be a UUIDv7 or "null"');
     });
   });
 

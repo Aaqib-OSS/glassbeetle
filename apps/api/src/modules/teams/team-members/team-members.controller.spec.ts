@@ -27,26 +27,22 @@ describe('TeamMembersController', () => {
         {
           provide: TeamMembersService,
           useValue: {
-            findAll: vi
-              .fn()
-              .mockResolvedValue({
-                items: [MEMBER],
-                total: 1,
-                limit: 50,
-                offset: 0,
-              }),
+            findAll: vi.fn().mockResolvedValue({
+              items: [MEMBER],
+              total: 1,
+              limit: 50,
+              offset: 0,
+            }),
             findOne: vi.fn().mockResolvedValue(MEMBER),
             add: vi.fn().mockResolvedValue(MEMBER),
             update: vi.fn().mockResolvedValue(MEMBER),
             remove: vi.fn().mockResolvedValue(undefined),
-            reorder: vi
-              .fn()
-              .mockResolvedValue({
-                items: [MEMBER],
-                total: 1,
-                limit: 100,
-                offset: 0,
-              }),
+            reorder: vi.fn().mockResolvedValue({
+              items: [MEMBER],
+              total: 1,
+              limit: 100,
+              offset: 0,
+            }),
           },
         },
       ],

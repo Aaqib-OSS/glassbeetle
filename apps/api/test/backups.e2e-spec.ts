@@ -1,7 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import * as tar from 'tar';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { createTestApp, type TestApp } from './harness/index.js';
 
 describe('Backups endpoints (e2e)', () => {
@@ -441,7 +449,9 @@ describe('Backups endpoints (e2e)', () => {
         .expect(206);
 
       expect(rangeRes.body).toEqual(data.subarray(0, 11));
-      expect(rangeRes.headers['content-range']).toBe(`bytes 0-10/${data.length}`);
+      expect(rangeRes.headers['content-range']).toBe(
+        `bytes 0-10/${data.length}`,
+      );
       expect(rangeRes.headers['content-length']).toBe('11');
       expect(rangeRes.headers['content-type']).toBe('application/gzip');
       expect(rangeRes.headers['accept-ranges']).toBe('bytes');

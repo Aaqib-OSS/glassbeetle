@@ -207,7 +207,9 @@ export class ModelAdapterError extends Error {
       message: this.message,
       statusCode: this.statusCode,
       retryable: this.retryable,
-      ...(this.providerKind !== undefined ? { providerKind: this.providerKind } : {}),
+      ...(this.providerKind !== undefined
+        ? { providerKind: this.providerKind }
+        : {}),
       ...(this.modelIdentifier !== undefined
         ? { modelIdentifier: this.modelIdentifier, model: this.modelIdentifier }
         : {}),
@@ -266,7 +268,11 @@ export class RateLimitError extends ModelAdapterError {
   constructor(
     message = 'Provider rate limit exceeded.',
     providerKind?: string,
-    options?: { retryAfterSeconds?: number; cause?: unknown; modelIdentifier?: string },
+    options?: {
+      retryAfterSeconds?: number;
+      cause?: unknown;
+      modelIdentifier?: string;
+    },
   ) {
     super({
       message,
@@ -486,7 +492,10 @@ export class UnknownModelAdapterError extends ModelAdapterError {
  */
 export class UnsupportedProviderKindError extends ModelAdapterError {
   constructor(kind: string, registeredKinds: readonly string[] = []) {
-    const list = registeredKinds.length > 0 ? ` Registered kinds: ${registeredKinds.join(', ')}` : '';
+    const list =
+      registeredKinds.length > 0
+        ? ` Registered kinds: ${registeredKinds.join(', ')}`
+        : '';
     super({
       message: `Unsupported provider kind "${kind}".${list}`,
       code: 'UNSUPPORTED_PROVIDER_KIND',

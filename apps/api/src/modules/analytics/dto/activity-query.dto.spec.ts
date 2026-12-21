@@ -53,4 +53,3 @@ describe('ActivityQueryDto', () => {
     expect(errors.some((e) => e.property === 'from')).toBe(true);
   });
 });
-

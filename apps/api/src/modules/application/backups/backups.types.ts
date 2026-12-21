@@ -76,9 +76,7 @@ export interface RestoreBackupOptions {
   readonly confirm?: string;
   /** Internal test hook to simulate failures at specific stages of restore */
   readonly _simulateFailureAt?:
-    | 'after-validation'
-    | 'mid-database-replacement'
-    | 'mid-file-replacement';
+    'after-validation' | 'mid-database-replacement' | 'mid-file-replacement';
 }
 
 /**
@@ -92,5 +90,8 @@ export interface BackupArchiveStreamInfo {
   /** Size of the archive file in bytes, verified by a fresh stat */
   readonly sizeBytes: number;
   /** Function opening a readable stream for the archive, optionally scoped to a byte range */
-  readonly openStream: (range?: { start?: number; end?: number }) => fs.ReadStream;
+  readonly openStream: (range?: {
+    start?: number;
+    end?: number;
+  }) => fs.ReadStream;
 }

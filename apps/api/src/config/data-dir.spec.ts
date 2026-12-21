@@ -68,4 +68,3 @@ describe('resolveDefaultMasterKeyPath', () => {
     ).toBe('/home/ada/.local/share/glassbeetle/master.key');
   });
 });
-

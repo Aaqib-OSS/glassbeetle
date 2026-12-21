@@ -276,8 +276,16 @@ describe('GoogleAdapter', () => {
       const payload = adapter.buildGenerateContentPayload({
         messages: [
           { role: 'user', content: 'Solve this task' },
-          { role: 'assistant', name: 'Researcher', content: 'Found 3 solutions.' },
-          { role: 'assistant', name: 'Synthesizer', content: 'Solution 1 is best.' },
+          {
+            role: 'assistant',
+            name: 'Researcher',
+            content: 'Found 3 solutions.',
+          },
+          {
+            role: 'assistant',
+            name: 'Synthesizer',
+            content: 'Solution 1 is best.',
+          },
           { role: 'user', content: 'Great, go ahead' },
           { role: 'user', content: 'And make it fast' },
         ],
@@ -291,7 +299,9 @@ describe('GoogleAdapter', () => {
       expect(payload.contents[1]).toEqual({
         role: 'model',
         parts: [
-          { text: 'Researcher: Found 3 solutions.\n\nSynthesizer: Solution 1 is best.' },
+          {
+            text: 'Researcher: Found 3 solutions.\n\nSynthesizer: Solution 1 is best.',
+          },
         ],
       });
       expect(payload.contents[2]).toEqual({
@@ -324,7 +334,9 @@ describe('GoogleAdapter', () => {
         messages: [],
       });
 
-      expect(payload.systemInstruction?.parts[0].text).toBe('System instructions only');
+      expect(payload.systemInstruction?.parts[0].text).toBe(
+        'System instructions only',
+      );
       expect(payload.contents).toEqual([
         { role: 'user', parts: [{ text: ' ' }] },
       ]);
@@ -339,7 +351,9 @@ describe('GoogleAdapter', () => {
           topP: 0.95,
           topK: 40,
           stopSequences: ['STOP'],
-          safetySettings: [{ category: 'HARM_CATEGORY_DANGEROUS', threshold: 'BLOCK_LOW' }],
+          safetySettings: [
+            { category: 'HARM_CATEGORY_DANGEROUS', threshold: 'BLOCK_LOW' },
+          ],
         },
         messages: [{ role: 'user', content: 'Hello' }],
       });
@@ -416,7 +430,9 @@ describe('GoogleAdapter', () => {
       });
 
       expect(response.content).toBe('Here is the final answer.');
-      expect(response.reasoningContent).toBe('Thinking step 1...Thinking step 2...');
+      expect(response.reasoningContent).toBe(
+        'Thinking step 1...Thinking step 2...',
+      );
       expect(response.model).toBe('gemini-2.0-flash-thinking-exp');
     });
 
@@ -427,7 +443,9 @@ describe('GoogleAdapter', () => {
       expect(adapter.mapFinishReason('SAFETY')).toBe('content_filter');
       expect(adapter.mapFinishReason('RECITATION')).toBe('content_filter');
       expect(adapter.mapFinishReason('BLOCKLIST')).toBe('content_filter');
-      expect(adapter.mapFinishReason('PROHIBITED_CONTENT')).toBe('content_filter');
+      expect(adapter.mapFinishReason('PROHIBITED_CONTENT')).toBe(
+        'content_filter',
+      );
       expect(adapter.mapFinishReason('SPII')).toBe('content_filter');
       expect(adapter.mapFinishReason('OTHER')).toBe('other');
       expect(adapter.mapFinishReason(undefined)).toBe('other');
@@ -510,7 +528,9 @@ describe('GoogleAdapter', () => {
         expect(err).toBeInstanceOf(InvalidRequestError);
         const error = err as InvalidRequestError;
         expect(error.message).toContain('blocked by safety filters (SAFETY)');
-        expect(error.message).toContain('HARM_CATEGORY_DANGEROUS_CONTENT (HIGH)');
+        expect(error.message).toContain(
+          'HARM_CATEGORY_DANGEROUS_CONTENT (HIGH)',
+        );
       }
     });
 
@@ -529,7 +549,9 @@ describe('GoogleAdapter', () => {
       );
 
       await expect(
-        adapter.complete({ messages: [{ role: 'user', content: 'Blocked term' }] }),
+        adapter.complete({
+          messages: [{ role: 'user', content: 'Blocked term' }],
+        }),
       ).rejects.toThrow('blocked by safety filters (BLOCKLIST)');
     });
   });
@@ -613,7 +635,10 @@ describe('GoogleAdapter', () => {
         events.push(event);
       }
 
-      expect(events[0]).toEqual({ type: 'thought-delta', delta: 'Analyzing...' });
+      expect(events[0]).toEqual({
+        type: 'thought-delta',
+        delta: 'Analyzing...',
+      });
       expect(events[1]).toEqual({ type: 'text-delta', delta: '42' });
       expect(events[2]).toEqual({
         type: 'usage',
@@ -652,9 +677,14 @@ describe('GoogleAdapter', () => {
 
       expect(events).toHaveLength(1);
       expect(events[0].type).toBe('error');
-      const errEvent = events[0] as { type: 'error'; error: InvalidRequestError };
+      const errEvent = events[0] as {
+        type: 'error';
+        error: InvalidRequestError;
+      };
       expect(errEvent.error).toBeInstanceOf(InvalidRequestError);
-      expect(errEvent.error.message).toContain('blocked by safety filters (SAFETY)');
+      expect(errEvent.error.message).toContain(
+        'blocked by safety filters (SAFETY)',
+      );
     });
 
     it('emits error event when streaming candidate has finishReason="SAFETY"', async () => {
@@ -686,8 +716,13 @@ describe('GoogleAdapter', () => {
 
       expect(events[0]).toEqual({ type: 'text-delta', delta: 'Partial' });
       expect(events[1].type).toBe('error');
-      const errEvent = events[1] as { type: 'error'; error: InvalidRequestError };
-      expect(errEvent.error.message).toContain('blocked by safety filters (SAFETY)');
+      const errEvent = events[1] as {
+        type: 'error';
+        error: InvalidRequestError;
+      };
+      expect(errEvent.error.message).toContain(
+        'blocked by safety filters (SAFETY)',
+      );
     });
 
     // Regression for #232: the event accumulator must survive across reads.
@@ -744,19 +779,29 @@ describe('GoogleAdapter', () => {
     // Regression for #315: a body with no parseable events is a provider
     // failure, not an empty successful completion.
     it('rejects with ProviderUnavailableError when the body is an HTML page, not a stream', async () => {
-      const err = await collectGoogle(['<!doctype html><html><body><h1>Service under maintenance</h1></body></html>\n']).catch((e: unknown) => e);
+      const err = await collectGoogle([
+        '<!doctype html><html><body><h1>Service under maintenance</h1></body></html>\n',
+      ]).catch((e: unknown) => e);
 
       expect(err).toBeInstanceOf(ProviderUnavailableError);
-      expect((err as ProviderUnavailableError).code).toBe('PROVIDER_UNAVAILABLE');
-      expect((err as ProviderUnavailableError).message).toMatch(/no stream events/);
+      expect((err as ProviderUnavailableError).code).toBe(
+        'PROVIDER_UNAVAILABLE',
+      );
+      expect((err as ProviderUnavailableError).message).toMatch(
+        /no stream events/,
+      );
     });
 
     it('rejects with ProviderUnavailableError when the body has no bytes', async () => {
-      await expect(collectGoogle([])).rejects.toBeInstanceOf(ProviderUnavailableError);
+      await expect(collectGoogle([])).rejects.toBeInstanceOf(
+        ProviderUnavailableError,
+      );
     });
 
     it('still completes a stream whose only event carries no text', async () => {
-      const emitted = await collectGoogle(['data: {"candidates": [{"content": {"parts": [], "role": "model"}, "finishReason": "STOP", "index": 0}]}\n\n']);
+      const emitted = await collectGoogle([
+        'data: {"candidates": [{"content": {"parts": [], "role": "model"}, "finishReason": "STOP", "index": 0}]}\n\n',
+      ]);
 
       expect(emitted[emitted.length - 1].type).toBe('complete');
     });
@@ -908,8 +953,12 @@ describe('GoogleAdapter', () => {
       };
 
       fetchMock
-        .mockResolvedValueOnce(new Response(JSON.stringify(page1), { status: 200 }))
-        .mockResolvedValueOnce(new Response(JSON.stringify(page2), { status: 200 }));
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify(page1), { status: 200 }),
+        )
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify(page2), { status: 200 }),
+        );
 
       const models = await adapter.discoverModels();
 
@@ -1059,7 +1108,9 @@ describe('GoogleAdapter', () => {
       );
 
       await expect(
-        adapter.complete({ messages: [{ role: 'user', content: 'Huge prompt' }] }),
+        adapter.complete({
+          messages: [{ role: 'user', content: 'Huge prompt' }],
+        }),
       ).rejects.toThrow(ContextLengthExceededError);
     });
 

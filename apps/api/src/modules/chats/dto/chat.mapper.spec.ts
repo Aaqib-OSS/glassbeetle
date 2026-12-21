@@ -117,11 +117,7 @@ describe('applyChatUpdates', () => {
   });
 
   it('updates title and bumps updated_at', () => {
-    const result = applyChatUpdates(
-      BASE,
-      { title: 'New Title' },
-      { now: NOW },
-    );
+    const result = applyChatUpdates(BASE, { title: 'New Title' }, { now: NOW });
     expect(result.hasChanges).toBe(true);
     expect(result.setClauses).toEqual(['title = ?', 'updated_at = ?']);
     expect(result.setParams).toEqual(['New Title', NOW]);

@@ -314,7 +314,6 @@ Cascade behavior across referencing tables:
     await this.agentsService.delete(agentId);
   }
 
-
   /**
    * `GET /agents/:agentId/picture` — the stored picture, with revalidation.
    *

@@ -21,4 +21,3 @@ export class ListBackupsQueryDto extends PaginationQueryDto {
   })
   readonly trigger?: BackupTrigger;
 }
-

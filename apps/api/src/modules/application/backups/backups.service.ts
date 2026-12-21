@@ -144,7 +144,7 @@ export class BackupsService {
     private readonly fileStorageService: FileStorageService,
     @Optional() private readonly appConfigService?: AppConfigService,
     @Optional() private readonly encryptionService?: EncryptionService,
-  ) { }
+  ) {}
 
   /**
    * Creates a self-contained backup archive and records its metadata.
@@ -295,19 +295,19 @@ export class BackupsService {
         if (partialArchivePath && existsSync(partialArchivePath)) {
           await fs.promises.unlink(partialArchivePath);
         }
-      } catch { }
+      } catch {}
 
       // Clean up final archive if write failed after creation
       try {
         if (finalArchivePath && existsSync(finalArchivePath)) {
           await fs.promises.unlink(finalArchivePath);
         }
-      } catch { }
+      } catch {}
 
       // Clean up database row if partially recorded
       try {
         this.databaseService.run('DELETE FROM backups WHERE id = ?', [id]);
-      } catch { }
+      } catch {}
 
       if (error instanceof HttpException) {
         throw error;
@@ -1182,12 +1182,12 @@ export class BackupsService {
       if (stagingExtractDir && existsSync(stagingExtractDir)) {
         await fs.promises
           .rm(stagingExtractDir, { recursive: true, force: true })
-          .catch(() => { });
+          .catch(() => {});
       }
       if (safetyDir && existsSync(safetyDir)) {
         await fs.promises
           .rm(safetyDir, { recursive: true, force: true })
-          .catch(() => { });
+          .catch(() => {});
       }
       this.isRestoreInProgress = false;
     }
@@ -1480,7 +1480,7 @@ export class BackupsService {
     mkdirSync(defaultDir, { recursive: true, mode: 0o700 });
     try {
       fs.chmodSync(defaultDir, 0o700);
-    } catch { }
+    } catch {}
 
     if (!isDirectoryWritable(defaultDir)) {
       throw new BadRequestException({
@@ -1630,7 +1630,7 @@ export class BackupsService {
           });
         } catch (error: any) {
           if (error?.code === 'ENOENT') {
-            await fs.promises.rm(dstPath, { force: true }).catch(() => { });
+            await fs.promises.rm(dstPath, { force: true }).catch(() => {});
             continue;
           }
           throw error;
@@ -1650,7 +1650,7 @@ export class BackupsService {
       if (row?.name) {
         return row.name;
       }
-    } catch { }
+    } catch {}
 
     try {
       const pragma = this.databaseService.get<{ user_version: number }>(
@@ -1659,7 +1659,7 @@ export class BackupsService {
       if (pragma?.user_version !== undefined) {
         return String(pragma.user_version);
       }
-    } catch { }
+    } catch {}
 
     return 'initial_bootstrap';
   }

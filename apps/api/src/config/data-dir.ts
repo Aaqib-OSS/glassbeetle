@@ -37,7 +37,12 @@ export function resolveDefaultDataDir(
   const pathModule = platform === 'win32' ? win32 : posix;
 
   if (platform === 'darwin') {
-    return pathModule.join(home, 'Library', 'Application Support', DISPLAY_DIR_NAME);
+    return pathModule.join(
+      home,
+      'Library',
+      'Application Support',
+      DISPLAY_DIR_NAME,
+    );
   }
 
   if (platform === 'win32') {
@@ -46,7 +51,8 @@ export function resolveDefaultDataDir(
     return pathModule.join(appData, DISPLAY_DIR_NAME);
   }
 
-  const xdgDataHome = env.XDG_DATA_HOME ?? pathModule.join(home, '.local', 'share');
+  const xdgDataHome =
+    env.XDG_DATA_HOME ?? pathModule.join(home, '.local', 'share');
 
   return pathModule.join(xdgDataHome, UNIX_DIR_NAME);
 }
@@ -76,5 +82,3 @@ export function resolveDefaultMasterKeyPath(dataDir: string): string {
   const pathModule = dataDir.includes('\\') ? win32 : posix;
   return pathModule.join(dataDir, MASTER_KEY_FILE_NAME);
 }
-
-

@@ -48,4 +48,3 @@ export function mapBackupPolicyToResponse(
     updatedAt: row.updated_at,
   };
 }
-

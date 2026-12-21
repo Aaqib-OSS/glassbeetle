@@ -7,9 +7,7 @@ import { ArtifactResponseDto } from './artifact-response.dto.js';
  *
  * Implements `PaginatedResponse<ArtifactResponseDto>` with Swagger annotations.
  */
-export class PaginatedArtifactsResponseDto
-  implements PaginatedResponse<ArtifactResponseDto>
-{
+export class PaginatedArtifactsResponseDto implements PaginatedResponse<ArtifactResponseDto> {
   @ApiProperty({
     type: [ArtifactResponseDto],
     description: 'Items in the current page',
@@ -31,4 +29,3 @@ export class PaginatedArtifactsResponseDto
   @ApiProperty({ example: 0, description: 'Offset of the first item returned' })
   readonly offset!: number;
 }
-

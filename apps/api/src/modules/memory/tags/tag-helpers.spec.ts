@@ -88,10 +88,9 @@ describe('tag-helpers', () => {
     });
 
     it('filters non-string items if present in parsed array', () => {
-      expect(parseTagsOnRead('["valid", 123, null, true, "also-valid"]')).toEqual([
-        'valid',
-        'also-valid',
-      ]);
+      expect(
+        parseTagsOnRead('["valid", 123, null, true, "also-valid"]'),
+      ).toEqual(['valid', 'also-valid']);
     });
 
     it('handles already parsed arrays passed directly', () => {

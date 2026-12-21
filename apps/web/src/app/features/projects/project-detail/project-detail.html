@@ -105,7 +105,10 @@
       <gb-panel icon="forum" title="Conversations" i18n-title flush>
         <ng-container panel-subtitle>
           @if (held.chatTotal) {
-            <ng-container i18n>{held.chatTotal, plural, =1 {1 chat} other {{{ held.chatTotal }} chats}}</ng-container>
+            <ng-container i18n>{held.chatTotal, plural,
+              =1 {1 chat}
+              other {{{ held.chatTotal }} chats}
+            }</ng-container>
           }
         </ng-container>
         @if (!chats().length) {
@@ -157,7 +160,10 @@
       <gb-panel icon="inventory_2" title="Artifacts" i18n-title flush>
         <ng-container panel-subtitle>
           @if (held.artifactTotal) {
-            <ng-container i18n>{held.artifactTotal, plural, =1 {1 artifact} other {{{ held.artifactTotal }} artifacts}}</ng-container>
+            <ng-container i18n>{held.artifactTotal, plural,
+              =1 {1 artifact}
+              other {{{ held.artifactTotal }} artifacts}
+            }</ng-container>
           }
         </ng-container>
         @if (!artifacts().length) {

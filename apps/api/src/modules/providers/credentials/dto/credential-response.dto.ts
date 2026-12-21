@@ -14,7 +14,8 @@ export class CredentialResponseDto {
   readonly providerId!: string;
 
   @ApiProperty({
-    description: 'Whether an encrypted credential is configured for this provider',
+    description:
+      'Whether an encrypted credential is configured for this provider',
     example: true,
   })
   readonly configured!: boolean;
@@ -34,8 +35,7 @@ export class CredentialResponseDto {
   readonly createdAt!: string;
 
   @ApiProperty({
-    description:
-      'When the credential was last updated, in ISO-8601 UTC format',
+    description: 'When the credential was last updated, in ISO-8601 UTC format',
     example: '2026-10-24T12:00:00.000Z',
   })
   readonly updatedAt!: string;

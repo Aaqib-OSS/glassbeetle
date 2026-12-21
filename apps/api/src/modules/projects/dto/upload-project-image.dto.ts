@@ -17,4 +17,3 @@ export class UploadProjectImageDto {
   })
   file!: Express.Multer.File;
 }
-

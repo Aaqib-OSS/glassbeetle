@@ -9,9 +9,7 @@ import { MessageResponseDto } from './message-response.dto.js';
  * `PaginatedResponseDto`, because the generic `items` array needs a concrete
  * type for `@nestjs/swagger` to emit an item schema.
  */
-export class PaginatedMessagesResponseDto
-  implements PaginatedResponse<MessageResponseDto>
-{
+export class PaginatedMessagesResponseDto implements PaginatedResponse<MessageResponseDto> {
   @ApiProperty({
     type: [MessageResponseDto],
     description: 'Messages in the current page',

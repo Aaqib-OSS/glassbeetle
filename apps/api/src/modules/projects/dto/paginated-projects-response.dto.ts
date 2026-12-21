@@ -9,9 +9,7 @@ import { ProjectResponseDto } from './project-response.dto.js';
  * `PaginatedResponseDto`, because the generic `items` array needs a concrete
  * type for `@nestjs/swagger` to emit an item schema.
  */
-export class PaginatedProjectsResponseDto
-  implements PaginatedResponse<ProjectResponseDto>
-{
+export class PaginatedProjectsResponseDto implements PaginatedResponse<ProjectResponseDto> {
   @ApiProperty({
     type: [ProjectResponseDto],
     description: 'Items in the current page',
@@ -33,4 +31,3 @@ export class PaginatedProjectsResponseDto
   @ApiProperty({ example: 0, description: 'Offset of the first item returned' })
   readonly offset!: number;
 }
-

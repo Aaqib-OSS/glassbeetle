@@ -17,10 +17,7 @@ import {
   OLLAMA_DEFAULT_GENERATION_TIMEOUT_MS,
   OLLAMA_DEFAULT_MODEL,
 } from './ollama.adapter.js';
-import type {
-  OllamaChatResponse,
-  OllamaTagsResponse,
-} from './ollama.types.js';
+import type { OllamaChatResponse, OllamaTagsResponse } from './ollama.types.js';
 
 describe('OllamaAdapter', () => {
   const defaultOllamaConfig: AdapterConfig = {
@@ -63,8 +60,12 @@ describe('OllamaAdapter', () => {
       expect(adapter.capabilities.supportsDiscovery).toBe(true);
       expect(adapter.capabilities.supportsSystemPrompt).toBe(true);
       expect(adapter.capabilities.supportsToolCalls).toBe(false);
-      expect((adapter as any).connectTimeoutMs).toBe(OLLAMA_DEFAULT_CONNECT_TIMEOUT_MS);
-      expect((adapter as any).generationTimeoutMs).toBe(OLLAMA_DEFAULT_GENERATION_TIMEOUT_MS);
+      expect((adapter as any).connectTimeoutMs).toBe(
+        OLLAMA_DEFAULT_CONNECT_TIMEOUT_MS,
+      );
+      expect((adapter as any).generationTimeoutMs).toBe(
+        OLLAMA_DEFAULT_GENERATION_TIMEOUT_MS,
+      );
     });
 
     it('defaults base URL to http://localhost:11434 if omitted or empty', async () => {
@@ -233,7 +234,9 @@ describe('OllamaAdapter', () => {
         messages: [{ role: 'user', content: 'Why is the sky blue?' }],
       });
 
-      expect(response.content).toBe('The sky is blue due to Rayleigh scattering.');
+      expect(response.content).toBe(
+        'The sky is blue due to Rayleigh scattering.',
+      );
       expect(response.finishReason).toBe('stop');
       expect(response.usage).toEqual({
         inputTokens: 24,
@@ -268,7 +271,9 @@ describe('OllamaAdapter', () => {
       });
 
       expect(response.content).toBe('The answer is 42.');
-      expect(response.reasoningContent).toBe('Let me compute the question first...');
+      expect(response.reasoningContent).toBe(
+        'Let me compute the question first...',
+      );
     });
 
     it('maps done_reason to normalised FinishReason', () => {
@@ -347,7 +352,8 @@ describe('OllamaAdapter', () => {
       // A single line of JSON deliberately split across three distinct chunks
       const chunk1 = '{"model":"qwen2.5:14b","message":{"role":"assis';
       const chunk2 = 'tant","content":"Split across chunk boundary"},"done';
-      const chunk3 = '":true,"done_reason":"stop","prompt_eval_count":5,"eval_count":4}\n';
+      const chunk3 =
+        '":true,"done_reason":"stop","prompt_eval_count":5,"eval_count":4}\n';
 
       const stream = new ReadableStream({
         start(controller) {
@@ -437,7 +443,11 @@ describe('OllamaAdapter', () => {
       const ndjsonLines = [
         JSON.stringify({
           model: 'deepseek-r1:14b',
-          message: { role: 'assistant', content: '', thinking: 'Analyzing query...' },
+          message: {
+            role: 'assistant',
+            content: '',
+            thinking: 'Analyzing query...',
+          },
           done: false,
         }) + '\n',
         JSON.stringify({
@@ -545,20 +555,32 @@ describe('OllamaAdapter', () => {
     }
 
     it('rejects with ProviderUnavailableError when the body is an HTML page, not a stream', async () => {
-      const err = await collectOllama(['<!doctype html><html><body><h1>Service under maintenance</h1></body></html>\n']).catch((e: unknown) => e);
+      const err = await collectOllama([
+        '<!doctype html><html><body><h1>Service under maintenance</h1></body></html>\n',
+      ]).catch((e: unknown) => e);
 
       expect(err).toBeInstanceOf(ProviderUnavailableError);
-      expect((err as ProviderUnavailableError).code).toBe('PROVIDER_UNAVAILABLE');
-      expect((err as ProviderUnavailableError).message).toMatch(/no stream events/);
+      expect((err as ProviderUnavailableError).code).toBe(
+        'PROVIDER_UNAVAILABLE',
+      );
+      expect((err as ProviderUnavailableError).message).toMatch(
+        /no stream events/,
+      );
     });
 
     it('rejects with ProviderUnavailableError when the body has no bytes', async () => {
-      await expect(collectOllama([])).rejects.toBeInstanceOf(ProviderUnavailableError);
+      await expect(collectOllama([])).rejects.toBeInstanceOf(
+        ProviderUnavailableError,
+      );
     });
 
     it('still completes a stream that ends without done:true after a parsed object', async () => {
       const emitted = await collectOllama([
-        JSON.stringify({ model: 'qwen2.5:14b', message: { role: 'assistant', content: '' }, done: false }) + '\n',
+        JSON.stringify({
+          model: 'qwen2.5:14b',
+          message: { role: 'assistant', content: '' },
+          done: false,
+        }) + '\n',
       ]);
 
       expect(emitted[emitted.length - 1].type).toBe('complete');
@@ -651,7 +673,10 @@ describe('OllamaAdapter', () => {
             encoder.encode(
               JSON.stringify({
                 model: 'qwen2.5:14b',
-                message: { role: 'assistant', content: 'Slow local generation completed' },
+                message: {
+                  role: 'assistant',
+                  content: 'Slow local generation completed',
+                },
                 done: true,
                 done_reason: 'stop',
               }) + '\n',
@@ -699,7 +724,9 @@ describe('OllamaAdapter', () => {
       } catch (err: unknown) {
         expect(err).toBeInstanceOf(ProviderUnavailableError);
         const error = err as ProviderUnavailableError;
-        expect(error.message).toContain('Ollama is not running at http://localhost:11434');
+        expect(error.message).toContain(
+          'Ollama is not running at http://localhost:11434',
+        );
         expect(error.message).toContain('connection timed out');
         expect(error.code).toBe('PROVIDER_UNAVAILABLE');
         expect(error.statusCode).toBe(503);
@@ -768,7 +795,7 @@ describe('OllamaAdapter', () => {
         expect(error.statusCode).toBe(503);
         expect(error.retryable).toBe(true);
         expect(error.message).toBe(
-          'Ollama is not running at http://localhost:11434. Ensure Ollama is started with \'ollama serve\' or by opening the Ollama application.',
+          "Ollama is not running at http://localhost:11434. Ensure Ollama is started with 'ollama serve' or by opening the Ollama application.",
         );
       }
     });
@@ -844,7 +871,9 @@ describe('OllamaAdapter', () => {
       );
 
       await expect(
-        adapter.complete({ messages: [{ role: 'user', content: 'Huge prompt' }] }),
+        adapter.complete({
+          messages: [{ role: 'user', content: 'Huge prompt' }],
+        }),
       ).rejects.toThrow(ContextLengthExceededError);
     });
 

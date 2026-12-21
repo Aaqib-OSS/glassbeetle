@@ -13,7 +13,9 @@ describe('backup-download helpers', () => {
     });
 
     it('trims whitespace around timestamp input', () => {
-      const filename = generateBackupDownloadFilename('  2026-01-01T00:00:00Z ');
+      const filename = generateBackupDownloadFilename(
+        '  2026-01-01T00:00:00Z ',
+      );
       expect(filename).toBe('glassbeetle-backup-2026-01-01T00-00-00Z.tar.gz');
     });
   });

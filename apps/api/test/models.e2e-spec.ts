@@ -1,6 +1,14 @@
 import http from 'node:http';
 import https from 'node:https';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { createTestApp, type TestApp } from './harness/index.js';
 
 describe('Global models endpoints (e2e)', () => {
@@ -31,10 +39,7 @@ describe('Global models endpoints (e2e)', () => {
   // 1. GET /api/v1/models
   describe('GET /api/v1/models', () => {
     it('returns an empty paginated collection when no models exist', async () => {
-      const res = await testApp
-        .request()
-        .get('/api/v1/models')
-        .expect(200);
+      const res = await testApp.request().get('/api/v1/models').expect(200);
 
       expect(res.body).toEqual({
         items: [],
@@ -76,10 +81,7 @@ describe('Global models endpoints (e2e)', () => {
         enabled: 1,
       });
 
-      const res = await testApp
-        .request()
-        .get('/api/v1/models')
-        .expect(200);
+      const res = await testApp.request().get('/api/v1/models').expect(200);
 
       expect(res.body.total).toBe(2);
       expect(res.body.items).toHaveLength(2);
@@ -127,13 +129,12 @@ describe('Global models endpoints (e2e)', () => {
         display_name: 'Qwen 2.5 14B (LMStudio)',
       });
 
-      const res = await testApp
-        .request()
-        .get('/api/v1/models')
-        .expect(200);
+      const res = await testApp.request().get('/api/v1/models').expect(200);
 
       expect(res.body.total).toBe(2);
-      const identifiers = res.body.items.map((i: { modelIdentifier: string }) => i.modelIdentifier);
+      const identifiers = res.body.items.map(
+        (i: { modelIdentifier: string }) => i.modelIdentifier,
+      );
       expect(identifiers).toEqual(['qwen2.5:14b', 'qwen2.5:14b']);
 
       const found1 = res.body.items.find((i: { id: string }) => i.id === m1.id);
@@ -147,8 +148,14 @@ describe('Global models endpoints (e2e)', () => {
       const p1 = testApp.fixtures.createProvider({ name: 'Provider 1' });
       const p2 = testApp.fixtures.createProvider({ name: 'Provider 2' });
 
-      testApp.fixtures.createModel({ provider_id: p1.id, display_name: 'Model 1' });
-      testApp.fixtures.createModel({ provider_id: p2.id, display_name: 'Model 2' });
+      testApp.fixtures.createModel({
+        provider_id: p1.id,
+        display_name: 'Model 1',
+      });
+      testApp.fixtures.createModel({
+        provider_id: p2.id,
+        display_name: 'Model 2',
+      });
 
       const res = await testApp
         .request()
@@ -353,7 +360,11 @@ describe('Global models endpoints (e2e)', () => {
       expect(res.body.updatedAt).not.toBe('2026-01-01T00:00:00.000Z');
 
       // Assert row in SQLite
-      const updatedRow = testApp.db.get<{ display_name: string; created_at: string; updated_at: string }>(
+      const updatedRow = testApp.db.get<{
+        display_name: string;
+        created_at: string;
+        updated_at: string;
+      }>(
         'SELECT display_name, created_at, updated_at FROM models WHERE id = ?',
         [m.id],
       );
@@ -474,7 +485,11 @@ describe('Global models endpoints (e2e)', () => {
       expect(res.body.defaultTemperature).toBeNull();
       expect(res.body.defaultMaxTokens).toBeNull();
 
-      const dbRow = testApp.db.get<{ context_window: number | null; default_temperature: number | null; default_max_tokens: number | null }>(
+      const dbRow = testApp.db.get<{
+        context_window: number | null;
+        default_temperature: number | null;
+        default_max_tokens: number | null;
+      }>(
         'SELECT context_window, default_temperature, default_max_tokens FROM models WHERE id = ?',
         [m.id],
       );
@@ -640,10 +655,7 @@ describe('Global models endpoints (e2e)', () => {
       const p = testApp.fixtures.createProvider();
       const m = testApp.fixtures.createModel({ provider_id: p.id });
 
-      await testApp
-        .request()
-        .delete(`/api/v1/models/${m.id}`)
-        .expect(204);
+      await testApp.request().delete(`/api/v1/models/${m.id}`).expect(204);
 
       // Model is gone from database
       const row = testApp.db.get<{ id: string }>(
@@ -653,10 +665,7 @@ describe('Global models endpoints (e2e)', () => {
       expect(row).toBeUndefined();
 
       // Subsequent GET returns 404
-      await testApp
-        .request()
-        .get(`/api/v1/models/${m.id}`)
-        .expect(404);
+      await testApp.request().get(`/api/v1/models/${m.id}`).expect(404);
     });
 
     it('returns 404 when deleting non-existent model ID', async () => {
@@ -685,16 +694,14 @@ describe('Global models endpoints (e2e)', () => {
       expect(agentBefore?.model_id).toBe(m.id);
 
       // Delete the model
-      await testApp
-        .request()
-        .delete(`/api/v1/models/${m.id}`)
-        .expect(204);
+      await testApp.request().delete(`/api/v1/models/${m.id}`).expect(204);
 
       // Agent survives with model_id set to null
-      const agentAfter = testApp.db.get<{ id: string; name: string; model_id: string | null }>(
-        'SELECT id, name, model_id FROM agents WHERE id = ?',
-        [agent.id],
-      );
+      const agentAfter = testApp.db.get<{
+        id: string;
+        name: string;
+        model_id: string | null;
+      }>('SELECT id, name, model_id FROM agents WHERE id = ?', [agent.id]);
       expect(agentAfter).toBeDefined();
       expect(agentAfter?.id).toBe(agent.id);
       expect(agentAfter?.name).toBe('Dependent Agent');
@@ -714,10 +721,7 @@ describe('Global models endpoints (e2e)', () => {
       const m = testApp.fixtures.createModel({ provider_id: p.id });
 
       // Delete the provider
-      await testApp
-        .request()
-        .delete(`/api/v1/providers/${p.id}`)
-        .expect(204);
+      await testApp.request().delete(`/api/v1/providers/${p.id}`).expect(204);
 
       // Model is CASCADE deleted
       const modelRow = testApp.db.get<{ id: string }>(
@@ -727,10 +731,7 @@ describe('Global models endpoints (e2e)', () => {
       expect(modelRow).toBeUndefined();
 
       // GET /models/:modelId returns 404
-      await testApp
-        .request()
-        .get(`/api/v1/models/${m.id}`)
-        .expect(404);
+      await testApp.request().get(`/api/v1/models/${m.id}`).expect(404);
     });
   });
 
@@ -745,7 +746,11 @@ describe('Global models endpoints (e2e)', () => {
     try {
       await testApp.request().get('/api/v1/models').expect(200);
       await testApp.request().get(`/api/v1/models/${m.id}`).expect(200);
-      await testApp.request().patch(`/api/v1/models/${m.id}`).send({ displayName: 'Updated' }).expect(200);
+      await testApp
+        .request()
+        .patch(`/api/v1/models/${m.id}`)
+        .send({ displayName: 'Updated' })
+        .expect(200);
       await testApp.request().delete(`/api/v1/models/${m.id}`).expect(204);
 
       expect(fetchSpy).not.toHaveBeenCalled();

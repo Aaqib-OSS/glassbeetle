@@ -1,4 +1,11 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
@@ -215,9 +222,9 @@ describe('EncryptionService', () => {
       });
 
       try {
-        expect(() =>
-          wrongKeyService.decrypt(encryptedValue, nonce),
-        ).toThrow(DecryptionError);
+        expect(() => wrongKeyService.decrypt(encryptedValue, nonce)).toThrow(
+          DecryptionError,
+        );
       } finally {
         rmSync(wrongKeyDir, { recursive: true, force: true });
       }
@@ -235,9 +242,9 @@ describe('EncryptionService', () => {
       expect(service.decrypt(encryptedValue, nonce, provider1)).toBe(plaintext);
 
       // Decrypt under provider2 throws DecryptionError
-      expect(() =>
-        service.decrypt(encryptedValue, nonce, provider2),
-      ).toThrow(DecryptionError);
+      expect(() => service.decrypt(encryptedValue, nonce, provider2)).toThrow(
+        DecryptionError,
+      );
 
       // Decrypt without AAD throws DecryptionError
       expect(() => service.decrypt(encryptedValue, nonce)).toThrow(
@@ -256,7 +263,8 @@ describe('EncryptionService', () => {
     });
 
     it('asserts plaintext is absent from a thrown error message', () => {
-      const highEntropySecret = 'CANARY_SECRET_sk-ant-sensitive-payload-987654321';
+      const highEntropySecret =
+        'CANARY_SECRET_sk-ant-sensitive-payload-987654321';
       const { encryptedValue, nonce } = service.encrypt(highEntropySecret);
 
       // Corrupt payload to force DecryptionError
@@ -292,12 +300,22 @@ describe('EncryptionService', () => {
 
         const plaintext = 'sk-proj-database-roundtrip-verified-key-12345';
         const masked = service.maskKey(plaintext);
-        const { encryptedValue, nonce } = service.encrypt(plaintext, 'prov_test_gcm');
+        const { encryptedValue, nonce } = service.encrypt(
+          plaintext,
+          'prov_test_gcm',
+        );
 
         dbService.run(
           `INSERT INTO provider_credentials (provider_id, encrypted_value, nonce, masked_preview, created_at, updated_at)
            VALUES (?, ?, ?, ?, ?, ?)`,
-          ['prov_test_gcm', encryptedValue, nonce, masked, '2026-01-01', '2026-01-01'],
+          [
+            'prov_test_gcm',
+            encryptedValue,
+            nonce,
+            masked,
+            '2026-01-01',
+            '2026-01-01',
+          ],
         );
 
         const record = dbService.get<{
@@ -305,7 +323,9 @@ describe('EncryptionService', () => {
           encrypted_value: Buffer;
           nonce: Buffer;
           masked_preview: string;
-        }>('SELECT * FROM provider_credentials WHERE provider_id = ?', ['prov_test_gcm']);
+        }>('SELECT * FROM provider_credentials WHERE provider_id = ?', [
+          'prov_test_gcm',
+        ]);
 
         expect(record).toBeDefined();
         expect(Buffer.isBuffer(record!.encrypted_value)).toBe(true);

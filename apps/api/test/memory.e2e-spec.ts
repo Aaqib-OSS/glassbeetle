@@ -82,7 +82,10 @@ describe('Memory Integration & Resource Boundary Suite (e2e)', () => {
       });
       expect(sharedRes.status).toBe(201);
 
-      const listRes = await testApp.request().get('/api/v1/memories').expect(200);
+      const listRes = await testApp
+        .request()
+        .get('/api/v1/memories')
+        .expect(200);
 
       expect(listRes.body.total).toBe(1);
       expect(listRes.body.items).toHaveLength(1);
@@ -379,7 +382,10 @@ describe('Memory Integration & Resource Boundary Suite (e2e)', () => {
       const memoryId = createRes.body.id;
 
       // 2. LIST
-      const listRes = await testApp.request().get('/api/v1/memories').expect(200);
+      const listRes = await testApp
+        .request()
+        .get('/api/v1/memories')
+        .expect(200);
       expect(listRes.body.total).toBe(1);
       expect(listRes.body.items[0].id).toBe(memoryId);
 
@@ -401,7 +407,10 @@ describe('Memory Integration & Resource Boundary Suite (e2e)', () => {
       expect(patchRes.body.tags).toEqual(['policy', 'shared']);
 
       // 5. DELETE
-      await testApp.request().delete(`/api/v1/memories/${memoryId}`).expect(204);
+      await testApp
+        .request()
+        .delete(`/api/v1/memories/${memoryId}`)
+        .expect(204);
 
       // 6. CONFIRM REMOVAL
       await testApp.request().get(`/api/v1/memories/${memoryId}`).expect(404);
@@ -483,7 +492,8 @@ describe('Memory Integration & Resource Boundary Suite (e2e)', () => {
         ).body.total,
       ).toBe(0);
       expect(
-        (await testApp.request().get('/api/v1/memories').expect(200)).body.total,
+        (await testApp.request().get('/api/v1/memories').expect(200)).body
+          .total,
       ).toBe(2);
 
       // 3. Bulk delete Shared memories
@@ -495,7 +505,8 @@ describe('Memory Integration & Resource Boundary Suite (e2e)', () => {
 
       // Verify all are now 0
       expect(
-        (await testApp.request().get('/api/v1/memories').expect(200)).body.total,
+        (await testApp.request().get('/api/v1/memories').expect(200)).body
+          .total,
       ).toBe(0);
       expect(
         (
@@ -535,7 +546,8 @@ describe('Memory Integration & Resource Boundary Suite (e2e)', () => {
 
       // Verify Shared has 0
       expect(
-        (await testApp.request().get('/api/v1/memories').expect(200)).body.total,
+        (await testApp.request().get('/api/v1/memories').expect(200)).body
+          .total,
       ).toBe(0);
 
       // Verify Agent A still has 2
@@ -567,7 +579,8 @@ describe('Memory Integration & Resource Boundary Suite (e2e)', () => {
 
       // Verify Shared is 0, Agent B is 0, Agent A still has 2
       expect(
-        (await testApp.request().get('/api/v1/memories').expect(200)).body.total,
+        (await testApp.request().get('/api/v1/memories').expect(200)).body
+          .total,
       ).toBe(0);
       expect(
         (
@@ -611,7 +624,8 @@ describe('Memory Integration & Resource Boundary Suite (e2e)', () => {
         ).body.total,
       ).toBe(0);
       expect(
-        (await testApp.request().get('/api/v1/memories').expect(200)).body.total,
+        (await testApp.request().get('/api/v1/memories').expect(200)).body
+          .total,
       ).toBe(0);
     });
 
@@ -651,7 +665,8 @@ describe('Memory Integration & Resource Boundary Suite (e2e)', () => {
         ).body.total,
       ).toBe(1);
       expect(
-        (await testApp.request().get('/api/v1/memories').expect(200)).body.total,
+        (await testApp.request().get('/api/v1/memories').expect(200)).body
+          .total,
       ).toBe(1);
     });
   });
@@ -984,7 +999,10 @@ describe('Memory Integration & Resource Boundary Suite (e2e)', () => {
     it('returns 404 for non-existent memoryId on shared memory endpoints', async () => {
       const fakeMemoryId = '018f3a9e-0000-7000-8000-000000000777';
 
-      await testApp.request().get(`/api/v1/memories/${fakeMemoryId}`).expect(404);
+      await testApp
+        .request()
+        .get(`/api/v1/memories/${fakeMemoryId}`)
+        .expect(404);
 
       await testApp
         .request()
@@ -1015,7 +1033,9 @@ describe('Memory Integration & Resource Boundary Suite (e2e)', () => {
       // Page 1: limit 2, offset 0
       const p1 = await testApp
         .request()
-        .get(`/api/v1/agents/${agent.id}/memories?limit=2&offset=0&sortBy=content&order=asc`)
+        .get(
+          `/api/v1/agents/${agent.id}/memories?limit=2&offset=0&sortBy=content&order=asc`,
+        )
         .expect(200);
       expect(p1.body.total).toBe(5);
       expect(p1.body.limit).toBe(2);
@@ -1027,7 +1047,9 @@ describe('Memory Integration & Resource Boundary Suite (e2e)', () => {
       // Page 2: limit 2, offset 2
       const p2 = await testApp
         .request()
-        .get(`/api/v1/agents/${agent.id}/memories?limit=2&offset=2&sortBy=content&order=asc`)
+        .get(
+          `/api/v1/agents/${agent.id}/memories?limit=2&offset=2&sortBy=content&order=asc`,
+        )
         .expect(200);
       expect(p2.body.total).toBe(5);
       expect(p2.body.offset).toBe(2);
@@ -1038,7 +1060,9 @@ describe('Memory Integration & Resource Boundary Suite (e2e)', () => {
       // Page 3: limit 2, offset 4
       const p3 = await testApp
         .request()
-        .get(`/api/v1/agents/${agent.id}/memories?limit=2&offset=4&sortBy=content&order=asc`)
+        .get(
+          `/api/v1/agents/${agent.id}/memories?limit=2&offset=4&sortBy=content&order=asc`,
+        )
         .expect(200);
       expect(p3.body.total).toBe(5);
       expect(p3.body.offset).toBe(4);

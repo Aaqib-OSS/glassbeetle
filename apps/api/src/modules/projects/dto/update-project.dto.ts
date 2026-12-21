@@ -42,7 +42,8 @@ export class UpdateProjectDto extends PartialType(CreateProjectDto) {
 
   @ApiPropertyOptional({
     type: String,
-    description: 'Detailed description of what the project is for (explicit null clears it)',
+    description:
+      'Detailed description of what the project is for (explicit null clears it)',
     example: 'Updated project description.',
     maxLength: MAX_PROJECT_DESCRIPTION_LENGTH,
     nullable: true,
@@ -56,4 +57,3 @@ export class UpdateProjectDto extends PartialType(CreateProjectDto) {
   @IsOptional()
   override description?: string | null;
 }
-

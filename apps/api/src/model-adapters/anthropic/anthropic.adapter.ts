@@ -102,7 +102,9 @@ export class AnthropicAdapter implements ModelAdapter {
     private readonly config: AdapterConfig,
     options?: AnthropicAdapterOptions,
   ) {
-    this.baseUrl = (config.baseUrl?.trim() || ANTHROPIC_DEFAULT_BASE_URL).replace(/\/+$/, '');
+    this.baseUrl = (
+      config.baseUrl?.trim() || ANTHROPIC_DEFAULT_BASE_URL
+    ).replace(/\/+$/, '');
     this.apiKey = config.apiKey;
     this.defaultModel = config.modelIdentifier || ANTHROPIC_DEFAULT_MODEL;
     this.timeoutMs = options?.timeoutMs ?? ANTHROPIC_DEFAULT_TIMEOUT_MS;
@@ -145,7 +147,8 @@ export class AnthropicAdapter implements ModelAdapter {
       usage: {
         inputTokens: data.usage.input_tokens ?? 0,
         outputTokens: data.usage.output_tokens ?? 0,
-        totalTokens: (data.usage.input_tokens ?? 0) + (data.usage.output_tokens ?? 0),
+        totalTokens:
+          (data.usage.input_tokens ?? 0) + (data.usage.output_tokens ?? 0),
       },
       model: data.model || payload.model,
       raw: data,
@@ -395,7 +398,9 @@ export class AnthropicAdapter implements ModelAdapter {
             modelIdentifier: item.id,
             displayName: item.display_name || item.id,
             contextWindow:
-              typeof item.context_window === 'number' ? item.context_window : null,
+              typeof item.context_window === 'number'
+                ? item.context_window
+                : null,
             defaultTemperature:
               typeof item.default_temperature === 'number'
                 ? item.default_temperature
@@ -444,8 +449,10 @@ export class AnthropicAdapter implements ModelAdapter {
       messages: wireMessages,
       max_tokens: maxTokens,
       stream,
-      ...(request.temperature !== undefined ? { temperature: request.temperature } : {}),
-      ...(request.modelParams),
+      ...(request.temperature !== undefined
+        ? { temperature: request.temperature }
+        : {}),
+      ...request.modelParams,
     };
 
     if (systemPrompt) {
@@ -484,7 +491,8 @@ export class AnthropicAdapter implements ModelAdapter {
       }
     }
 
-    const systemPrompt = systemParts.length > 0 ? systemParts.join('\n\n') : undefined;
+    const systemPrompt =
+      systemParts.length > 0 ? systemParts.join('\n\n') : undefined;
 
     if (nonSystemMessages.length === 0) {
       return {
@@ -498,8 +506,11 @@ export class AnthropicAdapter implements ModelAdapter {
 
     for (const msg of nonSystemMessages) {
       // Map tool messages to user role for turn alternation
-      const role: 'user' | 'assistant' = msg.role === 'assistant' ? 'assistant' : 'user';
-      const formattedContent = msg.name ? `${msg.name}: ${msg.content}` : msg.content;
+      const role: 'user' | 'assistant' =
+        msg.role === 'assistant' ? 'assistant' : 'user';
+      const formattedContent = msg.name
+        ? `${msg.name}: ${msg.content}`
+        : msg.content;
 
       const previous = wireMessages[wireMessages.length - 1];
 
@@ -541,11 +552,13 @@ export class AnthropicAdapter implements ModelAdapter {
   /**
    * Constructs request headers, including mandatory `anthropic-version` and authentication.
    */
-  private buildHeaders(customHeaders?: Record<string, string>): Record<string, string> {
+  private buildHeaders(
+    customHeaders?: Record<string, string>,
+  ): Record<string, string> {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       'anthropic-version': ANTHROPIC_API_VERSION,
-      ...(customHeaders),
+      ...customHeaders,
     };
 
     if (this.apiKey) {
@@ -664,7 +677,11 @@ export class AnthropicAdapter implements ModelAdapter {
       // Body not JSON or unreadable
     }
 
-    throw this.mapErrorByTypeAndStatus(upstreamType, upstreamMessage, res.status);
+    throw this.mapErrorByTypeAndStatus(
+      upstreamType,
+      upstreamMessage,
+      res.status,
+    );
   }
 
   /**
@@ -677,7 +694,11 @@ export class AnthropicAdapter implements ModelAdapter {
   ): ModelAdapterError {
     const safeMessage = this.sanitizeCredentials(upstreamMessage);
 
-    if (status === 401 || status === 403 || upstreamType === 'authentication_error') {
+    if (
+      status === 401 ||
+      status === 403 ||
+      upstreamType === 'authentication_error'
+    ) {
       return new AuthenticationError(
         `Anthropic authentication failed: ${safeMessage}`,
         'anthropic',
@@ -741,7 +762,11 @@ export class AnthropicAdapter implements ModelAdapter {
       onUsage: (inputTokens?: number, outputTokens?: number) => void;
       onComplete: () => void;
       onParsed: () => void;
-      getUsage: () => { inputTokens: number; outputTokens: number; totalTokens: number };
+      getUsage: () => {
+        inputTokens: number;
+        outputTokens: number;
+        totalTokens: number;
+      };
       getModel: () => string;
       getFinishReason: () => FinishReason;
     },
@@ -798,7 +823,10 @@ export class AnthropicAdapter implements ModelAdapter {
             type: 'text-delta',
             delta: delta.text,
           });
-        } else if (delta?.type === 'thinking_delta' && typeof delta.thinking === 'string') {
+        } else if (
+          delta?.type === 'thinking_delta' &&
+          typeof delta.thinking === 'string'
+        ) {
           events.push({
             type: 'thought-delta',
             delta: delta.thinking,
@@ -877,9 +905,14 @@ export class AnthropicAdapter implements ModelAdapter {
   /**
    * Extracts thinking / chain-of-thought content from Anthropic content blocks (if any).
    */
-  private extractReasoningContent(blocks: AnthropicContentBlock[]): string | undefined {
+  private extractReasoningContent(
+    blocks: AnthropicContentBlock[],
+  ): string | undefined {
     const thinkingBlocks = blocks
-      .filter((b): b is { type: 'thinking'; thinking: string } => b.type === 'thinking')
+      .filter(
+        (b): b is { type: 'thinking'; thinking: string } =>
+          b.type === 'thinking',
+      )
       .map((b) => b.thinking);
 
     return thinkingBlocks.length > 0 ? thinkingBlocks.join('') : undefined;

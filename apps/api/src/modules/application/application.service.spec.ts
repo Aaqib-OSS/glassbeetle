@@ -145,7 +145,9 @@ describe('ApplicationService', () => {
       // Stored files
       const pic = await fileStorageService.write(
         'pictures',
-        Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00]),
+        Buffer.from([
+          0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00,
+        ]),
         { extension: 'jpg' },
       );
       const projImg = await fileStorageService.write(
@@ -242,7 +244,9 @@ describe('ApplicationService', () => {
 
       // 3. Assert database tables are empty
       const count = (table: string) =>
-        (dbService.get<{ count: number }>(`SELECT COUNT(*) AS count FROM ${table}`)?.count ?? 0);
+        dbService.get<{ count: number }>(
+          `SELECT COUNT(*) AS count FROM ${table}`,
+        )?.count ?? 0;
 
       expect(count('agents')).toBe(0);
       expect(count('agent_memories')).toBe(0);
@@ -319,7 +323,9 @@ describe('ApplicationService', () => {
       expect(response.cleared.agentsCleared).toBe(1);
 
       const count = (table: string) =>
-        (dbService.get<{ count: number }>(`SELECT COUNT(*) AS count FROM ${table}`)?.count ?? 0);
+        dbService.get<{ count: number }>(
+          `SELECT COUNT(*) AS count FROM ${table}`,
+        )?.count ?? 0;
 
       expect(count('providers')).toBe(1);
       expect(count('models')).toBe(1);

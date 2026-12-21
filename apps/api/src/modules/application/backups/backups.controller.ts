@@ -228,7 +228,8 @@ Status codes:
     type: ApiErrorResponseDto,
   })
   @ApiBadRequestResponse({
-    description: 'backupId is invalid or stored file path escapes backup directory',
+    description:
+      'backupId is invalid or stored file path escapes backup directory',
     type: ApiErrorResponseDto,
   })
   @ApiResponse({

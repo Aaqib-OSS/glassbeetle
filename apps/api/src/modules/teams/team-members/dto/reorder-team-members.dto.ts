@@ -24,6 +24,9 @@ export class ReorderTeamMembersDto {
   @IsArray({ message: 'agentIds must be an array' })
   @ArrayNotEmpty({ message: 'agentIds must not be empty' })
   @IsString({ each: true, message: 'agentIds must contain only strings' })
-  @IsUUID('7', { each: true, message: 'agentIds must contain only UUIDv7 identifiers' })
+  @IsUUID('7', {
+    each: true,
+    message: 'agentIds must contain only UUIDv7 identifiers',
+  })
   agentIds!: string[];
 }

@@ -258,7 +258,9 @@ export class MessagesService {
         const isUniqueConstraint =
           error?.code === 'SQLITE_CONSTRAINT_UNIQUE' ||
           (typeof error?.message === 'string' &&
-            error.message.includes('UNIQUE constraint failed: messages.chat_id, messages.sequence'));
+            error.message.includes(
+              'UNIQUE constraint failed: messages.chat_id, messages.sequence',
+            ));
 
         if (isUniqueConstraint && attempts < maxRetries) {
           continue;
@@ -267,7 +269,8 @@ export class MessagesService {
         if (isUniqueConstraint) {
           throw new ConflictException({
             code: 'MESSAGE_SEQUENCE_CONFLICT',
-            message: 'Could not resolve sequence assignment conflict after multiple retries',
+            message:
+              'Could not resolve sequence assignment conflict after multiple retries',
           });
         }
 

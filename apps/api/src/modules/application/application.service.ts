@@ -117,13 +117,17 @@ export class ApplicationService {
     try {
       // 1. Optional pre-reset safety snapshot
       if (shouldCreateBackup && this.backupsService) {
-        this.logger.log('Creating automatic safety backup before application reset...');
+        this.logger.log(
+          'Creating automatic safety backup before application reset...',
+        );
         const backupResult = await this.backupsService.createBackup({
           trigger: 'manual',
           note: 'Automatic safety backup created before application reset',
         });
         preResetBackupId = backupResult.id;
-        this.logger.log(`Safety pre-reset backup created: id="${preResetBackupId}"`);
+        this.logger.log(
+          `Safety pre-reset backup created: id="${preResetBackupId}"`,
+        );
       }
 
       // 2. Count existing rows for summary reporting
@@ -244,7 +248,11 @@ export class ApplicationService {
       try {
         const rows = this.databaseService.all<{ ref: string | null }>(sql);
         for (const row of rows) {
-          if (row.ref && typeof row.ref === 'string' && row.ref.trim().length > 0) {
+          if (
+            row.ref &&
+            typeof row.ref === 'string' &&
+            row.ref.trim().length > 0
+          ) {
             references.add(row.ref.trim());
           }
         }
@@ -253,11 +261,21 @@ export class ApplicationService {
       }
     };
 
-    collectFromQuery('SELECT picture_path AS ref FROM agents WHERE picture_path IS NOT NULL');
-    collectFromQuery('SELECT picture_path AS ref FROM user_profile WHERE picture_path IS NOT NULL');
-    collectFromQuery('SELECT image_path AS ref FROM projects WHERE image_path IS NOT NULL');
-    collectFromQuery('SELECT file_path AS ref FROM artifacts WHERE file_path IS NOT NULL');
-    collectFromQuery('SELECT file_path AS ref FROM artifact_versions WHERE file_path IS NOT NULL');
+    collectFromQuery(
+      'SELECT picture_path AS ref FROM agents WHERE picture_path IS NOT NULL',
+    );
+    collectFromQuery(
+      'SELECT picture_path AS ref FROM user_profile WHERE picture_path IS NOT NULL',
+    );
+    collectFromQuery(
+      'SELECT image_path AS ref FROM projects WHERE image_path IS NOT NULL',
+    );
+    collectFromQuery(
+      'SELECT file_path AS ref FROM artifacts WHERE file_path IS NOT NULL',
+    );
+    collectFromQuery(
+      'SELECT file_path AS ref FROM artifact_versions WHERE file_path IS NOT NULL',
+    );
 
     return Array.from(references);
   }
@@ -297,7 +315,10 @@ export class ApplicationService {
   /**
    * Executes the database deletions and singleton re-seeding within a single transaction.
    */
-  private executeDatabaseClearing(keepProviders: boolean, keepBackups: boolean): void {
+  private executeDatabaseClearing(
+    keepProviders: boolean,
+    keepBackups: boolean,
+  ): void {
     this.databaseService.transaction(() => {
       // 1. Delete in reverse dependency order respecting foreign keys
       this.databaseService.run('DELETE FROM usage_events');
@@ -345,7 +366,9 @@ export class ApplicationService {
       }
 
       // Reset user_profile singleton (singleton = 1)
-      const seed = resolveUserProfileSeed(this.appConfigService?.defaultUserName);
+      const seed = resolveUserProfileSeed(
+        this.appConfigService?.defaultUserName,
+      );
       const profileResult = this.databaseService.run(
         `UPDATE user_profile
          SET display_name = ?,

@@ -71,7 +71,8 @@ export class ModelDto {
   @ApiProperty({
     type: Number,
     nullable: true,
-    description: 'Maximum context window size in tokens, or null if unspecified',
+    description:
+      'Maximum context window size in tokens, or null if unspecified',
     example: 200000,
   })
   contextWindow!: number | null;
@@ -87,8 +88,7 @@ export class ModelDto {
   @ApiProperty({
     type: Number,
     nullable: true,
-    description:
-      'Default maximum completion tokens, or null if unspecified',
+    description: 'Default maximum completion tokens, or null if unspecified',
     example: 8192,
   })
   defaultMaxTokens!: number | null;

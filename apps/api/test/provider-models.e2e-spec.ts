@@ -1,6 +1,14 @@
 import http from 'node:http';
 import https from 'node:https';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { createTestApp, type TestApp } from './harness/index.js';
 
 describe('Provider models endpoints (e2e)', () => {
@@ -94,7 +102,9 @@ describe('Provider models endpoints (e2e)', () => {
     });
 
     it('creates a model with full optional fields including enabled: false', async () => {
-      const provider = testApp.fixtures.createProvider({ name: 'Ollama Local' });
+      const provider = testApp.fixtures.createProvider({
+        name: 'Ollama Local',
+      });
 
       const res = await testApp
         .request()
@@ -159,7 +169,9 @@ describe('Provider models endpoints (e2e)', () => {
 
       expect(res.body.statusCode).toBe(400);
       expect(res.body.code).toBe('BAD_REQUEST');
-      expect(res.body.details?.some((d: string) => d.includes('source'))).toBe(true);
+      expect(res.body.details?.some((d: string) => d.includes('source'))).toBe(
+        true,
+      );
     });
 
     it('rejects client attempt to supply providerId in body with 400', async () => {
@@ -177,7 +189,9 @@ describe('Provider models endpoints (e2e)', () => {
 
       expect(res.body.statusCode).toBe(400);
       expect(res.body.code).toBe('BAD_REQUEST');
-      expect(res.body.details?.some((d: string) => d.includes('providerId'))).toBe(true);
+      expect(
+        res.body.details?.some((d: string) => d.includes('providerId')),
+      ).toBe(true);
     });
 
     it('rejects client attempt to supply id or timestamps in body with 400', async () => {
@@ -400,7 +414,9 @@ describe('Provider models endpoints (e2e)', () => {
 
       const res = await testApp
         .request()
-        .get(`/api/v1/providers/${provider.id}/models?sort=modelIdentifier&order=asc`)
+        .get(
+          `/api/v1/providers/${provider.id}/models?sort=modelIdentifier&order=asc`,
+        )
         .expect(200);
 
       expect(res.body.total).toBe(2);

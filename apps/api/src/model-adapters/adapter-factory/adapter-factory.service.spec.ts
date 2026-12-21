@@ -97,7 +97,10 @@ describe('AdapterFactoryService', () => {
   });
 
   it('clears all registered adapters', () => {
-    factory.register(['anthropic', 'openai'], (config) => new TestDoubleAdapter(config));
+    factory.register(
+      ['anthropic', 'openai'],
+      (config) => new TestDoubleAdapter(config),
+    );
     expect(factory.getSupportedKinds()).toHaveLength(2);
 
     factory.clear();

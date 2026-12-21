@@ -73,4 +73,3 @@ export class ListArtifactsQueryDto extends PaginationQueryDto {
   @IsString()
   title?: string;
 }
-

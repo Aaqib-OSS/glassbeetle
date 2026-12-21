@@ -26,7 +26,9 @@ describe('Projects image OpenAPI specification', () => {
 
   it('documents binary download, revalidation and removal', () => {
     const image = doc.paths['/api/v1/projects/{projectId}/image'];
-    expect(image.get.responses['200'].content['image/png'].schema).toMatchObject({
+    expect(
+      image.get.responses['200'].content['image/png'].schema,
+    ).toMatchObject({
       type: 'string',
       format: 'binary',
     });

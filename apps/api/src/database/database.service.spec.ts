@@ -113,9 +113,11 @@ describe('DatabaseService', () => {
   });
 
   it('seeds backup_policy with exactly one row after bootstrap', () => {
-    const rows = service.all<{ id: number; enabled: number; frequency: string }>(
-      'SELECT * FROM backup_policy',
-    );
+    const rows = service.all<{
+      id: number;
+      enabled: number;
+      frequency: string;
+    }>('SELECT * FROM backup_policy');
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       id: 1,
@@ -240,7 +242,6 @@ describe('DatabaseService', () => {
       `INSERT INTO chats (id, project_id, agent_id, title, created_at, updated_at) VALUES ('c1', 'p1', 'a1', 'Test Chat', '2026-01-01', '2026-01-01')`,
     );
 
-
     // 1. Pending message with empty content
     service.run(
       `INSERT INTO messages (id, chat_id, sequence, role, content, status, created_at)
@@ -280,5 +281,3 @@ describe('DatabaseService', () => {
     expect(completeRow?.content).toBe('Complete text');
   });
 });
-
-

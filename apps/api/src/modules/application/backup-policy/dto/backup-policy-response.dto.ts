@@ -50,4 +50,3 @@ export class BackupPolicyResponseDto {
   })
   readonly updatedAt!: string;
 }
-

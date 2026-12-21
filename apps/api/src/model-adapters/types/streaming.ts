@@ -78,8 +78,4 @@ export interface ErrorEvent {
  * Aligns with the realtime transport specification (`docs/realtime-transport.md`).
  */
 export type StreamEvent =
-  | TextDeltaEvent
-  | ThoughtDeltaEvent
-  | UsageEvent
-  | CompleteEvent
-  | ErrorEvent;
+  TextDeltaEvent | ThoughtDeltaEvent | UsageEvent | CompleteEvent | ErrorEvent;

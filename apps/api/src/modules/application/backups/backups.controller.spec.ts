@@ -413,7 +413,9 @@ describe('BackupsController', () => {
         mock.res as Response,
       );
 
-      expect(mock.getStatusCode()).toBe(HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE);
+      expect(mock.getStatusCode()).toBe(
+        HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE,
+      );
       expect(mock.getHeaders()['content-range']).toBe(
         `bytes */${mockBackupResponse.sizeBytes}`,
       );

@@ -142,7 +142,10 @@ describe('ProjectsController', () => {
 
       const result = await controller.uploadImage(mockProject.id, mockFile);
 
-      expect(service.uploadImage).toHaveBeenCalledWith(mockProject.id, mockFile);
+      expect(service.uploadImage).toHaveBeenCalledWith(
+        mockProject.id,
+        mockFile,
+      );
       expect(result).toEqual(
         Object.assign({}, mockProject, { hasImage: true }),
       );

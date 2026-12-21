@@ -80,10 +80,14 @@ describe('ListProviderModelsQueryDto', () => {
     expect(resLimitZero.errors.some((e) => e.property === 'limit')).toBe(true);
 
     const resLimitTooHigh = await validateDto({ limit: 101 });
-    expect(resLimitTooHigh.errors.some((e) => e.property === 'limit')).toBe(true);
+    expect(resLimitTooHigh.errors.some((e) => e.property === 'limit')).toBe(
+      true,
+    );
 
     const resNegativeOffset = await validateDto({ offset: -1 });
-    expect(resNegativeOffset.errors.some((e) => e.property === 'offset')).toBe(true);
+    expect(resNegativeOffset.errors.some((e) => e.property === 'offset')).toBe(
+      true,
+    );
   });
 
   it('rejects invalid sort order', async () => {

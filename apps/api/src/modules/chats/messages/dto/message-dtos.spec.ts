@@ -34,35 +34,54 @@ describe('ListMessagesQueryDto', () => {
   });
 
   it('rejects invalid role', async () => {
-    const errors = await validateDto(ListMessagesQueryDto, { role: 'superuser' });
+    const errors = await validateDto(ListMessagesQueryDto, {
+      role: 'superuser',
+    });
     expect(errors).toHaveLength(1);
     expect(errors[0].property).toBe('role');
   });
 
   it('accepts valid statuses', async () => {
-    for (const status of ['pending', 'streaming', 'complete', 'error'] as const) {
+    for (const status of [
+      'pending',
+      'streaming',
+      'complete',
+      'error',
+    ] as const) {
       const errors = await validateDto(ListMessagesQueryDto, { status });
       expect(errors).toHaveLength(0);
     }
   });
 
   it('rejects invalid status', async () => {
-    const errors = await validateDto(ListMessagesQueryDto, { status: 'cancelled' });
+    const errors = await validateDto(ListMessagesQueryDto, {
+      status: 'cancelled',
+    });
     expect(errors).toHaveLength(1);
     expect(errors[0].property).toBe('status');
   });
 
   it('accepts agentId string and "null"', async () => {
     expect(
-      await validateDto(ListMessagesQueryDto, { agentId: '018f3a9e-0000-7000-8000-000000000001' }),
+      await validateDto(ListMessagesQueryDto, {
+        agentId: '018f3a9e-0000-7000-8000-000000000001',
+      }),
     ).toHaveLength(0);
-    expect(await validateDto(ListMessagesQueryDto, { agentId: 'null' })).toHaveLength(0);
+    expect(
+      await validateDto(ListMessagesQueryDto, { agentId: 'null' }),
+    ).toHaveLength(0);
   });
 
   it('accepts valid cursor parameters', async () => {
-    expect(await validateDto(ListMessagesQueryDto, { before: 10, after: 5 })).toHaveLength(0);
-    expect(await validateDto(ListMessagesQueryDto, { after: 0 })).toHaveLength(0);
-    expect(await validateDto(ListMessagesQueryDto, { before: 1 })).toHaveLength(0);
+    expect(
+      await validateDto(ListMessagesQueryDto, { before: 10, after: 5 }),
+    ).toHaveLength(0);
+    expect(await validateDto(ListMessagesQueryDto, { after: 0 })).toHaveLength(
+      0,
+    );
+    expect(await validateDto(ListMessagesQueryDto, { before: 1 })).toHaveLength(
+      0,
+    );
   });
 
   it('rejects invalid cursor parameters', async () => {
@@ -77,16 +96,24 @@ describe('ListMessagesQueryDto', () => {
     expect(afterNeg[0].property).toBe('after');
 
     // float is not an integer
-    const floatCursor = await validateDto(ListMessagesQueryDto, { before: 1.5 });
+    const floatCursor = await validateDto(ListMessagesQueryDto, {
+      before: 1.5,
+    });
     expect(floatCursor).toHaveLength(1);
     expect(floatCursor[0].property).toBe('before');
   });
 
   it('enforces limit and offset bounds', async () => {
-    expect(await validateDto(ListMessagesQueryDto, { limit: 100 })).toHaveLength(0);
-    expect(await validateDto(ListMessagesQueryDto, { limit: 1 })).toHaveLength(0);
+    expect(
+      await validateDto(ListMessagesQueryDto, { limit: 100 }),
+    ).toHaveLength(0);
+    expect(await validateDto(ListMessagesQueryDto, { limit: 1 })).toHaveLength(
+      0,
+    );
 
-    const limitTooHigh = await validateDto(ListMessagesQueryDto, { limit: 101 });
+    const limitTooHigh = await validateDto(ListMessagesQueryDto, {
+      limit: 101,
+    });
     expect(limitTooHigh).toHaveLength(1);
     expect(limitTooHigh[0].property).toBe('limit');
 
@@ -94,13 +121,17 @@ describe('ListMessagesQueryDto', () => {
     expect(limitTooLow).toHaveLength(1);
     expect(limitTooLow[0].property).toBe('limit');
 
-    const offsetNegative = await validateDto(ListMessagesQueryDto, { offset: -1 });
+    const offsetNegative = await validateDto(ListMessagesQueryDto, {
+      offset: -1,
+    });
     expect(offsetNegative).toHaveLength(1);
     expect(offsetNegative[0].property).toBe('offset');
   });
 
   it('rejects non-whitelisted parameters', async () => {
-    const errors = await validateDto(ListMessagesQueryDto, { unknownProp: 'value' });
+    const errors = await validateDto(ListMessagesQueryDto, {
+      unknownProp: 'value',
+    });
     expect(errors).toHaveLength(1);
   });
 });

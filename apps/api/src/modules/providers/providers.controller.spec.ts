@@ -55,8 +55,19 @@ describe('ProvidersController.findAll', () => {
   });
 
   it('passes filters to the service', () => {
-    mockService.findAll.mockReturnValue({ items: [], total: 0, limit: 50, offset: 0 });
-    const query = { limit: 50, offset: 0, kind: 'openai' as const, enabled: true, isLocal: false };
+    mockService.findAll.mockReturnValue({
+      items: [],
+      total: 0,
+      limit: 50,
+      offset: 0,
+    });
+    const query = {
+      limit: 50,
+      offset: 0,
+      kind: 'openai' as const,
+      enabled: true,
+      isLocal: false,
+    };
 
     controller.findAll(query);
 
@@ -70,7 +81,10 @@ describe('ProvidersController.create', () => {
     const dto = makeDto({ kind: 'anthropic' });
     mockService.create.mockReturnValue(dto);
 
-    const result = controller.create({ name: 'My Anthropic', kind: 'anthropic' });
+    const result = controller.create({
+      name: 'My Anthropic',
+      kind: 'anthropic',
+    });
 
     expect(result).toBe(dto);
     expect(mockService.create).toHaveBeenCalledOnce();
@@ -81,9 +95,9 @@ describe('ProvidersController.create', () => {
       throw new BadRequestException('baseUrl is required when kind is ollama');
     });
 
-    expect(() =>
-      controller.create({ name: 'Ollama', kind: 'ollama' }),
-    ).toThrow(BadRequestException);
+    expect(() => controller.create({ name: 'Ollama', kind: 'ollama' })).toThrow(
+      BadRequestException,
+    );
   });
 });
 
@@ -116,7 +130,9 @@ describe('ProvidersController.update', () => {
 
     const result = controller.update('test-id', { name: 'Updated' });
 
-    expect(mockService.update).toHaveBeenCalledWith('test-id', { name: 'Updated' });
+    expect(mockService.update).toHaveBeenCalledWith('test-id', {
+      name: 'Updated',
+    });
     expect(result).toBe(dto);
   });
 
@@ -125,7 +141,9 @@ describe('ProvidersController.update', () => {
       throw new NotFoundException('Provider not found');
     });
 
-    expect(() => controller.update('ghost', { name: 'X' })).toThrow(NotFoundException);
+    expect(() => controller.update('ghost', { name: 'X' })).toThrow(
+      NotFoundException,
+    );
   });
 
   it('propagates BadRequestException from the service', () => {
@@ -133,9 +151,9 @@ describe('ProvidersController.update', () => {
       throw new BadRequestException('baseUrl is required when kind is ollama');
     });
 
-    expect(() =>
-      controller.update('test-id', { kind: 'ollama' }),
-    ).toThrow(BadRequestException);
+    expect(() => controller.update('test-id', { kind: 'ollama' })).toThrow(
+      BadRequestException,
+    );
   });
 });
 

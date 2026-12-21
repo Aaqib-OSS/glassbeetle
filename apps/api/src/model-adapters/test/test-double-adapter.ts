@@ -132,7 +132,10 @@ export class TestDoubleAdapter implements ModelAdapter {
 
     this.streamedRequests.push(request);
 
-    if (this.options.simulateError && this.options.failAfterChunks === undefined) {
+    if (
+      this.options.simulateError &&
+      this.options.failAfterChunks === undefined
+    ) {
       throw this.options.simulateError;
     }
 
@@ -264,15 +267,19 @@ export class TestDoubleAdapter implements ModelAdapter {
       canned && 'usage' in canned
         ? (canned.usage as TokenUsage | undefined)
         : {
-            inputTokens: request.messages.reduce(
-              (sum, m) => sum + m.content.length / 4,
-              0,
-            ) | 0,
+            inputTokens:
+              request.messages.reduce(
+                (sum, m) => sum + m.content.length / 4,
+                0,
+              ) | 0,
             outputTokens: (defaultContent.length / 4) | 0,
             totalTokens:
-              ((request.messages.reduce((sum, m) => sum + m.content.length / 4, 0) +
+              (request.messages.reduce(
+                (sum, m) => sum + m.content.length / 4,
+                0,
+              ) +
                 defaultContent.length / 4) |
-                0) || 10,
+                0 || 10,
           };
 
     return {

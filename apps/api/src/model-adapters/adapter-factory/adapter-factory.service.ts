@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import type { ProviderKind } from '../../modules/providers/dto/provider.dto.js';
 import { UnsupportedProviderKindError } from '../errors/model-adapter-error.js';
-import type { ModelAdapter, ModelAdapterCreator } from '../model-adapter.interface.js';
+import type {
+  ModelAdapter,
+  ModelAdapterCreator,
+} from '../model-adapter.interface.js';
 import type { AdapterConfig } from '../types/config.js';
 
 /**

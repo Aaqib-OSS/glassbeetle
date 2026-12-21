@@ -9,9 +9,7 @@ import { ChatResponseDto } from './chat-response.dto.js';
  * `PaginatedResponseDto`, because the generic `items` array needs a concrete
  * type for `@nestjs/swagger` to emit an item schema.
  */
-export class PaginatedChatsResponseDto
-  implements PaginatedResponse<ChatResponseDto>
-{
+export class PaginatedChatsResponseDto implements PaginatedResponse<ChatResponseDto> {
   @ApiProperty({
     type: [ChatResponseDto],
     description: 'Items in the current page',

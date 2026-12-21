@@ -133,7 +133,11 @@ export class CreateProviderDto {
       LOCAL_OR_CUSTOM_KINDS.has(dto.kind) || dto.baseUrl !== undefined,
   )
   @IsUrl(
-    { protocols: ['http', 'https'], require_protocol: true, require_tld: false },
+    {
+      protocols: ['http', 'https'],
+      require_protocol: true,
+      require_tld: false,
+    },
     { message: 'baseUrl must be a valid http or https URL' },
   )
   @IsOptional()
@@ -184,7 +188,11 @@ export class UpdateProviderDto {
       dto.baseUrl !== null && dto.baseUrl !== undefined,
   )
   @IsUrl(
-    { protocols: ['http', 'https'], require_protocol: true, require_tld: false },
+    {
+      protocols: ['http', 'https'],
+      require_protocol: true,
+      require_tld: false,
+    },
     { message: 'baseUrl must be a valid http or https URL' },
   )
   baseUrl?: string | null;

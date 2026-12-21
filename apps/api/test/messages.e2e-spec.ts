@@ -77,7 +77,9 @@ describe('Chat Messages Endpoints (e2e)', () => {
         'Chat A Turn 1',
         'Chat A Turn 2',
       ]);
-      expect(resA.body.items.every((m: any) => m.chatId === chatA.id)).toBe(true);
+      expect(resA.body.items.every((m: any) => m.chatId === chatA.id)).toBe(
+        true,
+      );
 
       const resB = await testApp
         .request()
@@ -246,7 +248,8 @@ describe('Chat Messages Endpoints (e2e)', () => {
       let beforeCursor: number | undefined = undefined;
 
       while (true) {
-        const query = beforeCursor !== undefined ? `&before=${beforeCursor}` : '';
+        const query =
+          beforeCursor !== undefined ? `&before=${beforeCursor}` : '';
         const res = await testApp
           .request()
           .get(`/api/v1/chats/${chat.id}/messages?limit=3&order=desc${query}`)
@@ -653,7 +656,9 @@ describe('Chat Messages Endpoints (e2e)', () => {
       const chat = testApp.fixtures.createChat({ agent_id: agent.id });
 
       testApp.db.exec('PRAGMA ignore_check_constraints = ON');
-      testApp.db.run('UPDATE chats SET agent_id = NULL WHERE id = ?', [chat.id]);
+      testApp.db.run('UPDATE chats SET agent_id = NULL WHERE id = ?', [
+        chat.id,
+      ]);
       testApp.db.exec('PRAGMA ignore_check_constraints = OFF');
 
       const res = await testApp
@@ -730,7 +735,9 @@ describe('Chat Messages Endpoints (e2e)', () => {
         .expect(200);
 
       expect(listRes.body.total).toBe(count);
-      expect(listRes.body.items.map((m: any) => m.sequence)).toEqual(expectedSequences);
+      expect(listRes.body.items.map((m: any) => m.sequence)).toEqual(
+        expectedSequences,
+      );
     });
   });
 });

@@ -1,4 +1,9 @@
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import {
+  createServer,
+  type IncomingMessage,
+  type Server,
+  type ServerResponse,
+} from 'node:http';
 import { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
@@ -16,7 +21,9 @@ const API_KEY = 'sk-test-123';
 
 type Handler = (req: IncomingMessage, res: ServerResponse) => void;
 
-async function withServer(handler: Handler): Promise<{ port: number; close: () => Promise<void> }> {
+async function withServer(
+  handler: Handler,
+): Promise<{ port: number; close: () => Promise<void> }> {
   const server: Server = createServer(handler);
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const port = (server.address() as AddressInfo).port;
@@ -72,12 +79,14 @@ describe('ExampleOpenAiCompatibleAdapter executeFetch errors', () => {
       res.end(JSON.stringify({ error: { message: `upstream ${status}` } }));
     });
     const adapter = adapterFor(port);
-    await expect(adapter.complete(request)).rejects.toSatisfy((err: unknown) => {
-      expect(err).toBeInstanceOf(ErrorClass);
-      expect(err).toMatchObject({ code });
-      expect((err as Error).message).not.toContain(API_KEY);
-      return true;
-    });
+    await expect(adapter.complete(request)).rejects.toSatisfy(
+      (err: unknown) => {
+        expect(err).toBeInstanceOf(ErrorClass);
+        expect(err).toMatchObject({ code });
+        expect((err as Error).message).not.toContain(API_KEY);
+        return true;
+      },
+    );
   });
 
   it('maps discovery 401 to AuthenticationError', async () => {
@@ -86,7 +95,9 @@ describe('ExampleOpenAiCompatibleAdapter executeFetch errors', () => {
       res.end(JSON.stringify({ error: { message: 'nope' } }));
     });
     const adapter = adapterFor(port);
-    await expect(adapter.discoverModels()).rejects.toBeInstanceOf(AuthenticationError);
+    await expect(adapter.discoverModels()).rejects.toBeInstanceOf(
+      AuthenticationError,
+    );
   });
 
   it('times out a hanging connection as RequestTimeoutError', async () => {
@@ -94,12 +105,14 @@ describe('ExampleOpenAiCompatibleAdapter executeFetch errors', () => {
       // Accept and never write.
     });
     const adapter = adapterFor(port, 50);
-    await expect(adapter.complete(request)).rejects.toSatisfy((err: unknown) => {
-      expect(err).toBeInstanceOf(RequestTimeoutError);
-      expect(err).not.toBeInstanceOf(RequestAbortedError);
-      expect((err as Error).message).not.toContain(API_KEY);
-      return true;
-    });
+    await expect(adapter.complete(request)).rejects.toSatisfy(
+      (err: unknown) => {
+        expect(err).toBeInstanceOf(RequestTimeoutError);
+        expect(err).not.toBeInstanceOf(RequestAbortedError);
+        expect((err as Error).message).not.toContain(API_KEY);
+        return true;
+      },
+    );
   });
 
   it('surfaces AbortSignal cancellation as RequestAbortedError', async () => {
@@ -115,10 +128,12 @@ describe('ExampleOpenAiCompatibleAdapter executeFetch errors', () => {
 
   it('surfaces connection refused as ProviderUnavailableError', async () => {
     const adapter = adapterFor(1);
-    await expect(adapter.complete(request)).rejects.toSatisfy((err: unknown) => {
-      expect(err).toBeInstanceOf(ProviderUnavailableError);
-      expect((err as Error).message).not.toContain(API_KEY);
-      return true;
-    });
+    await expect(adapter.complete(request)).rejects.toSatisfy(
+      (err: unknown) => {
+        expect(err).toBeInstanceOf(ProviderUnavailableError);
+        expect((err as Error).message).not.toContain(API_KEY);
+        return true;
+      },
+    );
   });
 });

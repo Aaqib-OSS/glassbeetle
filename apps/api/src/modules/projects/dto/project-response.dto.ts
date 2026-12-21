@@ -30,7 +30,8 @@ export class ProjectResponseDto {
   @ApiProperty({
     type: String,
     description: 'Detailed description of the project',
-    example: 'Optimising compiler infrastructure for intermediate representation analysis.',
+    example:
+      'Optimising compiler infrastructure for intermediate representation analysis.',
     nullable: true,
   })
   readonly description!: string | null;
@@ -72,4 +73,3 @@ export class ProjectResponseDto {
  * Readonly view of {@link ProjectResponseDto} for callers that only consume one.
  */
 export type ProjectResponse = Readonly<ProjectResponseDto>;
-

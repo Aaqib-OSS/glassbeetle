@@ -1,5 +1,11 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsEnum, IsOptional, IsString, IsUUID } from 'class-validator';
+import {
+  IsBoolean,
+  IsEnum,
+  IsOptional,
+  IsString,
+  IsUUID,
+} from 'class-validator';
 import { TransformBoolean } from '../../../../common/pagination/boolean-query.decorator.js';
 import { PaginationQueryDto } from '../../../../common/pagination/pagination-query.dto.js';
 import { MODEL_SOURCES } from './list-provider-models-query.dto.js';

@@ -50,7 +50,9 @@ describe('Test Harness (e2e self-tests)', () => {
 
   describe('Typed Fixture Builders', () => {
     it('creates system prompts', () => {
-      const prompt = testApp.fixtures.createSystemPrompt({ name: 'Custom Prompt' });
+      const prompt = testApp.fixtures.createSystemPrompt({
+        name: 'Custom Prompt',
+      });
       expect(prompt.name).toBe('Custom Prompt');
       expect(typeof prompt.id).toBe('string');
 
@@ -80,10 +82,9 @@ describe('Test Harness (e2e self-tests)', () => {
       const model = testApp.fixtures.createModel();
       expect(typeof model.provider_id).toBe('string');
 
-      const provider = testApp.db.get(
-        'SELECT * FROM providers WHERE id = ?',
-        [model.provider_id],
-      );
+      const provider = testApp.db.get('SELECT * FROM providers WHERE id = ?', [
+        model.provider_id,
+      ]);
       expect(provider).toBeDefined();
     });
 
@@ -105,7 +106,9 @@ describe('Test Harness (e2e self-tests)', () => {
     });
 
     it('creates projects, chats, and messages with relational auto-wiring', () => {
-      const project = testApp.fixtures.createProject({ name: 'Glassbeetle Project' });
+      const project = testApp.fixtures.createProject({
+        name: 'Glassbeetle Project',
+      });
       const chat = testApp.fixtures.createChat({ project_id: project.id });
       const message = testApp.fixtures.createMessage({
         chat_id: chat.id,
@@ -124,7 +127,9 @@ describe('Test Harness (e2e self-tests)', () => {
     });
 
     it('creates artifacts', () => {
-      const artifact = testApp.fixtures.createArtifact({ title: 'Design Spec' });
+      const artifact = testApp.fixtures.createArtifact({
+        title: 'Design Spec',
+      });
       expect(artifact.title).toBe('Design Spec');
 
       const dbArtifact = testApp.db.get(
