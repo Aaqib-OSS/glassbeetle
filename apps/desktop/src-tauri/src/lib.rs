@@ -307,4 +307,50 @@ mod tests {
             Some("npm run stop"),
         );
     }
+
+    #[test]
+    fn tauri_config_enforces_strict_csp_without_unsafe_eval() {
+        let config: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json"))
+            .expect("tauri.conf.json should be valid JSON");
+        let security = &config["app"]["security"];
+
+        let csp = security["csp"]
+            .as_str()
+            .expect("app.security.csp must be configured and not null");
+        let dev_csp = security["devCsp"]
+            .as_str()
+            .expect("app.security.devCsp must be configured separately for dev");
+
+        for policy in [csp, dev_csp] {
+            assert!(
+                !policy.contains("'unsafe-eval'"),
+                "CSP must not grant 'unsafe-eval': {policy}"
+            );
+            assert!(
+                policy.contains("default-src 'none'"),
+                "CSP must fail closed with default-src 'none': {policy}"
+            );
+            assert!(
+                policy.contains("script-src 'self'"),
+                "script-src must stay restricted to 'self': {policy}"
+            );
+            assert!(
+                policy.contains("http://localhost:3000"),
+                "CSP must allow the local API origin: {policy}"
+            );
+            assert!(
+                policy.contains("ipc:") && policy.contains("http://ipc.localhost"),
+                "CSP must allow Tauri IPC bridges across platforms: {policy}"
+            );
+        }
+
+        assert!(
+            !csp.contains("ws://localhost:4200") && !csp.contains("http://localhost:4200"),
+            "production CSP must not allow the Angular dev server: {csp}"
+        );
+        assert!(
+            dev_csp.contains("ws://localhost:4200"),
+            "devCsp must allow the Angular live-reload websocket: {dev_csp}"
+        );
+    }
 }
