@@ -31,5 +31,53 @@ fn main() {
         }
     }
 
-    tauri_build::build()
+    // On Windows MSVC, tauri-build embeds the Common-Controls v6 manifest into
+    // `resource.rc` via `embed-resource`, which only links `.res` files to
+    // `[[bin]]` targets (`cargo:rustc-link-arg-bins`). The library unit-test
+    // harness (`glassbeetle_lib-*.exe`) therefore lacks the v6 manifest and
+    // aborts at startup with `0xc0000139` (`STATUS_ENTRYPOINT_NOT_FOUND`) when
+    // loading `comctl32.dll`.
+    //
+    // Disable tauri-build's `.rc` manifest on Windows MSVC (keeping its icon
+    // and VERSIONINFO resources) and let `link.exe` embed the same manifest
+    // across all linked targets — including `cargo test` harnesses — without
+    // triggering a duplicate `RT_MANIFEST` (`CVT1100`) collision.
+    let target_os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
+    let target_env = std::env::var("CARGO_CFG_TARGET_ENV").unwrap_or_default();
+    if target_os == "windows" && target_env == "msvc" {
+        let out_dir =
+            std::path::PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR is set by Cargo"));
+        let manifest_path = out_dir.join("windows-app.manifest");
+        std::fs::write(
+            &manifest_path,
+            r#"<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <dependency>
+    <dependentAssembly>
+      <assemblyIdentity
+        type="win32"
+        name="Microsoft.Windows.Common-Controls"
+        version="6.0.0.0"
+        processorArchitecture="*"
+        publicKeyToken="6595b64144ccf1df"
+        language="*"
+      />
+    </dependentAssembly>
+  </dependency>
+</assembly>
+"#,
+        )
+        .expect("failed to write Windows application manifest");
+
+        println!("cargo:rustc-link-arg=/MANIFEST:EMBED");
+        println!(
+            "cargo:rustc-link-arg=/MANIFESTINPUT:{}",
+            manifest_path.display()
+        );
+
+        let attrs = tauri_build::Attributes::new()
+            .windows_attributes(tauri_build::WindowsAttributes::new_without_app_manifest());
+        tauri_build::try_build(attrs).expect("failed to run tauri-build");
+    } else {
+        tauri_build::build();
+    }
 }
