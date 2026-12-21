@@ -468,7 +468,10 @@ describe('Providers, credentials and models (e2e integration suite)', () => {
     });
 
     it('returns 404 for an unknown id', async () => {
-      await testApp.request().get('/api/v1/providers/ghost-id').expect(404);
+      await testApp
+        .request()
+        .get('/api/v1/providers/018f3a9e-0000-7000-8000-000000000999')
+        .expect(404);
     });
 
     it('returns booleans, not integers', async () => {
@@ -550,7 +553,7 @@ describe('Providers, credentials and models (e2e integration suite)', () => {
     it('returns 404 for an unknown id', async () => {
       await testApp
         .request()
-        .patch('/api/v1/providers/ghost-id')
+        .patch('/api/v1/providers/018f3a9e-0000-7000-8000-000000000999')
         .send({ name: 'X' })
         .expect(404);
     });
@@ -681,7 +684,10 @@ describe('Providers, credentials and models (e2e integration suite)', () => {
     });
 
     it('returns 404 for an unknown id', async () => {
-      await testApp.request().delete('/api/v1/providers/ghost-id').expect(404);
+      await testApp
+        .request()
+        .delete('/api/v1/providers/018f3a9e-0000-7000-8000-000000000999')
+        .expect(404);
     });
 
     it('provider is no longer retrievable after deletion', async () => {

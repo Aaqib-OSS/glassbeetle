@@ -98,15 +98,16 @@ describe('Teams endpoints (e2e)', () => {
     });
 
     it('reports a missing team with the error envelope and a stable code', async () => {
+      const missingId = '018f3a9e-0000-7000-8000-000000000999';
       const response = await testApp
         .request()
-        .get('/api/v1/teams/nope')
+        .get(`/api/v1/teams/${missingId}`)
         .expect(404);
 
       expect(response.body).toMatchObject({
         statusCode: 404,
         code: 'TEAM_NOT_FOUND',
-        path: '/api/v1/teams/nope',
+        path: `/api/v1/teams/${missingId}`,
       });
     });
 
@@ -288,7 +289,7 @@ describe('Teams endpoints (e2e)', () => {
       const response = await testApp
         .request()
         .post(`/api/v1/teams/${team.id}/members`)
-        .send({ agentId: 'nope' })
+        .send({ agentId: '018f3a9e-0000-7000-8000-000000000999' })
         .expect(422);
 
       expect(response.body.code).toBe('AGENT_NOT_FOUND');
@@ -386,7 +387,10 @@ describe('Teams endpoints (e2e)', () => {
     });
 
     it('reports 404 for a roster under a team that does not exist', async () => {
-      await testApp.request().get('/api/v1/teams/nope/members').expect(404);
+      await testApp
+        .request()
+        .get('/api/v1/teams/018f3a9e-0000-7000-8000-000000000999/members')
+        .expect(404);
     });
   });
 
