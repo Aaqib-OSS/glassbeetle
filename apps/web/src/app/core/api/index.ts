@@ -21,6 +21,8 @@ export * from './models.service';
 export * from './pagination';
 export * from './projects.models';
 export * from './projects.service';
+export * from './providers.models';
+export * from './providers.service';
 export * from './system-prompts.models';
 export * from './system-prompts.service';
 export * from './teams.models';
