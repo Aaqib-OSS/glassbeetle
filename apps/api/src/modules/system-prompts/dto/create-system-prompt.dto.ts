@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 
 /** Longest system prompt name the API accepts (matches agent/team names). */
@@ -19,6 +20,11 @@ export const MAX_SYSTEM_PROMPT_CONTENT_LENGTH = 100_000;
  * are forbidden and rejected by ValidationPipe.
  */
 export class CreateSystemPromptDto {
+  @ApiProperty({
+    description: 'Human-readable display name for the prompt template',
+    example: 'Concise Code Reviewer',
+    maxLength: MAX_SYSTEM_PROMPT_NAME_LENGTH,
+  })
   @IsString({ message: 'name must be a string' })
   @IsNotEmpty({ message: 'name must not be empty' })
   @MaxLength(MAX_SYSTEM_PROMPT_NAME_LENGTH, {
@@ -26,6 +32,12 @@ export class CreateSystemPromptDto {
   })
   name!: string;
 
+  @ApiProperty({
+    description: 'Full instruction text / system prompt body',
+    example:
+      'Review code changes for correctness, edge cases, and maintainability.',
+    maxLength: MAX_SYSTEM_PROMPT_CONTENT_LENGTH,
+  })
   @IsString({ message: 'content must be a string' })
   @IsNotEmpty({ message: 'content must not be empty' })
   @MaxLength(MAX_SYSTEM_PROMPT_CONTENT_LENGTH, {

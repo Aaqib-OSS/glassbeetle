@@ -13,6 +13,8 @@ import {
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiCreatedResponse,
+  ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -31,6 +33,7 @@ import {
   BulkDeleteResponseDto,
   CreateAgentMemoryDto,
   ListAgentMemoriesQueryDto,
+  PaginatedAgentMemoriesResponseDto,
   UpdateAgentMemoryDto,
 } from './dto/index.js';
 
@@ -60,6 +63,28 @@ export class AgentMemoriesController {
    * returning an empty list for an agent that is not there.
    */
   @Get()
+  @ApiOperation({
+    summary: "List an agent's private memories",
+    description:
+      'Returns a paginated list of private memories belonging to the specified agent. Supports filtering by tag(s) in "all" or "any" mode and substring search over content. Returns 404 when the agent does not exist.',
+  })
+  @ApiParam({
+    name: 'agentId',
+    description: 'Unique agent identifier (UUIDv7)',
+    example: '018f3a9e-0000-7000-8000-000000000001',
+  })
+  @ApiOkResponse({
+    description: "Paginated list of the agent's private memories",
+    type: PaginatedAgentMemoriesResponseDto,
+  })
+  @ApiBadRequestResponse({
+    description: 'Invalid agentId or query parameters',
+    type: ApiErrorResponseDto,
+  })
+  @ApiNotFoundResponse({
+    description: 'No agent found with that ID',
+    type: ApiErrorResponseDto,
+  })
   async findAll(
     @Param('agentId', ParseUuidV7Pipe) agentId: string,
     @Query() query: ListAgentMemoriesQueryDto,
@@ -75,6 +100,39 @@ export class AgentMemoriesController {
    */
   @Post()
   @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Create a private memory for an agent',
+    description:
+      'Appends a new private memory scoped to the specified agent. Tags are lowercased, deduplicated, and sorted on write. Sets the `Location` header to the newly created memory URI.',
+  })
+  @ApiParam({
+    name: 'agentId',
+    description: 'Unique agent identifier (UUIDv7)',
+    example: '018f3a9e-0000-7000-8000-000000000001',
+  })
+  @ApiCreatedResponse({
+    description: 'Agent memory created successfully',
+    type: AgentMemoryResponseDto,
+    headers: {
+      Location: {
+        description: 'URI of the newly created agent memory',
+        schema: {
+          type: 'string',
+          example:
+            '/api/v1/agents/018f3a9e-0000-7000-8000-000000000001/memories/018f3a9e-0000-7000-8000-000000000002',
+        },
+      },
+    },
+  })
+  @ApiBadRequestResponse({
+    description:
+      'Invalid agentId or request body validation failure (e.g. empty content, too many tags, or server-managed fields supplied)',
+    type: ApiErrorResponseDto,
+  })
+  @ApiNotFoundResponse({
+    description: 'No agent found with that ID',
+    type: ApiErrorResponseDto,
+  })
   async create(
     @Param('agentId', ParseUuidV7Pipe) agentId: string,
     @Body() dto: CreateAgentMemoryDto,
@@ -143,6 +201,33 @@ export class AgentMemoriesController {
    * the parent scope is not optional.
    */
   @Get(':memoryId')
+  @ApiOperation({
+    summary: 'Retrieve a single agent memory',
+    description:
+      'Returns one private memory belonging to the specified agent. Scoped to both `agentId` and `memoryId`; returns 404 when the agent does not exist or the memory does not belong to that agent.',
+  })
+  @ApiParam({
+    name: 'agentId',
+    description: 'Unique agent identifier (UUIDv7)',
+    example: '018f3a9e-0000-7000-8000-000000000001',
+  })
+  @ApiParam({
+    name: 'memoryId',
+    description: 'Unique memory identifier (UUIDv7)',
+    example: '018f3a9e-0000-7000-8000-000000000002',
+  })
+  @ApiOkResponse({
+    description: 'Agent memory found and returned',
+    type: AgentMemoryResponseDto,
+  })
+  @ApiBadRequestResponse({
+    description: 'Malformed agentId or memoryId (must be UUIDv7)',
+    type: ApiErrorResponseDto,
+  })
+  @ApiNotFoundResponse({
+    description: 'No such agent or memory belonging to that agent',
+    type: ApiErrorResponseDto,
+  })
   async findOne(
     @Param('agentId', ParseUuidV7Pipe) agentId: string,
     @Param('memoryId', ParseUuidV7Pipe) memoryId: string,
@@ -154,6 +239,33 @@ export class AgentMemoriesController {
    * `PATCH /agents/:agentId/memories/:memoryId` — revise a memory.
    */
   @Patch(':memoryId')
+  @ApiOperation({
+    summary: "Update an agent's private memory",
+    description:
+      'Partially updates the content and/or tags of a private memory belonging to the specified agent. An empty body is a no-op that preserves `updatedAt`.',
+  })
+  @ApiParam({
+    name: 'agentId',
+    description: 'Unique agent identifier (UUIDv7)',
+    example: '018f3a9e-0000-7000-8000-000000000001',
+  })
+  @ApiParam({
+    name: 'memoryId',
+    description: 'Unique memory identifier (UUIDv7)',
+    example: '018f3a9e-0000-7000-8000-000000000002',
+  })
+  @ApiOkResponse({
+    description: 'Agent memory updated successfully',
+    type: AgentMemoryResponseDto,
+  })
+  @ApiBadRequestResponse({
+    description: 'Malformed identifier or request body validation failure',
+    type: ApiErrorResponseDto,
+  })
+  @ApiNotFoundResponse({
+    description: 'No such agent or memory belonging to that agent',
+    type: ApiErrorResponseDto,
+  })
   async update(
     @Param('agentId', ParseUuidV7Pipe) agentId: string,
     @Param('memoryId', ParseUuidV7Pipe) memoryId: string,
@@ -167,6 +279,32 @@ export class AgentMemoriesController {
    */
   @Delete(':memoryId')
   @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Delete a single agent memory',
+    description:
+      'Permanently deletes one private memory belonging to the specified agent. This operation cannot be undone.',
+  })
+  @ApiParam({
+    name: 'agentId',
+    description: 'Unique agent identifier (UUIDv7)',
+    example: '018f3a9e-0000-7000-8000-000000000001',
+  })
+  @ApiParam({
+    name: 'memoryId',
+    description: 'Unique memory identifier (UUIDv7)',
+    example: '018f3a9e-0000-7000-8000-000000000002',
+  })
+  @ApiNoContentResponse({
+    description: 'Agent memory deleted successfully',
+  })
+  @ApiBadRequestResponse({
+    description: 'Malformed agentId or memoryId (must be UUIDv7)',
+    type: ApiErrorResponseDto,
+  })
+  @ApiNotFoundResponse({
+    description: 'No such agent or memory belonging to that agent',
+    type: ApiErrorResponseDto,
+  })
   async remove(
     @Param('agentId', ParseUuidV7Pipe) agentId: string,
     @Param('memoryId', ParseUuidV7Pipe) memoryId: string,

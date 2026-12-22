@@ -1,3 +1,5 @@
+import { ApiProperty } from '@nestjs/swagger';
+
 /**
  * Public API representation of a system prompt resource.
  *
@@ -5,19 +7,36 @@
  * via `agents.system_prompt_id`.
  */
 export class SystemPromptResponseDto {
-  /** Unique system prompt identifier (UUIDv7). */
+  @ApiProperty({
+    description: 'Unique system prompt identifier (UUIDv7)',
+    example: '018f3a9e-0000-7000-8000-000000000001',
+  })
   readonly id!: string;
 
-  /** Human-readable display name for the prompt template. */
+  @ApiProperty({
+    description: 'Human-readable display name for the prompt template',
+    example: 'Concise Code Reviewer',
+  })
   readonly name!: string;
 
-  /** Full instruction text / system prompt body. */
+  @ApiProperty({
+    description: 'Full instruction text / system prompt body',
+    example:
+      'Review code changes for correctness, edge cases, and maintainability.',
+  })
   readonly content!: string;
 
-  /** Timestamp of system prompt creation in ISO-8601 UTC format. */
+  @ApiProperty({
+    description: 'Timestamp of system prompt creation in ISO-8601 UTC format',
+    example: '2026-10-04T12:00:00.000Z',
+  })
   readonly createdAt!: string;
 
-  /** Timestamp of last system prompt update in ISO-8601 UTC format. */
+  @ApiProperty({
+    description:
+      'Timestamp of last system prompt update in ISO-8601 UTC format',
+    example: '2026-10-04T12:00:00.000Z',
+  })
   readonly updatedAt!: string;
 }
 
