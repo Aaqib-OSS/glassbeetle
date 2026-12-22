@@ -33,7 +33,14 @@ function agent(id: string, name: string): Agent {
 }
 
 function member(agentId: string, position: number): TeamMember {
-  return { teamId: 't1', agentId, role: null, position, createdAt: '2026-10-01T08:00:00.000Z' };
+  return {
+    teamId: 't1',
+    agentId,
+    role: null,
+    position,
+    isCoordinator: false,
+    createdAt: '2026-10-01T08:00:00.000Z',
+  };
 }
 
 function chat(overrides: Partial<Chat> = {}): Chat {

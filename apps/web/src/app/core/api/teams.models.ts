@@ -1,12 +1,37 @@
 import type { PageQuery } from './pagination';
 
 /**
+ * Orchestration strategies accepted by `POST /api/v1/teams` and
+ * `PATCH /api/v1/teams/:teamId`.
+ *
+ * - `sequential`: agents reply one after another in roster order.
+ * - `coordinator`: the coordinator leads, delegates to specialists, and synthesises.
+ * - `broadcast`: every agent answers the user prompt independently in parallel.
+ * - `autonomous`: the coordinator starts and agents hand off turns until done.
+ */
+export const TEAM_STRATEGIES = ['sequential', 'coordinator', 'broadcast', 'autonomous'] as const;
+export type TeamStrategy = (typeof TEAM_STRATEGIES)[number];
+
+/** Minimum turn cap accepted by the API for a team exchange. */
+export const MIN_TEAM_MAX_TURNS = 1;
+
+/** Maximum turn cap accepted by the API for a team exchange. */
+export const MAX_TEAM_MAX_TURNS = 10;
+
+/**
+ * Turn cap the inference engine falls back to when `maxTurnsPerInteraction`
+ * is `null` (or omitted on create).
+ */
+export const DEFAULT_TEAM_MAX_TURNS = 5;
+
+/**
  * A team as the API represents it (`GET /api/v1/teams/:teamId`).
  *
- * A team is an ordered roster of agents. A team chat runs through the same
- * completions endpoint as an agent's chat, and on the sequential strategy (the
- * default) the roster order is the turn order. The team itself is
- * configuration, the same way an agent is.
+ * A team is a roster of agents with an orchestration `strategy` and a turn cap
+ * (`maxTurnsPerInteraction`). A team chat runs through the completions
+ * endpoint, which dispatches to the configured strategy and honours the
+ * appointed coordinator (`isCoordinator`) under the `coordinator` and
+ * `autonomous` strategies.
  */
 export interface Team {
   readonly id: string;
@@ -14,6 +39,13 @@ export interface Team {
   readonly description: string | null;
   /** How many agents are on the roster, carried on every list row. */
   readonly memberCount: number;
+  readonly strategy: TeamStrategy;
+  /**
+   * Maximum agent turns per exchange (1–10). A stored `null` does not mean
+   * unlimited — the inference engine falls back to `DEFAULT_TEAM_MAX_TURNS` (5)
+   * and always caps exchanges at `MAX_TEAM_MAX_TURNS` (10).
+   */
+  readonly maxTurnsPerInteraction: number | null;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -22,13 +54,15 @@ export interface Team {
 export interface CreateTeamInput {
   name: string;
   description?: string | null;
+  strategy?: TeamStrategy;
+  maxTurnsPerInteraction?: number | null;
 }
 
 /**
  * Body for `PATCH /api/v1/teams/:teamId`.
  *
- * An omitted key leaves the field alone; an explicit `null` clears the
- * description. `name` may not be null or empty.
+ * An omitted key leaves the field alone; an explicit `null` clears
+ * `description`. `name` may not be null or empty.
  */
 export type UpdateTeamInput = Partial<Omit<CreateTeamInput, 'name'>> & {
   name?: string;
@@ -57,8 +91,13 @@ export interface TeamMember {
   readonly teamId: string;
   readonly agentId: string;
   readonly role: string | null;
-  /** Place in the turn order, counting from zero. Always dense, never tied. */
+  /** Place in the roster, counting from zero. Always dense, never tied. */
   readonly position: number;
+  /**
+   * Whether this agent is appointed as the team's coordinator. At most one
+   * member holds it; appointing another stands the previous one down.
+   */
+  readonly isCoordinator: boolean;
   readonly createdAt: string;
 }
 
@@ -66,16 +105,18 @@ export interface TeamMember {
 export interface AddTeamMemberInput {
   agentId: string;
   role?: string | null;
+  isCoordinator?: boolean;
 }
 
 /**
  * Body for `PATCH /api/v1/teams/:teamId/members/:agentId`.
  *
- * Only the role. Position is rejected by the API: the order is a dense
- * sequence with one way in, `reorderMembers`.
+ * Role and coordinator appointment can change. Position is rejected by the API:
+ * the order is a dense sequence with one way in, `reorderMembers`.
  */
 export interface UpdateTeamMemberInput {
   role?: string | null;
+  isCoordinator?: boolean;
 }
 
 /** Longest role label the API accepts. */
