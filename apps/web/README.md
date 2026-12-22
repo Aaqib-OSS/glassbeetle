@@ -27,7 +27,7 @@ sit folded at its foot.
 | Chats · conversation | `/chats/:chatId`, `/chats/:chatId/messages`, `POST /chats/:chatId/completions` (SSE), `/chats/:chatId/context`, `POST /chats/:chatId/compact` |
 | Chats · directory | `/chats` |
 | Projects | `/projects`, plus `/chats` and `/artifacts` filtered by `projectId` |
-| Artifacts | `/artifacts`, `/artifacts/:artifactId` |
+| Artifacts | `/artifacts`, `/artifacts/:artifactId`, `/artifacts/:artifactId/content`, `/artifacts/:artifactId/versions`, `/artifacts/:artifactId/versions/:version/content`, `POST /artifacts/:artifactId/versions/:version/restore` |
 | Agents · directory | `/agents` |
 | Agents · workspace | `/agents/:agentId`, `/agents/:agentId/picture` |
 | Agents · memory | `/agents/:agentId/memories` |

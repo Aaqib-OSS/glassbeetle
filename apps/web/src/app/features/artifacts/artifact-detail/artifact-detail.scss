@@ -3,6 +3,7 @@
 
 @include view.view;
 @include view.blank-state;
+@include view.pill;
 @include record-rows.record-rows;
 
 .head__text {
@@ -100,4 +101,143 @@
 .content--prose {
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+.content-media {
+  display: flex;
+  justify-content: center;
+  padding: 1rem;
+  background: var(--mat-sys-surface-container-low);
+}
+
+.content-media__img {
+  display: block;
+  max-width: 100%;
+  max-height: 32rem;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+/* ── Edit details ────────────────────────────────────────────────────── */
+
+.config {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+
+  mat-form-field {
+    width: 100%;
+  }
+
+  textarea {
+    font-family: var(--gb-font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.55;
+    resize: vertical;
+  }
+}
+
+.fields__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+
+  @media (max-width: 40rem) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.fields__note {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.8125rem;
+}
+
+.actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+  padding: 0.625rem 0;
+  background: linear-gradient(to top, var(--mat-sys-surface) 65%, transparent);
+}
+
+.actions__state {
+  margin-right: auto;
+  color: var(--gb-attention);
+  font-size: 0.75rem;
+}
+
+/* ── Version history ─────────────────────────────────────────────────── */
+
+.versions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.version-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0.875rem;
+
+  & + & {
+    border-top: 1px solid var(--mat-sys-outline-variant);
+  }
+}
+
+.version-row__num {
+  flex: none;
+}
+
+.version-row__main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.version-row__title {
+  overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.version-row__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.75rem;
+}
+
+.version-row__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex: none;
+}
+
+.spin {
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
