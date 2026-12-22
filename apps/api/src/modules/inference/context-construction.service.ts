@@ -2,6 +2,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { DatabaseService } from '../../database/database.service.js';
@@ -24,6 +25,10 @@ import type {
   MessageStatus,
   SystemPromptBreakdown,
 } from './context-construction.types.js';
+import { MemoryInjectionService } from './memory-injection.service.js';
+import { estimateMessageTokens, estimateTokens } from './token-estimation.js';
+
+export { estimateMessageTokens, estimateTokens };
 
 /** Row interface for `chats` table */
 export interface ChatRow {
@@ -76,37 +81,6 @@ export interface MessageRow {
   status: MessageStatus;
   token_count: number | null;
   created_at: string;
-}
-
-/**
- * Character-based token estimation heuristic (~4 characters per token).
- *
- * Exact tokenization requires model-specific BPE/SentencePiece tokenizers (e.g.,
- * tiktoken for OpenAI, Anthropic tokenizer for Claude). For code, CJK scripts,
- * or non-Latin alphabets, actual token consumption may be higher (~1-2 chars/token).
- *
- * @param text - The raw text content to estimate.
- * @returns Estimated number of tokens.
- */
-export function estimateTokens(text: string | null | undefined): number {
-  if (!text) return 0;
-  return Math.ceil(text.length / 4);
-}
-
-/**
- * Estimates the token cost of a single message including adapter protocol overhead
- * (~4 tokens for message framing and participant role/name headers).
- *
- * @param message - The normalized adapter message.
- * @returns Estimated tokens for the message.
- */
-export function estimateMessageTokens(message: AdapterMessage): number {
-  const framingOverhead = 4;
-  return (
-    framingOverhead +
-    estimateTokens(message.content) +
-    (message.name ? estimateTokens(message.name) : 0)
-  );
 }
 
 /**
@@ -248,7 +222,11 @@ export function buildContextPure(input: BuildContextInput): AssembledContext {
   let memorySeamContent: string | null = null;
   if (input.memorySeam?.retrieveMemories) {
     try {
-      const retrieved = input.memorySeam.retrieveMemories({});
+      const retrieved = input.memorySeam.retrieveMemories({
+        agentId: input.currentAgentId,
+        chatId: input.chatId,
+        contextWindow: input.contextWindow,
+      });
       const memoryList = Array.isArray(retrieved) ? retrieved : [];
       if (memoryList.length > 0) {
         memorySeamContent = `<memories>\n${memoryList.join('\n')}\n</memories>`;
@@ -500,8 +478,15 @@ export function buildContextPure(input: BuildContextInput): AssembledContext {
 @Injectable()
 export class ContextConstructionService {
   private readonly logger = new Logger(ContextConstructionService.name);
+  private readonly memoryInjectionService: MemoryInjectionService;
 
-  constructor(private readonly db: DatabaseService) {}
+  constructor(
+    private readonly db: DatabaseService,
+    @Optional() memoryInjectionService?: MemoryInjectionService,
+  ) {
+    this.memoryInjectionService =
+      memoryInjectionService ?? new MemoryInjectionService(db);
+  }
 
   /**
    * Pure context construction helper (publicly accessible for testing and fixture evaluation).
@@ -624,7 +609,8 @@ export class ContextConstructionService {
       fittingStrategy: options?.fittingStrategy ?? 'refuse',
       compactedBeforeSequence:
         options?.compactedBeforeSequence ?? chat.compacted_before_sequence,
-      memorySeam: options?.memorySeam,
+      memorySeam: options?.memorySeam ?? this.memoryInjectionService,
+      chatId: chat.id,
       isTeamChat,
       currentAgentId: agent.id,
       maxSequence: options?.maxSequence,
