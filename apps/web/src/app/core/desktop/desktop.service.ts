@@ -35,7 +35,9 @@ export type ShellAction =
   | 'search'
   | 'show-shortcuts'
   | 'toggle-sidebar'
-  | 'toggle-theme';
+  | 'toggle-theme'
+  | 'api-docs'
+  | 'repository';
 
 /**
  * The bridge to the Tauri shell.

@@ -20,6 +20,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 
+import { environment } from '../environments/environment';
 import { DesktopService, type ShellAction } from './core/desktop/desktop.service';
 import { CapabilitiesService } from './core/platform/capabilities.service';
 import { ApiStatusService } from './features/api-status/api-status.service';
@@ -305,6 +306,13 @@ export class App implements OnInit {
       case 'refresh':
         this.status.refresh();
         this.refreshWorkspace();
+        break;
+
+      case 'api-docs':
+        void this.desktop.openExternal(environment.apiDocsUrl);
+        break;
+      case 'repository':
+        void this.desktop.openExternal(environment.repositoryUrl);
         break;
     }
   }
