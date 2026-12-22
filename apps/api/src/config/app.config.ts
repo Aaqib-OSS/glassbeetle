@@ -49,6 +49,8 @@ export interface AppConfig {
   readonly logBody: boolean;
   /** Maximum size for uploaded agent pictures in bytes. */
   readonly maxPictureSizeBytes: number;
+  /** Default token budget for semantic memory injection into system prompts. */
+  readonly memoryTokenBudget: number;
   /**
    * Name the user profile is seeded with on first read.
    *
@@ -69,6 +71,12 @@ export const DEFAULT_PORT = 3000;
  * Default maximum size for agent profile pictures in bytes (5 MB).
  */
 export const DEFAULT_MAX_PICTURE_SIZE_BYTES = 5 * 1024 * 1024;
+
+/**
+ * Default token budget for injecting persistent memories into a system prompt
+ * (docs/rfc-semantic-memory.md §5.3).
+ */
+export const DEFAULT_MEMORY_TOKEN_BUDGET = 2_048;
 
 /**
  * Origins the desktop application legitimately reaches the API from.
@@ -123,6 +131,12 @@ export default registerAs(APP_CONFIG_NAMESPACE, (): AppConfig => {
     ? Number(env.GLASSBEETLE_MAX_PICTURE_SIZE_BYTES)
     : DEFAULT_MAX_PICTURE_SIZE_BYTES;
 
+  const memoryTokenBudget =
+    env.GLASSBEETLE_MEMORY_TOKEN_BUDGET !== undefined &&
+    env.GLASSBEETLE_MEMORY_TOKEN_BUDGET.trim() !== ''
+      ? Number(env.GLASSBEETLE_MEMORY_TOKEN_BUDGET)
+      : DEFAULT_MEMORY_TOKEN_BUDGET;
+
   const defaultUserName = env.GLASSBEETLE_USER_NAME?.trim()
     ? env.GLASSBEETLE_USER_NAME.trim()
     : null;
@@ -137,6 +151,7 @@ export default registerAs(APP_CONFIG_NAMESPACE, (): AppConfig => {
     logLevel,
     logBody,
     maxPictureSizeBytes,
+    memoryTokenBudget,
     defaultUserName,
   };
 });

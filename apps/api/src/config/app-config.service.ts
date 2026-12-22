@@ -85,6 +85,11 @@ export class AppConfigService {
     return this.config.maxPictureSizeBytes;
   }
 
+  /** Maximum estimated tokens allocated to memory injection per prompt. */
+  get memoryTokenBudget(): number {
+    return this.config.memoryTokenBudget;
+  }
+
   /** Name the user profile is seeded with, or null to use the OS username. */
   get defaultUserName(): string | null {
     return this.config.defaultUserName;
