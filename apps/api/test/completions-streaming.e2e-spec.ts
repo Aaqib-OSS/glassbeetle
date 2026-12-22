@@ -175,7 +175,7 @@ describe('Chat completions: streaming (POST /api/v1/chats/:chatId/completions) (
       // 5. done
       const doneEvent = events.find((e) => e.type === 'done');
       expect(doneEvent).toBeDefined();
-      expect(doneEvent?.data).toBe('[DONE]');
+      expect(doneEvent?.data).toEqual({ runId: expect.any(String) });
 
       // Check database row
       const messageRow = testApp.db.get<any>(

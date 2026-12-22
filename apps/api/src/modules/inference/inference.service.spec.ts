@@ -776,7 +776,7 @@ describe('InferenceService', () => {
       });
 
       const doneEvent = events.find((e) => e.type === 'done');
-      expect(doneEvent.data).toBe('[DONE]');
+      expect(doneEvent.data).toEqual({ runId: expect.any(String) });
 
       // Final row state in database
       const finalRow = db.get<any>('SELECT * FROM messages WHERE id = ?', [
@@ -2106,7 +2106,7 @@ describe('InferenceService', () => {
       // Terminal done event
       const doneEvent = events[events.length - 1];
       expect(doneEvent.type).toBe('done');
-      expect(doneEvent.data).toBe('[DONE]');
+      expect(doneEvent.data).toEqual({ runId: expect.any(String) });
 
       // Check SQLite rows
       const dbMessages = db.all<any>(

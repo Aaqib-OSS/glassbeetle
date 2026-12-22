@@ -25,4 +25,11 @@ export class CompactChatResponseDto extends ChatResponseDto {
     nullable: true,
   })
   readonly compactedBeforeSequence!: number | null;
+
+  @ApiProperty({
+    description:
+      'Identifier of the persisted run that executed this compaction (UUIDv7)',
+    example: '018f3a9e-0000-7000-8000-000000000010',
+  })
+  readonly runId!: string;
 }

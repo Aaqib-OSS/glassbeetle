@@ -28,6 +28,11 @@ import type {
 } from '../../model-adapters/types/index.js';
 import { AnalyticsService } from '../analytics/analytics.service.js';
 import { CredentialsService } from '../providers/credentials/credentials.service.js';
+import {
+  RunLifecycleService,
+  isAbortLikeRunError,
+} from '../runs/run-lifecycle.service.js';
+import type { RunInput, RunTarget } from '../runs/runs.types.js';
 import type {
   ProviderKind,
   ProviderRow,
@@ -77,6 +82,15 @@ export interface CompleteChatOptions {
    * When aborted, cancels the in-flight provider request immediately.
    */
   readonly signal?: AbortSignal;
+
+  /**
+   * Optional pre-existing run identifier when invoked through `POST /runs`.
+   *
+   * When supplied, `InferenceService` adopts this run for `usage_events.run_id`
+   * and response payloads instead of opening a second run row, leaving terminal
+   * state ownership with the caller (`RunsService`).
+   */
+  readonly runId?: string;
 }
 
 /**
@@ -113,6 +127,7 @@ export interface CompleteChatOptions {
 export class InferenceService {
   private readonly logger = new Logger(InferenceService.name);
   private readonly analytics: AnalyticsService;
+  private readonly runLifecycle: RunLifecycleService;
 
   constructor(
     private readonly db: DatabaseService,
@@ -122,8 +137,164 @@ export class InferenceService {
       db,
     ),
     @Optional() private readonly analyticsService?: AnalyticsService,
+    @Optional() private readonly runLifecycleService?: RunLifecycleService,
   ) {
     this.analytics = analyticsService ?? new AnalyticsService(db);
+    this.runLifecycle = runLifecycleService ?? new RunLifecycleService(db);
+  }
+
+  private resolveChatRunTarget(chat: ChatRow): RunTarget {
+    if (chat.team_id !== null) {
+      return { type: 'team', id: chat.team_id };
+    }
+    return { type: 'agent', id: chat.agent_id! };
+  }
+
+  private deriveChatCompletionInstruction(chatId: string): string {
+    const latestUser = this.db.get<{ content: string }>(
+      `SELECT content
+       FROM messages
+       WHERE chat_id = ? AND role = 'user'
+       ORDER BY sequence DESC
+       LIMIT 1`,
+      [chatId],
+    );
+    const trimmed = latestUser?.content?.trim();
+    return trimmed && trimmed.length > 0 ? trimmed : 'Chat completion';
+  }
+
+  /**
+   * Single non-streaming run lifecycle wrapper shared by completions and
+   * compactions: opens a `running` run when the caller did not supply an
+   * existing `runId` (as `POST /runs` does) and guarantees a single terminal
+   * transition (`succeeded`, `failed`, or `cancelled`) on exit.
+   */
+  private async executeWithRun<T>(
+    chat: ChatRow,
+    input: RunInput,
+    options: CompleteChatOptions | undefined,
+    work: (runId: string) => Promise<T>,
+  ): Promise<T> {
+    const owned = !options?.runId;
+    const runId = owned
+      ? this.runLifecycle.openRunning({
+          target: this.resolveChatRunTarget(chat),
+          projectId: chat.project_id,
+          chatId: chat.id,
+          input,
+        }).id
+      : options.runId!;
+
+    try {
+      const result = await work(runId);
+      if (owned) {
+        if (options?.signal?.aborted) {
+          this.runLifecycle.cancelRun(runId);
+        } else {
+          this.runLifecycle.completeRun(runId);
+        }
+      }
+      return result;
+    } catch (error) {
+      if (owned) {
+        if (options?.signal?.aborted || isAbortLikeRunError(error)) {
+          this.runLifecycle.cancelRun(runId);
+        } else {
+          this.runLifecycle.failRun(runId, error);
+        }
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Single streaming run lifecycle wrapper shared by single-agent and team SSE
+   * streams. Closes the run right before yielding `done` (so clients polling
+   * `GET /runs/:runId` upon `done` immediately observe the terminal state) and
+   * guarantees a terminal transition in `finally` even if the client
+   * disconnects mid-stream.
+   */
+  private async *streamWithRun(
+    chat: ChatRow,
+    input: RunInput,
+    options: CompleteChatOptions | undefined,
+    streamFactory: (
+      runId: string,
+    ) => AsyncGenerator<SseCompletionEvent, void, unknown>,
+  ): AsyncGenerator<SseCompletionEvent, void, unknown> {
+    const owned = !options?.runId;
+    const runId = owned
+      ? this.runLifecycle.openRunning({
+          target: this.resolveChatRunTarget(chat),
+          projectId: chat.project_id,
+          chatId: chat.id,
+          input,
+        }).id
+      : options.runId!;
+
+    let finalized = false;
+    let sawErrorEvent = false;
+    let lastErrorPayload: { code?: string; message?: string } | null = null;
+
+    try {
+      for await (const event of streamFactory(runId)) {
+        if (event.type === 'error') {
+          sawErrorEvent = true;
+          lastErrorPayload = event.data;
+          yield event;
+          continue;
+        }
+
+        if (event.type === 'done') {
+          if (owned && !finalized) {
+            finalized = true;
+            if (sawErrorEvent) {
+              this.runLifecycle.failRunWithCode(
+                runId,
+                lastErrorPayload?.code ?? 'STREAM_ERROR',
+                lastErrorPayload?.message ?? 'Streaming completion failed',
+              );
+            } else if (options?.signal?.aborted) {
+              this.runLifecycle.cancelRun(runId);
+            } else {
+              this.runLifecycle.completeRun(runId);
+            }
+          }
+          yield {
+            type: 'done',
+            data: { runId },
+          };
+          continue;
+        }
+
+        yield event;
+      }
+    } catch (error) {
+      if (owned && !finalized) {
+        finalized = true;
+        if (options?.signal?.aborted || isAbortLikeRunError(error)) {
+          this.runLifecycle.cancelRun(runId);
+        } else {
+          this.runLifecycle.failRun(runId, error);
+        }
+      }
+      throw error;
+    } finally {
+      if (owned && !finalized) {
+        finalized = true;
+        if (sawErrorEvent) {
+          this.runLifecycle.failRunWithCode(
+            runId,
+            lastErrorPayload?.code ?? 'STREAM_ERROR',
+            lastErrorPayload?.message ?? 'Streaming completion failed',
+          );
+        } else {
+          // Exiting without reaching `done` means the client disconnected or
+          // the stream was aborted mid-flight.
+          this.runLifecycle.cancelRun(runId);
+        }
+      }
+    }
   }
 
   /**
@@ -207,7 +378,7 @@ export class InferenceService {
     };
 
     // -----------------------------------------------------------------------
-    // 4. Resolve adapter and call complete()
+    // 4. Resolve adapter and execute inside a persisted run
     // -----------------------------------------------------------------------
     const adapter: ModelAdapter = this.adapterFactory.create({
       providerId: provider.id,
@@ -217,44 +388,55 @@ export class InferenceService {
       modelIdentifier: model.model_identifier,
     });
 
-    let completionResponse: CompletionResponse;
-    try {
-      completionResponse = await adapter.complete(completionRequest, {
-        signal: options?.signal,
-      });
-    } catch (error: unknown) {
-      // Re-throw ModelAdapterError directly, ensuring any decrypted API key is redacted
-      if (error instanceof ModelAdapterError) {
-        if (apiKey) {
-          error.message = redactSecrets(error.message, [apiKey]);
-          if (error.cause) {
-            (error as { cause: unknown }).cause = sanitizeErrorCause(
-              error.cause,
-              [apiKey],
-            );
-          }
-        }
-        throw error;
-      }
-
-      // Normalise unexpected errors, redacting any API key present in cause/message
-      throw normalizeProviderError({
-        providerKind: provider.kind,
-        model: model.model_identifier,
-        cause: error,
-        knownSecrets: apiKey ? [apiKey] : undefined,
-      });
-    }
-
-    // -----------------------------------------------------------------------
-    // 5. Persist assistant reply with atomic sequence assignment
-    // -----------------------------------------------------------------------
-    return this.persistAssistantReply(
+    return this.executeWithRun(
       chat,
-      agent,
-      provider,
-      model,
-      completionResponse,
+      {
+        instruction: this.deriveChatCompletionInstruction(chat.id),
+        operation: 'completion',
+      },
+      options,
+      async (runId) => {
+        let completionResponse: CompletionResponse;
+        try {
+          completionResponse = await adapter.complete(completionRequest, {
+            signal: options?.signal,
+          });
+        } catch (error: unknown) {
+          // Re-throw ModelAdapterError directly, ensuring any decrypted API key is redacted
+          if (error instanceof ModelAdapterError) {
+            if (apiKey) {
+              error.message = redactSecrets(error.message, [apiKey]);
+              if (error.cause) {
+                (error as { cause: unknown }).cause = sanitizeErrorCause(
+                  error.cause,
+                  [apiKey],
+                );
+              }
+            }
+            throw error;
+          }
+
+          // Normalise unexpected errors, redacting any API key present in cause/message
+          throw normalizeProviderError({
+            providerKind: provider.kind,
+            model: model.model_identifier,
+            cause: error,
+            knownSecrets: apiKey ? [apiKey] : undefined,
+          });
+        }
+
+        // -----------------------------------------------------------------------
+        // 5. Persist assistant reply with atomic sequence assignment
+        // -----------------------------------------------------------------------
+        return this.persistAssistantReply(
+          chat,
+          agent,
+          provider,
+          model,
+          completionResponse,
+          runId,
+        );
+      },
     );
   }
 
@@ -372,6 +554,42 @@ export class InferenceService {
       maxTokens: effectiveMaxTokens,
       modelParams: effectiveModelParams,
     };
+
+    // -----------------------------------------------------------------------
+    // 4. Execute streaming inside a single persisted run lifecycle
+    // -----------------------------------------------------------------------
+    yield* this.streamWithRun(
+      chat,
+      {
+        instruction: this.deriveChatCompletionInstruction(chat.id),
+        operation: 'completion',
+      },
+      options,
+      (runId) =>
+        this.streamSingleAgentChat(
+          chat,
+          agent,
+          model,
+          provider,
+          apiKey,
+          adapter,
+          completionRequest,
+          { ...options, runId },
+        ),
+    );
+  }
+
+  private async *streamSingleAgentChat(
+    chat: ChatRow,
+    agent: AgentRow,
+    model: ModelRow,
+    provider: ProviderRow,
+    apiKey: string | undefined,
+    adapter: ModelAdapter,
+    completionRequest: CompletionRequest,
+    options?: CompleteChatOptions,
+  ): AsyncGenerator<SseCompletionEvent, void, unknown> {
+    const runId = options?.runId ?? '';
 
     // -----------------------------------------------------------------------
     // 4. Atomically allocate sequence and insert pending row in SQLite
@@ -514,6 +732,7 @@ export class InferenceService {
           providerId: provider.id,
           modelId: model.id,
           chatId: chat.id,
+          runId,
           usage: reportedUsage,
           outcome: 'cancelled',
           logLabel: 'streaming abort',
@@ -536,6 +755,7 @@ export class InferenceService {
           providerId: provider.id,
           modelId: model.id,
           chatId: chat.id,
+          runId,
           inputTokens: finalInputTokens,
           outputTokens: finalOutputTokens,
         });
@@ -581,7 +801,7 @@ export class InferenceService {
       // Emit done event
       yield {
         type: 'done',
-        data: '[DONE]',
+        data: { runId },
       };
     } catch (error: unknown) {
       const isAborted =
@@ -606,6 +826,7 @@ export class InferenceService {
           providerId: provider.id,
           modelId: model.id,
           chatId: chat.id,
+          runId,
           usage: reportedUsage,
           outcome: 'cancelled',
           logLabel: 'streaming abort',
@@ -650,6 +871,7 @@ export class InferenceService {
         providerId: provider.id,
         modelId: model.id,
         chatId: chat.id,
+        runId,
         usage: reportedUsage,
         outcome: 'error',
         logLabel: 'streaming error',
@@ -662,7 +884,7 @@ export class InferenceService {
 
       yield {
         type: 'done',
-        data: '[DONE]',
+        data: { runId },
       };
     }
   }
@@ -687,6 +909,7 @@ export class InferenceService {
     providerId: string;
     modelId: string;
     chatId: string;
+    runId?: string | null;
     usage: TokenUsage | undefined;
     outcome: 'error' | 'cancelled';
     logLabel: string;
@@ -698,6 +921,7 @@ export class InferenceService {
         providerId: params.providerId,
         modelId: params.modelId,
         chatId: params.chatId,
+        runId: params.runId ?? null,
         inputTokens: params.usage?.inputTokens ?? null,
         outputTokens: params.usage?.outputTokens ?? null,
         metadata: { outcome: params.outcome },
@@ -994,7 +1218,7 @@ export class InferenceService {
 
     yield {
       type: 'done',
-      data: '[DONE]',
+      data: { runId: '' },
     };
   }
 
@@ -1108,10 +1332,17 @@ export class InferenceService {
 
     return {
       rawContent: completionResponse.content,
-      reply: this.persistAssistantReply(chat, agent, provider, model, {
-        ...completionResponse,
-        content: stripTeamControlMarkers(completionResponse.content),
-      }),
+      reply: this.persistAssistantReply(
+        chat,
+        agent,
+        provider,
+        model,
+        {
+          ...completionResponse,
+          content: stripTeamControlMarkers(completionResponse.content),
+        },
+        options?.runId,
+      ),
     };
   }
 
@@ -1143,43 +1374,54 @@ export class InferenceService {
       dto?.maxTurns ?? team?.max_turns_per_interaction ?? 5;
     const boundedMaxTurns = Math.min(Math.max(1, configuredMaxTurns), 10);
 
-    switch (strategy) {
-      case 'coordinator':
-        return this.completeCoordinatorTeamChat(
-          chat,
-          team,
-          members,
-          boundedMaxTurns,
-          dto,
-          options,
-        );
-      case 'broadcast':
-        return this.completeBroadcastTeamChat(
-          chat,
-          members,
-          boundedMaxTurns,
-          dto,
-          options,
-        );
-      case 'autonomous':
-        return this.completeAutonomousTeamChat(
-          chat,
-          team,
-          members,
-          boundedMaxTurns,
-          dto,
-          options,
-        );
-      case 'sequential':
-      default:
-        return this.completeSequentialTeamChat(
-          chat,
-          members,
-          boundedMaxTurns,
-          dto,
-          options,
-        );
-    }
+    return this.executeWithRun(
+      chat,
+      {
+        instruction: this.deriveChatCompletionInstruction(chat.id),
+        operation: 'completion',
+      },
+      options,
+      async (runId) => {
+        const runOptions: CompleteChatOptions = { ...options, runId };
+        switch (strategy) {
+          case 'coordinator':
+            return this.completeCoordinatorTeamChat(
+              chat,
+              team,
+              members,
+              boundedMaxTurns,
+              dto,
+              runOptions,
+            );
+          case 'broadcast':
+            return this.completeBroadcastTeamChat(
+              chat,
+              members,
+              boundedMaxTurns,
+              dto,
+              runOptions,
+            );
+          case 'autonomous':
+            return this.completeAutonomousTeamChat(
+              chat,
+              team,
+              members,
+              boundedMaxTurns,
+              dto,
+              runOptions,
+            );
+          case 'sequential':
+          default:
+            return this.completeSequentialTeamChat(
+              chat,
+              members,
+              boundedMaxTurns,
+              dto,
+              runOptions,
+            );
+        }
+      },
+    );
   }
 
   /**
@@ -1536,6 +1778,35 @@ When the task is complete and no further response is needed, end with:
       dto?.maxTurns ?? team?.max_turns_per_interaction ?? 5;
     const boundedMaxTurns = Math.min(Math.max(1, configuredMaxTurns), 10);
 
+    yield* this.streamWithRun(
+      chat,
+      {
+        instruction: this.deriveChatCompletionInstruction(chat.id),
+        operation: 'completion',
+      },
+      options,
+      (runId) =>
+        this.dispatchStreamTeamChat(
+          chat,
+          team,
+          members,
+          boundedMaxTurns,
+          strategy,
+          dto,
+          { ...options, runId },
+        ),
+    );
+  }
+
+  private async *dispatchStreamTeamChat(
+    chat: ChatRow,
+    team: TeamRow | undefined,
+    members: ReturnType<InferenceService['getActiveTeamMembers']>,
+    boundedMaxTurns: number,
+    strategy: string,
+    dto?: CreateCompletionDto,
+    options?: CompleteChatOptions,
+  ): AsyncGenerator<SseCompletionEvent, void, unknown> {
     switch (strategy) {
       case 'coordinator':
         yield* this.streamCoordinatorTeamChat(
@@ -1802,6 +2073,7 @@ When the task is complete and no further response is needed, end with:
         providerId: provider.id,
         modelId: model.id,
         chatId: chat.id,
+        runId: options?.runId ?? null,
         usage: reportedUsage,
         outcome: 'cancelled',
         logLabel: 'team turn abort',
@@ -1852,6 +2124,7 @@ When the task is complete and no further response is needed, end with:
         providerId: provider.id,
         modelId: model.id,
         chatId: chat.id,
+        runId: options?.runId ?? null,
         usage: reportedUsage,
         outcome: 'error',
         logLabel: 'team turn error',
@@ -1864,7 +2137,7 @@ When the task is complete and no further response is needed, end with:
 
       yield {
         type: 'done',
-        data: '[DONE]',
+        data: { runId: options?.runId ?? '' },
       };
 
       return {
@@ -1888,6 +2161,7 @@ When the task is complete and no further response is needed, end with:
         providerId: provider.id,
         modelId: model.id,
         chatId: chat.id,
+        runId: options?.runId ?? null,
         inputTokens: finalInputTokens,
         outputTokens: finalOutputTokens,
       });
@@ -2477,7 +2751,7 @@ When the task is complete and no further response is needed, end with:
       maxTokens: 1024,
     };
 
-    // 7. Invoke provider adapter
+    // 7. Invoke provider adapter inside a persisted compaction run
     const adapter: ModelAdapter = this.adapterFactory.create({
       providerId: provider.id,
       providerKind: provider.kind as ProviderKind,
@@ -2486,92 +2760,105 @@ When the task is complete and no further response is needed, end with:
       modelIdentifier: model.model_identifier,
     });
 
-    let completionResponse: CompletionResponse;
-    try {
-      completionResponse = await adapter.complete(completionRequest, {
-        signal: options?.signal,
-      });
-    } catch (error: unknown) {
-      if (error instanceof ModelAdapterError) {
-        if (apiKey) {
-          error.message = redactSecrets(error.message, [apiKey]);
-          if (error.cause) {
-            (error as { cause: unknown }).cause = sanitizeErrorCause(
-              error.cause,
-              [apiKey],
+    return this.executeWithRun(
+      chat,
+      {
+        instruction: 'Compact conversation history',
+        operation: 'compaction',
+      },
+      options,
+      async (runId) => {
+        let completionResponse: CompletionResponse;
+        try {
+          completionResponse = await adapter.complete(completionRequest, {
+            signal: options?.signal,
+          });
+        } catch (error: unknown) {
+          if (error instanceof ModelAdapterError) {
+            if (apiKey) {
+              error.message = redactSecrets(error.message, [apiKey]);
+              if (error.cause) {
+                (error as { cause: unknown }).cause = sanitizeErrorCause(
+                  error.cause,
+                  [apiKey],
+                );
+              }
+            }
+            throw error;
+          }
+
+          throw normalizeProviderError({
+            providerKind: provider.kind,
+            model: model.model_identifier,
+            cause: error,
+            knownSecrets: apiKey ? [apiKey] : undefined,
+          });
+        }
+
+        const newSummary = completionResponse.content.trim();
+        const now = nowIso();
+
+        // 8. Atomically update chat
+        this.db.transaction(() => {
+          this.db.run(
+            `UPDATE chats
+             SET context_summary = ?,
+                 compacted_before_sequence = ?,
+                 updated_at = ?
+             WHERE id = ?`,
+            [newSummary, newCompactedBeforeSequence, now, chat.id],
+          );
+        });
+
+        // Record compaction usage event (#74) outside transaction
+        if (completionResponse.usage) {
+          try {
+            this.analytics.recordChatCompaction({
+              occurredAt: now,
+              agentId: agent.id,
+              providerId: provider.id,
+              modelId: model.id,
+              chatId: chat.id,
+              runId,
+              inputTokens: completionResponse.usage.inputTokens ?? null,
+              outputTokens: completionResponse.usage.outputTokens ?? null,
+            });
+          } catch (analyticsError) {
+            this.logger.warn(
+              `Failed to record compaction usage event: ${analyticsError instanceof Error ? analyticsError.message : String(analyticsError)}`,
             );
           }
         }
-        throw error;
-      }
 
-      throw normalizeProviderError({
-        providerKind: provider.kind,
-        model: model.model_identifier,
-        cause: error,
-        knownSecrets: apiKey ? [apiKey] : undefined,
-      });
-    }
+        // 9. Fetch updated chat row and calculate total compacted messages count
+        const updatedChat = this.db.get<ChatRow>(
+          'SELECT * FROM chats WHERE id = ?',
+          [chat.id],
+        )!;
 
-    const newSummary = completionResponse.content.trim();
-    const now = nowIso();
+        // Total messages now covered: all messages in the chat prior to the compaction boundary
+        const totalCompactedCount =
+          this.db.get<{ count: number }>(
+            'SELECT COUNT(*) AS count FROM messages WHERE chat_id = ? AND sequence < ?',
+            [chat.id, newCompactedBeforeSequence],
+          )?.count ?? messagesToCompact.length;
 
-    // 8. Atomically update chat
-    this.db.transaction(() => {
-      this.db.run(
-        `UPDATE chats
-         SET context_summary = ?,
-             compacted_before_sequence = ?,
-             updated_at = ?
-         WHERE id = ?`,
-        [newSummary, newCompactedBeforeSequence, now, chat.id],
-      );
-    });
-
-    // Record compaction usage event (#74) outside transaction
-    if (completionResponse.usage) {
-      try {
-        this.analytics.recordChatCompaction({
-          occurredAt: now,
-          agentId: agent.id,
-          providerId: provider.id,
-          modelId: model.id,
-          chatId: chat.id,
-          inputTokens: completionResponse.usage.inputTokens ?? null,
-          outputTokens: completionResponse.usage.outputTokens ?? null,
-        });
-      } catch (analyticsError) {
-        this.logger.warn(
-          `Failed to record compaction usage event: ${analyticsError instanceof Error ? analyticsError.message : String(analyticsError)}`,
-        );
-      }
-    }
-
-    // 9. Fetch updated chat row and calculate total compacted messages count
-    const updatedChat = this.db.get<ChatRow>(
-      'SELECT * FROM chats WHERE id = ?',
-      [chat.id],
-    )!;
-
-    // Total messages now covered: all messages in the chat prior to the compaction boundary
-    const totalCompactedCount =
-      this.db.get<{ count: number }>(
-        'SELECT COUNT(*) AS count FROM messages WHERE chat_id = ? AND sequence < ?',
-        [chat.id, newCompactedBeforeSequence],
-      )?.count ?? messagesToCompact.length;
-
-    return {
-      id: updatedChat.id,
-      title: updatedChat.title ?? null,
-      projectId: updatedChat.project_id ?? null,
-      agentId: updatedChat.agent_id ?? null,
-      teamId: updatedChat.team_id ?? null,
-      contextSummary: updatedChat.context_summary ?? null,
-      compactedBeforeSequence: updatedChat.compacted_before_sequence ?? null,
-      compactedMessagesCount: totalCompactedCount,
-      createdAt: updatedChat.created_at,
-      updatedAt: updatedChat.updated_at,
-    };
+        return {
+          id: updatedChat.id,
+          title: updatedChat.title ?? null,
+          projectId: updatedChat.project_id ?? null,
+          agentId: updatedChat.agent_id ?? null,
+          teamId: updatedChat.team_id ?? null,
+          contextSummary: updatedChat.context_summary ?? null,
+          compactedBeforeSequence:
+            updatedChat.compacted_before_sequence ?? null,
+          compactedMessagesCount: totalCompactedCount,
+          runId,
+          createdAt: updatedChat.created_at,
+          updatedAt: updatedChat.updated_at,
+        };
+      },
+    );
   }
 
   /**
@@ -2589,6 +2876,7 @@ When the task is complete and no further response is needed, end with:
     provider: ProviderRow,
     model: ModelRow,
     completionResponse: CompletionResponse,
+    runId?: string,
   ): CompletionResponseDto {
     const tokenCount =
       typeof completionResponse.usage?.outputTokens === 'number' &&
@@ -2691,6 +2979,7 @@ When the task is complete and no further response is needed, end with:
         providerId: provider.id,
         modelId: model.id,
         chatId: chat.id,
+        runId: runId ?? null,
         inputTokens: completionResponse.usage?.inputTokens ?? null,
         outputTokens: completionResponse.usage?.outputTokens ?? null,
       });
@@ -2702,6 +2991,7 @@ When the task is complete and no further response is needed, end with:
 
     return {
       id: persistedRow.id,
+      runId: runId ?? '',
       chatId: persistedRow.chat_id,
       sequence: persistedRow.sequence,
       role: persistedRow.role,
