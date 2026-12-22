@@ -53,7 +53,7 @@ describe('runMigrations', () => {
     expect(appliedMigrations()).toEqual(first);
   });
 
-  it.each(['user_profile', 'spend_budget', 'artifact_versions'])(
+  it.each(['user_profile', 'spend_budget', 'artifact_versions', 'runs'])(
     'creates %s on a fresh database',
     (table) => {
       runMigrations(db);
@@ -103,6 +103,38 @@ describe('runMigrations', () => {
       .prepare('SELECT COUNT(*) AS cnt FROM user_profile')
       .get() as { cnt: number };
     expect(count.cnt).toBe(1);
+  });
+
+  it('adds the runs table and usage_events.run_id column when upgrading an existing database', () => {
+    runMigrations(db);
+
+    const usageColumns = db
+      .prepare('PRAGMA table_info(usage_events)')
+      .all()
+      .map((col) => (col as { name: string }).name);
+    expect(usageColumns).toContain('run_id');
+
+    const runColumns = db
+      .prepare('PRAGMA table_info(runs)')
+      .all()
+      .map((col) => (col as { name: string }).name);
+    expect(runColumns).toEqual(
+      expect.arrayContaining([
+        'id',
+        'target_type',
+        'target_id',
+        'project_id',
+        'chat_id',
+        'status',
+        'input',
+        'started_at',
+        'ended_at',
+        'error_code',
+        'error_message',
+        'created_at',
+        'updated_at',
+      ]),
+    );
   });
 });
 

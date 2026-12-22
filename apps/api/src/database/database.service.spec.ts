@@ -56,6 +56,7 @@ describe('DatabaseService', () => {
         'messages',
         'shared_memories',
         'artifacts',
+        'runs',
         'usage_events',
         'backups',
         'backup_policy',
@@ -89,6 +90,11 @@ describe('DatabaseService', () => {
         'idx_usage_events_agent_id',
         'idx_usage_events_provider_id',
         'idx_usage_events_model_id',
+        'idx_usage_events_run_id',
+        'idx_runs_status',
+        'idx_runs_target',
+        'idx_runs_project_id',
+        'idx_runs_chat_id',
       ]),
     );
   });

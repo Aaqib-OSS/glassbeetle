@@ -6,6 +6,7 @@ CREATE TABLE usage_events (
     provider_id   TEXT REFERENCES providers(id) ON DELETE SET NULL,
     model_id      TEXT REFERENCES models(id) ON DELETE SET NULL,
     chat_id       TEXT REFERENCES chats(id) ON DELETE SET NULL,
+    run_id        TEXT REFERENCES runs(id) ON DELETE SET NULL,
     input_tokens  INTEGER,
     output_tokens INTEGER,
     cost_usd      REAL,

@@ -1140,8 +1140,8 @@ export class AnalyticsService {
       this.db.run(
         `INSERT INTO usage_events (
           id, occurred_at, event_type, agent_id, provider_id, model_id, chat_id,
-          input_tokens, output_tokens, cost_usd, metadata
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          run_id, input_tokens, output_tokens, cost_usd, metadata
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           id,
           occurredAt,
@@ -1150,6 +1150,7 @@ export class AnalyticsService {
           event.providerId ?? null,
           event.modelId ?? null,
           event.chatId ?? null,
+          event.runId ?? null,
           inputTokens,
           outputTokens,
           costUsd,
@@ -1165,6 +1166,7 @@ export class AnalyticsService {
         provider_id: event.providerId ?? null,
         model_id: event.modelId ?? null,
         chat_id: event.chatId ?? null,
+        run_id: event.runId ?? null,
         input_tokens: inputTokens,
         output_tokens: outputTokens,
         cost_usd: costUsd,

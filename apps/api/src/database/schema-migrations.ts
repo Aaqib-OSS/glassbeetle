@@ -20,13 +20,14 @@ import type Database from 'better-sqlite3';
  * 11. messages (references chats, agents)
  * 12. shared_memories
  * 13. artifacts (references projects, chats, agents)
- * 14. usage_events (references agents, providers, models, chats)
- * 15. backups
- * 16. backup_policy
- * 17. seed (seeds backup_policy)
- * 18. user_profile (no foreign keys)
- * 19. spend_budget (no foreign keys)
- * 20-25. index files for each area
+ * 14. runs (references projects, chats)
+ * 15. usage_events (references agents, providers, models, chats, runs)
+ * 16. backups
+ * 17. backup_policy
+ * 18. seed (seeds backup_policy)
+ * 19. user_profile (no foreign keys)
+ * 20. spend_budget (no foreign keys)
+ * 21-27. index files for each area
  */
 export const MIGRATION_FILE_SEQUENCE = [
   'system/global.sql',
@@ -44,6 +45,7 @@ export const MIGRATION_FILE_SEQUENCE = [
   'memory/shared_memories.sql',
   'artifacts/artifacts.sql',
   'artifacts/artifact_versions.sql',
+  'runs/runs.sql',
   'analytics/usage_events.sql',
   'backups/backups.sql',
   'backups/backup_policy.sql',
@@ -55,6 +57,7 @@ export const MIGRATION_FILE_SEQUENCE = [
   'teams/index.sql',
   'chats/index.sql',
   'artifacts/index.sql',
+  'runs/index.sql',
   'analytics/index.sql',
 ];
 
@@ -226,6 +229,24 @@ const FALLBACK_SQL: Record<string, string> = {
     created_at   TEXT NOT NULL,
     UNIQUE (artifact_id, version)
 );`,
+  'runs/runs.sql': `CREATE TABLE runs (
+    id            TEXT PRIMARY KEY,
+    target_type   TEXT NOT NULL CHECK (target_type IN ('agent', 'team')),
+    target_id     TEXT NOT NULL,
+    project_id    TEXT REFERENCES projects(id) ON DELETE SET NULL,
+    chat_id       TEXT REFERENCES chats(id) ON DELETE SET NULL,
+    status        TEXT NOT NULL CHECK (status IN (
+                      'queued', 'running', 'cancelling',
+                      'succeeded', 'failed', 'cancelled'
+                  )),
+    input         TEXT NOT NULL,
+    started_at    TEXT,
+    ended_at      TEXT,
+    error_code    TEXT,
+    error_message TEXT,
+    created_at    TEXT NOT NULL,
+    updated_at    TEXT NOT NULL
+);`,
   'analytics/usage_events.sql': `CREATE TABLE usage_events (
     id            TEXT PRIMARY KEY,
     occurred_at   TEXT NOT NULL,
@@ -234,6 +255,7 @@ const FALLBACK_SQL: Record<string, string> = {
     provider_id   TEXT REFERENCES providers(id) ON DELETE SET NULL,
     model_id      TEXT REFERENCES models(id) ON DELETE SET NULL,
     chat_id       TEXT REFERENCES chats(id) ON DELETE SET NULL,
+    run_id        TEXT REFERENCES runs(id) ON DELETE SET NULL,
     input_tokens  INTEGER,
     output_tokens INTEGER,
     cost_usd      REAL,
@@ -292,10 +314,15 @@ CREATE INDEX idx_messages_chat_id_sequence ON messages(chat_id, sequence);`,
 CREATE INDEX idx_artifacts_chat_id ON artifacts(chat_id);
 CREATE INDEX idx_artifacts_agent_id ON artifacts(agent_id);
 CREATE INDEX idx_artifact_versions_artifact_id ON artifact_versions(artifact_id, version DESC);`,
+  'runs/index.sql': `CREATE INDEX idx_runs_status ON runs(status);
+CREATE INDEX idx_runs_target ON runs(target_type, target_id);
+CREATE INDEX idx_runs_project_id ON runs(project_id);
+CREATE INDEX idx_runs_chat_id ON runs(chat_id);`,
   'analytics/index.sql': `CREATE INDEX idx_usage_events_occurred_at ON usage_events(occurred_at);
 CREATE INDEX idx_usage_events_agent_id ON usage_events(agent_id);
 CREATE INDEX idx_usage_events_provider_id ON usage_events(provider_id);
-CREATE INDEX idx_usage_events_model_id ON usage_events(model_id);`,
+CREATE INDEX idx_usage_events_model_id ON usage_events(model_id);
+CREATE INDEX idx_usage_events_run_id ON usage_events(run_id);`,
 };
 
 /**
@@ -480,6 +507,33 @@ ALTER TABLE chats_new RENAME TO chats;
 CREATE INDEX IF NOT EXISTS idx_chats_project_id ON chats(project_id);
 CREATE INDEX IF NOT EXISTS idx_chats_agent_id ON chats(agent_id);
 CREATE INDEX IF NOT EXISTS idx_chats_team_id ON chats(team_id);`,
+  },
+  {
+    name: '008_runs',
+    sql: `CREATE TABLE IF NOT EXISTS runs (
+    id            TEXT PRIMARY KEY,
+    target_type   TEXT NOT NULL CHECK (target_type IN ('agent', 'team')),
+    target_id     TEXT NOT NULL,
+    project_id    TEXT REFERENCES projects(id) ON DELETE SET NULL,
+    chat_id       TEXT REFERENCES chats(id) ON DELETE SET NULL,
+    status        TEXT NOT NULL CHECK (status IN (
+                      'queued', 'running', 'cancelling',
+                      'succeeded', 'failed', 'cancelled'
+                  )),
+    input         TEXT NOT NULL,
+    started_at    TEXT,
+    ended_at      TEXT,
+    error_code    TEXT,
+    error_message TEXT,
+    created_at    TEXT NOT NULL,
+    updated_at    TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_runs_status ON runs(status);
+CREATE INDEX IF NOT EXISTS idx_runs_target ON runs(target_type, target_id);
+CREATE INDEX IF NOT EXISTS idx_runs_project_id ON runs(project_id);
+CREATE INDEX IF NOT EXISTS idx_runs_chat_id ON runs(chat_id);
+ALTER TABLE usage_events ADD COLUMN run_id TEXT REFERENCES runs(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS idx_usage_events_run_id ON usage_events(run_id);`,
   },
 ];
 
