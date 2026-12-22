@@ -179,6 +179,70 @@ describe('Chat Completions: Non-streaming execution (POST /api/v1/chats/:chatId/
       expect(usageRow.output_tokens).toBe(7);
     });
 
+    it('keeps the assistant message and chat timestamp committed when the usage_events insert fails (#249)', async () => {
+      const env = await setupValidEnvironment({
+        cannedContent: 'Reply that must survive analytics failure.',
+      });
+
+      testApp.fixtures.createMessage({
+        chat_id: env.chat.id,
+        sequence: 1,
+        role: 'user',
+        content: 'Trigger completion',
+      });
+
+      testApp.db.exec(`
+        CREATE TRIGGER fail_usage_events_insert
+        BEFORE INSERT ON usage_events
+        BEGIN
+          SELECT RAISE(ABORT, 'simulated analytics failure');
+        END;
+      `);
+
+      try {
+        const res = await testApp
+          .request()
+          .post(`/api/v1/chats/${env.chat.id}/completions`)
+          .send({})
+          .expect(200);
+
+        expect(res.body).toMatchObject({
+          chatId: env.chat.id,
+          role: 'assistant',
+          content: 'Reply that must survive analytics failure.',
+          status: 'complete',
+        });
+
+        // Message survived and is readable via GET /chats/:chatId/messages
+        const listRes = await testApp
+          .request()
+          .get(`/api/v1/chats/${env.chat.id}/messages`)
+          .expect(200);
+
+        expect(listRes.body.items).toHaveLength(2);
+        expect(listRes.body.items[1].id).toBe(res.body.id);
+        expect(listRes.body.items[1].content).toBe(
+          'Reply that must survive analytics failure.',
+        );
+
+        // Chat updated_at stayed committed
+        const updatedChat = testApp.db.get<{ updated_at: string }>(
+          'SELECT updated_at FROM chats WHERE id = ?',
+          [env.chat.id],
+        );
+        expect(updatedChat?.updated_at).not.toBe('2026-01-01T00:00:00.000Z');
+
+        // No usage_events row was written
+        const usageCount = testApp.db.get<{ count: number }>(
+          'SELECT COUNT(*) AS count FROM usage_events WHERE chat_id = ?',
+          [env.chat.id],
+        );
+        expect(usageCount?.count).toBe(0);
+      } finally {
+        testApp.db.exec('DROP TRIGGER IF EXISTS fail_usage_events_insert');
+      }
+    });
+
     it('records null token_count when provider does not report usage', async () => {
       const env = await setupValidEnvironment({
         cannedUsage: undefined,
