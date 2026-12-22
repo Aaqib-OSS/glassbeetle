@@ -9,6 +9,7 @@ import {
 } from './bootstrap.js';
 import { AppConfigService } from './config/app-config.service.js';
 import { OPENAPI_UI_PATH, setupOpenApi } from './openapi/openapi.js';
+import { installSidecarOrphanGuard } from './sidecar-guard.js';
 
 /**
  * Interface the HTTP server binds to.
@@ -33,25 +34,17 @@ const BIND_ADDRESS = '127.0.0.1';
  * providers close cleanly when the Tauri shell terminates the process.
  */
 async function bootstrap(): Promise<void> {
-  // When running as a packaged Tauri sidecar, guard against orphaned processes:
-  // 1. If the parent desktop shell crashes or closes the stdin pipe, exit immediately.
-  // 2. If the parent process terminates ungracefully and this process is reparented to init (PID 1), exit immediately.
-  if (process.env.GLASSBEETLE_SIDECAR === '1') {
-    process.stdin.resume();
-    process.stdin.on('end', () => {
-      process.exit(0);
-    });
-
-    const ppidWatchdog = setInterval(() => {
-      if (process.ppid === 1) {
-        clearInterval(ppidWatchdog);
-        process.exit(0);
-      }
-    }, 1000);
-    ppidWatchdog.unref();
-  }
+  // When running as a packaged Tauri sidecar, guard against orphaned processes
+  // on stdin EOF or reparenting to PID 1. Register early so a shell crash
+  // during bootstrap still exits, then attach the Nest app as soon as it exists
+  // so shutdown runs `app.close()` (WAL checkpoint + scheduler stop) first.
+  const sidecarGuard =
+    process.env.GLASSBEETLE_SIDECAR === '1'
+      ? installSidecarOrphanGuard()
+      : null;
 
   const app = await NestFactory.create(AppModule);
+  sidecarGuard?.attachApp(app);
 
   configureApp(app);
   setupOpenApi(app);
