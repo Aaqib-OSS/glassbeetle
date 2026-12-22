@@ -1,3 +1,4 @@
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsString } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/pagination/pagination-query.dto.js';
 
@@ -15,10 +16,18 @@ import { PaginationQueryDto } from '../../../common/pagination/pagination-query.
  * - `search`: Alias for `name` substring search.
  */
 export class ListSystemPromptsQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({
+    description: 'Case-insensitive substring search matching the prompt name',
+    example: 'reviewer',
+  })
   @IsOptional()
   @IsString()
   name?: string;
 
+  @ApiPropertyOptional({
+    description: 'Alias for the name substring filter',
+    example: 'reviewer',
+  })
   @IsOptional()
   @IsString()
   search?: string;

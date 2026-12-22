@@ -1,3 +1,4 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
   IsEnum,
@@ -9,6 +10,7 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { TransformBoolean } from '../../../common/pagination/boolean-query.decorator.js';
+import type { PaginatedResponse } from '../../../common/pagination/paginated-response.dto.js';
 import { PaginationQueryDto } from '../../../common/pagination/pagination-query.dto.js';
 
 /**
@@ -82,6 +84,93 @@ export interface ProviderDto {
 }
 
 /**
+ * OpenAPI-annotated response class for a provider resource.
+ */
+export class ProviderResponseDto implements ProviderDto {
+  @ApiProperty({
+    description: 'Unique provider identifier (UUIDv7)',
+    example: '018f3a9e-0000-7000-8000-000000000001',
+  })
+  id!: string;
+
+  @ApiProperty({
+    description: 'Human-readable display name for the provider',
+    example: 'Anthropic',
+  })
+  name!: string;
+
+  @ApiProperty({
+    description: 'Provider kind determining adapter and base URL rules',
+    enum: PROVIDER_KINDS,
+    example: 'anthropic',
+  })
+  kind!: ProviderKind;
+
+  @ApiProperty({
+    description:
+      'Whether this provider runs locally (always true for ollama and lmstudio)',
+    example: false,
+  })
+  isLocal!: boolean;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      'Base endpoint URL, or null for hosted providers using their default endpoint',
+    example: null,
+  })
+  baseUrl!: string | null;
+
+  @ApiProperty({
+    description: 'Whether this provider is active',
+    example: true,
+  })
+  enabled!: boolean;
+
+  @ApiProperty({
+    description: 'Creation timestamp in ISO-8601 UTC format',
+    example: '2026-10-20T10:00:00.000Z',
+  })
+  createdAt!: string;
+
+  @ApiProperty({
+    description: 'Last update timestamp in ISO-8601 UTC format',
+    example: '2026-10-20T10:00:00.000Z',
+  })
+  updatedAt!: string;
+}
+
+/**
+ * Paginated collection envelope for provider resources.
+ */
+export class PaginatedProvidersResponseDto implements PaginatedResponse<ProviderResponseDto> {
+  @ApiProperty({
+    type: [ProviderResponseDto],
+    description: 'Items in the current page',
+  })
+  readonly items!: readonly ProviderResponseDto[];
+
+  @ApiProperty({
+    example: 4,
+    description: 'Total number of items matching filters',
+  })
+  readonly total!: number;
+
+  @ApiProperty({
+    example: 50,
+    description: 'Maximum number of items returned per page',
+  })
+  readonly limit!: number;
+
+  @ApiProperty({
+    example: 0,
+    description: 'Offset of the first item returned',
+  })
+  readonly offset!: number;
+}
+
+/**
  * Body accepted by `POST /api/v1/providers`.
  *
  * ### `baseUrl` rule
@@ -113,11 +202,22 @@ export interface ProviderDto {
  *    unable to run until a new model is assigned.
  */
 export class CreateProviderDto {
+  @ApiProperty({
+    example: 'Anthropic Production',
+    description: 'Human-readable display name for this provider (1–255 chars)',
+    minLength: 1,
+    maxLength: 255,
+  })
   @IsString()
   @MinLength(1)
   @MaxLength(255)
   name!: string;
 
+  @ApiProperty({
+    enum: PROVIDER_KINDS,
+    example: 'anthropic',
+    description: 'Provider protocol/vendor kind',
+  })
   @IsEnum(PROVIDER_KINDS, {
     message: `kind must be one of: ${PROVIDER_KINDS.join(', ')}`,
   })
@@ -128,6 +228,11 @@ export class CreateProviderDto {
    * Optional (override) for `anthropic`, `openai`, and `google`.
    * Must be an http or https URL.
    */
+  @ApiPropertyOptional({
+    example: 'http://localhost:11434',
+    description:
+      'Custom or local HTTP(S) base URL. Required when kind is ollama, lmstudio, or openai_compatible; optional override for remote kinds.',
+  })
   @ValidateIf(
     (dto: CreateProviderDto) =>
       LOCAL_OR_CUSTOM_KINDS.has(dto.kind) || dto.baseUrl !== undefined,
@@ -147,6 +252,11 @@ export class CreateProviderDto {
    * Whether this provider connects to a local runtime. Ignored (forced to
    * `true`) when kind is `ollama` or `lmstudio`.
    */
+  @ApiPropertyOptional({
+    example: false,
+    description:
+      'Whether this provider targets a local runtime. Forced to true for ollama and lmstudio; defaults to false otherwise.',
+  })
   @IsOptional()
   @IsBoolean()
   isLocal?: boolean;
@@ -155,6 +265,11 @@ export class CreateProviderDto {
    * Whether the provider is active immediately after creation.
    * Defaults to `true`.
    */
+  @ApiPropertyOptional({
+    example: true,
+    default: true,
+    description: 'Whether the provider is active immediately after creation',
+  })
   @IsOptional()
   @IsBoolean()
   enabled?: boolean;
@@ -166,12 +281,23 @@ export class CreateProviderDto {
  * All fields are optional; only supplied fields are changed.
  */
 export class UpdateProviderDto {
+  @ApiPropertyOptional({
+    example: 'Anthropic Staging',
+    description: 'Updated display name for the provider (1–255 chars)',
+    minLength: 1,
+    maxLength: 255,
+  })
   @IsOptional()
   @IsString()
   @MinLength(1)
   @MaxLength(255)
   name?: string;
 
+  @ApiPropertyOptional({
+    enum: PROVIDER_KINDS,
+    example: 'openai_compatible',
+    description: 'Updated provider kind',
+  })
   @IsOptional()
   @IsEnum(PROVIDER_KINDS, {
     message: `kind must be one of: ${PROVIDER_KINDS.join(', ')}`,
@@ -182,6 +308,13 @@ export class UpdateProviderDto {
    * Set `null` explicitly to clear the base URL (only valid for
    * non-local kinds). The same validation rules as on create apply.
    */
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: 'https://api.example.com/v1',
+    description:
+      'Updated HTTP(S) base URL, or null to clear the override (rejected for ollama, lmstudio, and openai_compatible)',
+  })
   @IsOptional()
   @ValidateIf(
     (dto: UpdateProviderDto) =>
@@ -197,10 +330,19 @@ export class UpdateProviderDto {
   )
   baseUrl?: string | null;
 
+  @ApiPropertyOptional({
+    example: false,
+    description:
+      'Updated local-runtime flag (remains forced to true for ollama and lmstudio)',
+  })
   @IsOptional()
   @IsBoolean()
   isLocal?: boolean;
 
+  @ApiPropertyOptional({
+    example: true,
+    description: 'Whether this provider is enabled for model invocation',
+  })
   @IsOptional()
   @IsBoolean()
   enabled?: boolean;
@@ -215,6 +357,10 @@ export class ListProvidersQueryDto extends PaginationQueryDto {
   /**
    * Filter to a single provider kind, e.g. `?kind=anthropic`.
    */
+  @ApiPropertyOptional({
+    enum: PROVIDER_KINDS,
+    description: 'Filter providers by kind (e.g. anthropic, ollama)',
+  })
   @IsOptional()
   @IsEnum(PROVIDER_KINDS, {
     message: `kind must be one of: ${PROVIDER_KINDS.join(', ')}`,
@@ -224,6 +370,10 @@ export class ListProvidersQueryDto extends PaginationQueryDto {
   /**
    * Filter by enabled state, e.g. `?enabled=true`.
    */
+  @ApiPropertyOptional({
+    type: Boolean,
+    description: 'Filter providers by enabled state',
+  })
   @IsOptional()
   @TransformBoolean()
   @IsBoolean()
@@ -232,6 +382,10 @@ export class ListProvidersQueryDto extends PaginationQueryDto {
   /**
    * Filter by local-runtime flag, e.g. `?isLocal=true`.
    */
+  @ApiPropertyOptional({
+    type: Boolean,
+    description: 'Filter providers by local-runtime flag',
+  })
   @IsOptional()
   @TransformBoolean()
   @IsBoolean()
