@@ -8,13 +8,13 @@
 //!
 //! So this menu keeps what the operating system owns and the webview cannot
 //! provide for itself: the application menu macOS expects, clipboard and undo
-//! for text fields, window commands, and the two links that belong in the
-//! system browser rather than in the workspace window.
+//! for text fields, and window commands.
 //!
-//! The few items that *are* product actions exist because macOS users look for
-//! them in the menu bar, and they emit [`MENU_EVENT`] rather than implementing
-//! anything — the Angular shell owns the one implementation, which the keyboard
-//! and the workspace panel reach too.
+//! The few items that *are* product actions — including the Help links, whose
+//! URLs belong to the frontend's environment configuration — exist because
+//! desktop users look for them in the menu bar, and they emit [`MENU_EVENT`]
+//! rather than implementing anything — the Angular shell owns the one
+//! implementation, which the keyboard and the workspace panel reach too.
 
 #[cfg(target_os = "macos")]
 use tauri::menu::AboutMetadataBuilder;
@@ -23,14 +23,13 @@ use tauri::{AppHandle, Emitter, Runtime};
 
 #[cfg(debug_assertions)]
 use tauri::Manager;
-use tauri_plugin_opener::OpenerExt;
 
 /// Event carrying an action id to the frontend.
 pub const MENU_EVENT: &str = "glassbeetle://menu";
 
-/// The API's own interactive documentation, served by the running backend.
-const API_DOCS_URL: &str = "http://localhost:3000/api/docs";
-const REPOSITORY_URL: &str = "https://github.com/Open-Glassbeetle/glassbeetle";
+/// Project homepage shown in the native macOS About panel.
+#[cfg(target_os = "macos")]
+const ABOUT_WEBSITE_URL: &str = "https://github.com/Open-Glassbeetle/glassbeetle";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct MenuItemSpec {
@@ -84,7 +83,6 @@ const DEVTOOLS: MenuItemSpec = MenuItemSpec {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum MenuRoute<'a> {
-    OpenUrl(&'a str),
     #[cfg(debug_assertions)]
     ToggleDevtools,
     ForwardToFrontend(&'a str),
@@ -92,8 +90,6 @@ enum MenuRoute<'a> {
 
 fn route_action(id: &str) -> MenuRoute<'_> {
     match id {
-        id if id == API_DOCS.id => MenuRoute::OpenUrl(API_DOCS_URL),
-        id if id == REPOSITORY.id => MenuRoute::OpenUrl(REPOSITORY_URL),
         #[cfg(debug_assertions)]
         id if id == DEVTOOLS.id => MenuRoute::ToggleDevtools,
         action => MenuRoute::ForwardToFrontend(action),
@@ -137,7 +133,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
             .comments(Some(
                 "A local-first workspace for configuring and running AI agents.",
             ))
-            .website(Some(REPOSITORY_URL))
+            .website(Some(ABOUT_WEBSITE_URL))
             .build();
 
         SubmenuBuilder::new(app, "Glassbeetle")
@@ -218,8 +214,6 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
 /// is forwarded to the Angular shell, which owns the single implementation.
 pub fn handle<R: Runtime>(app: &AppHandle<R>, id: &str) {
     match route_action(id) {
-        MenuRoute::OpenUrl(url) => open(app, url),
-
         #[cfg(debug_assertions)]
         MenuRoute::ToggleDevtools => {
             if let Some(window) = app.get_webview_window("main") {
@@ -239,16 +233,6 @@ pub fn handle<R: Runtime>(app: &AppHandle<R>, id: &str) {
     }
 }
 
-/// Opens a URL in the user's browser rather than in the app's own window.
-///
-/// The workspace window is the product; replacing its contents with a web page
-/// would be a one-way trip with no way back to where the user was.
-fn open<R: Runtime>(app: &AppHandle<R>, url: &str) {
-    if let Err(error) = app.opener().open_url(url, None::<&str>) {
-        log::error!("could not open {url}: {error}");
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -256,11 +240,15 @@ mod tests {
     use std::sync::{Arc, Mutex};
     use tauri::Listener;
 
-    /// Every action id that the native menu forwards to the Angular shell over
+    /// Every workspace action id forwarded to the Angular shell over
     /// `glassbeetle://menu`, kept in lockstep with `ShellAction` in
     /// `apps/web/src/app/core/desktop/desktop.service.ts`.
-    const EXPECTED_SHELL_ACTION_IDS: &[&str] =
+    const EXPECTED_WORKSPACE_ACTION_IDS: &[&str] =
         &["new-chat", "new-agent", "search", "toggle-sidebar"];
+
+    /// Help menu action ids forwarded to the Angular shell so external URLs
+    /// live in one place (the frontend's environment configuration).
+    const EXPECTED_HELP_ACTION_IDS: &[&str] = &["api-docs", "repository"];
 
     #[test]
     fn menu_event_constant_matches_frontend_contract() {
@@ -268,37 +256,38 @@ mod tests {
     }
 
     #[test]
-    fn workspace_action_ids_are_unique_and_match_shell_contract() {
-        let ids: Vec<&str> = WORKSPACE_ACTIONS.iter().map(|spec| spec.id).collect();
-        let unique: HashSet<&str> = ids.iter().copied().collect();
-        assert_eq!(unique.len(), ids.len(), "menu action ids must be unique");
-        assert_eq!(ids, EXPECTED_SHELL_ACTION_IDS);
+    fn menu_action_ids_are_unique_and_match_shell_contract() {
+        let workspace_ids: Vec<&str> = WORKSPACE_ACTIONS.iter().map(|spec| spec.id).collect();
+        let help_ids: Vec<&str> = HELP_ITEMS.iter().map(|spec| spec.id).collect();
+        let all_ids: Vec<&str> = workspace_ids
+            .iter()
+            .chain(help_ids.iter())
+            .copied()
+            .collect();
+        let unique: HashSet<&str> = all_ids.iter().copied().collect();
+
+        assert_eq!(
+            unique.len(),
+            all_ids.len(),
+            "menu action ids must be unique"
+        );
+        assert_eq!(workspace_ids, EXPECTED_WORKSPACE_ACTION_IDS);
+        assert_eq!(help_ids, EXPECTED_HELP_ACTION_IDS);
         assert!(WORKSPACE_ACTIONS
             .iter()
             .all(|spec| spec.accelerator.is_some()));
     }
 
     #[test]
-    fn route_action_routes_rust_owned_items_locally_and_forwards_shell_actions() {
-        assert_eq!(route_action("api-docs"), MenuRoute::OpenUrl(API_DOCS_URL));
-        assert_eq!(
-            route_action("repository"),
-            MenuRoute::OpenUrl(REPOSITORY_URL)
-        );
+    fn route_action_forwards_workspace_and_help_actions_to_frontend() {
         #[cfg(debug_assertions)]
         assert_eq!(route_action("devtools"), MenuRoute::ToggleDevtools);
 
-        for &id in EXPECTED_SHELL_ACTION_IDS {
+        for &id in EXPECTED_WORKSPACE_ACTION_IDS
+            .iter()
+            .chain(EXPECTED_HELP_ACTION_IDS.iter())
+        {
             assert_eq!(route_action(id), MenuRoute::ForwardToFrontend(id));
-        }
-
-        // All help items are handled in Rust rather than forwarded.
-        for item in HELP_ITEMS {
-            assert!(
-                matches!(route_action(item.id), MenuRoute::OpenUrl(_)),
-                "expected help item '{}' to open externally",
-                item.id
-            );
         }
     }
 
@@ -314,12 +303,17 @@ mod tests {
             sink.lock().unwrap().push(payload);
         });
 
-        for spec in WORKSPACE_ACTIONS {
+        for spec in WORKSPACE_ACTIONS.iter().chain(HELP_ITEMS.iter()) {
             handle(app.handle(), spec.id);
         }
 
+        let expected: Vec<&str> = EXPECTED_WORKSPACE_ACTION_IDS
+            .iter()
+            .chain(EXPECTED_HELP_ACTION_IDS.iter())
+            .copied()
+            .collect();
         let emitted = received.lock().unwrap().clone();
-        assert_eq!(emitted, EXPECTED_SHELL_ACTION_IDS);
+        assert_eq!(emitted, expected);
     }
 
     #[cfg(debug_assertions)]

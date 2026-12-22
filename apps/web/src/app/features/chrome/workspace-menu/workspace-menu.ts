@@ -15,6 +15,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { Router } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
 
+import { environment } from '../../../../environments/environment';
 import { SharedMemoriesService } from '../../../core/api/memories.service';
 import { SystemPromptsService } from '../../../core/api/system-prompts.service';
 import { DesktopService } from '../../../core/desktop/desktop.service';
@@ -54,8 +55,8 @@ export class WorkspaceMenu implements OnInit {
   protected readonly theme = inject(ThemeService);
   protected readonly desktop = inject(DesktopService);
 
-  protected readonly apiDocsUrl = 'http://localhost:3000/api/docs';
-  protected readonly repositoryUrl = 'https://github.com/Open-Glassbeetle/glassbeetle';
+  protected readonly apiDocsUrl = environment.apiDocsUrl;
+  protected readonly repositoryUrl = environment.repositoryUrl;
 
   protected readonly settingsLabel = $localize`Settings`;
   protected readonly workspaceLabel = $localize`Workspace`;
@@ -163,12 +164,7 @@ export class WorkspaceMenu implements OnInit {
    */
   protected openExternal(url: string): void {
     this.close();
-
-    if (this.desktop.isDesktop) {
-      void this.desktop.openExternal(url);
-    } else {
-      window.open(url, '_blank', 'noopener');
-    }
+    void this.desktop.openExternal(url);
   }
 
   private async loadVersion(): Promise<void> {

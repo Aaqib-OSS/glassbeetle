@@ -7,12 +7,12 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideRouter, Router } from '@angular/router';
-import { EMPTY, firstValueFrom } from 'rxjs';
+import { Subject, firstValueFrom } from 'rxjs';
 import { vi } from 'vitest';
 
 import { environment } from '../environments/environment';
 import { App } from './app';
-import { DesktopService } from './core/desktop/desktop.service';
+import { DesktopService, type ShellAction } from './core/desktop/desktop.service';
 import { PRIMARY_LINKS, WORKSPACE_LINKS } from './core/workspace/shortcuts';
 import { ApiStatusService } from './features/api-status/api-status.service';
 
@@ -760,8 +760,13 @@ describe('App shell', () => {
 
 describe('App shell on a platform whose controls sit on the right', () => {
   let httpMock: HttpTestingController;
+  let menuActions: Subject<ShellAction>;
+  let openExternal: ReturnType<typeof vi.fn<(url: string) => Promise<void>>>;
 
   beforeEach(async () => {
+    menuActions = new Subject<ShellAction>();
+    openExternal = vi.fn<(url: string) => Promise<void>>(() => Promise.resolve());
+
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [
@@ -777,7 +782,7 @@ describe('App shell on a platform whose controls sit on the right', () => {
             isMacOs: false,
             controlsOnLeft: false,
             needsResizeEdges: true,
-            menuActions: EMPTY,
+            menuActions: menuActions.asObservable(),
             connect: () => Promise.resolve(),
             signalReady: () => Promise.resolve(),
             version: () => Promise.resolve('0.1.0'),
@@ -786,7 +791,7 @@ describe('App shell on a platform whose controls sit on the right', () => {
             toggleMaximiseWindow: () => Promise.resolve(),
             closeWindow: () => Promise.resolve(),
             startResize: () => Promise.resolve(),
-            openExternal: () => Promise.resolve(),
+            openExternal,
           } satisfies Partial<DesktopService>,
         },
       ],
@@ -797,7 +802,7 @@ describe('App shell on a platform whose controls sit on the right', () => {
 
   afterEach(() => httpMock.verify());
 
-  it('puts the window controls last and supplies resize edges', () => {
+  function bootDesktopShell() {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
 
@@ -813,6 +818,11 @@ describe('App shell on a platform whose controls sit on the right', () => {
     httpMock.expectOne(USER_URL).flush(PROFILE);
     httpMock.expectOne(BUDGET_URL).flush(BUDGET);
     fixture.detectChanges();
+    return fixture;
+  }
+
+  it('puts the window controls last and supplies resize edges', () => {
+    const fixture = bootDesktopShell();
 
     const element = fixture.nativeElement as HTMLElement;
     const children = Array.from(element.querySelector('.deck__end--right')?.children ?? []);
@@ -824,5 +834,15 @@ describe('App shell on a platform whose controls sit on the right', () => {
     // The look is the product's; the position is muscle memory.
     expect(controls).toBe(children.length - 1);
     expect(element.querySelector('.resize')).not.toBeNull();
+  });
+
+  it('opens the configured external URLs when the native Help menu emits api-docs or repository', () => {
+    bootDesktopShell();
+
+    menuActions.next('api-docs');
+    menuActions.next('repository');
+
+    expect(openExternal).toHaveBeenNthCalledWith(1, environment.apiDocsUrl);
+    expect(openExternal).toHaveBeenNthCalledWith(2, environment.repositoryUrl);
   });
 });
