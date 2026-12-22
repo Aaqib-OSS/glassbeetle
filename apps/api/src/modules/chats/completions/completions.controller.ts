@@ -32,6 +32,7 @@ import {
   CreateCompletionDto,
   formatSseEvent,
   InspectContextQueryDto,
+  InspectedContextResponseDto,
 } from './dto/index.js';
 
 /**
@@ -223,6 +224,7 @@ export class CompletionsController {
   })
   @ApiParam({ name: 'chatId', description: 'Chat identifier' })
   @ApiOkResponse({
+    type: InspectedContextResponseDto,
     description:
       'Assembled context for inspection and debugging. `agent` ({ id, name }) names the ' +
       'agent it was assembled for, with or without `agentId`.',
