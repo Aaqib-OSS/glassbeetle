@@ -6,7 +6,7 @@
   "build": {
     "frontendDist": "../../web/dist/web/browser",
     "devUrl": "http://localhost:4200",
-    "beforeBuildCommand": "npm run build -w @glassbeetle/web"
+    "beforeBuildCommand": "npm run build:locale -w @glassbeetle/web"
   },
   "app": {
     "windows": [
