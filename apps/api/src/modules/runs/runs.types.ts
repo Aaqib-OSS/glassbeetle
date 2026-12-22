@@ -120,9 +120,26 @@ export interface RunTarget {
   readonly id: string;
 }
 
+/**
+ * Optional operation discriminator carried inside {@link RunInput}.
+ *
+ * Compaction (`POST /chats/:chatId/compact`) records `operation: 'compaction'`
+ * on a run targeting the chat's existing `agent` or `team` rather than adding
+ * `'compaction'` to {@link RUN_TARGET_TYPES}. `target` identifies *who* is
+ * executing (an entity with its own UUIDv7), whereas compaction is an operation
+ * that agent or team performs on a chat. Keeping `target_type` to real entities
+ * preserves schema invariants and ensures per-agent / per-team run listings
+ * include compaction runs automatically.
+ */
+export const RUN_OPERATIONS = ['completion', 'compaction'] as const;
+
+/** Discriminator for the operation a run performs. */
+export type RunOperation = (typeof RUN_OPERATIONS)[number];
+
 /** Input payload supplied when launching a run. */
 export interface RunInput {
   readonly instruction: string;
+  readonly operation?: RunOperation;
 }
 
 /** Domain representation of a persisted run handed to executors. */

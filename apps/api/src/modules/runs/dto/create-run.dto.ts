@@ -10,7 +10,12 @@ import {
   MaxLength,
   ValidateNested,
 } from 'class-validator';
-import { RUN_TARGET_TYPES, type RunTargetType } from '../runs.types.js';
+import {
+  RUN_OPERATIONS,
+  RUN_TARGET_TYPES,
+  type RunOperation,
+  type RunTargetType,
+} from '../runs.types.js';
 
 /** Maximum character length of a run instruction payload. */
 export const MAX_RUN_INSTRUCTION_LENGTH = 100_000;
@@ -55,6 +60,18 @@ export class RunInputDto {
     message: `input.instruction must not exceed ${MAX_RUN_INSTRUCTION_LENGTH} characters`,
   })
   readonly instruction!: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Optional execution operation discriminator (e.g. "compaction" for POST /chats/:chatId/compact runs)',
+    enum: RUN_OPERATIONS,
+    example: 'completion',
+  })
+  @IsOptional()
+  @IsIn(RUN_OPERATIONS, {
+    message: `input.operation must be one of: ${RUN_OPERATIONS.join(', ')}`,
+  })
+  readonly operation?: RunOperation;
 }
 
 /**

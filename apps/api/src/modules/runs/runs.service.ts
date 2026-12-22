@@ -1,12 +1,11 @@
 import {
   ConflictException,
-  HttpException,
   Inject,
   Injectable,
   Logger,
-  NotFoundException,
   OnApplicationBootstrap,
   OnModuleDestroy,
+  Optional,
   ServiceUnavailableException,
   UnprocessableEntityException,
 } from '@nestjs/common';
@@ -15,15 +14,9 @@ import {
   type PaginatedResponse,
 } from '../../common/pagination/paginated-response.dto.js';
 import { buildPaginationSqlFragment } from '../../common/pagination/sql-query-builder.js';
-import { newId } from '../../common/persistence/identifiers.js';
-import { serializeJsonColumn } from '../../common/persistence/row-mapping.js';
 import { nowIso } from '../../common/persistence/timestamps.js';
 import { DatabaseService } from '../../database/database.service.js';
-import {
-  ModelAdapterError,
-  RequestAbortedError,
-  redactSecrets,
-} from '../../model-adapters/errors/index.js';
+import { redactSecrets } from '../../model-adapters/errors/index.js';
 import type { ChatRow } from '../chats/dto/chat.mapper.js';
 import {
   type CreateRunDto,
@@ -33,10 +26,15 @@ import {
 } from './dto/index.js';
 import { RUN_EXECUTOR, type RunExecutor } from './run-executor.interface.js';
 import {
+  RunLifecycleService,
+  type RunTransitionPatch,
+  extractSafeRunFailure,
+  isAbortLikeRunError,
+} from './run-lifecycle.service.js';
+import {
   ACTIVE_RUN_STATUSES,
   type RunRow,
   type RunStatus,
-  assertValidRunTransition,
   isTerminalRunStatus,
 } from './runs.types.js';
 
@@ -52,14 +50,7 @@ export const ALLOWED_RUN_SORT_COLUMNS: Readonly<Record<string, string>> = {
   id: 'id',
 };
 
-/** Optional field updates applied alongside a validated status transition. */
-export interface RunTransitionPatch {
-  readonly startedAt?: string | null;
-  readonly endedAt?: string | null;
-  readonly errorCode?: string | null;
-  readonly errorMessage?: string | null;
-  readonly chatId?: string | null;
-}
+export type { RunTransitionPatch };
 
 /** Internal tracking record for a scheduled or in-flight run. */
 export interface ActiveRunHandle {
@@ -79,58 +70,6 @@ const SHUTDOWN_REASON = {
   errorMessage: 'Run was interrupted because the API process shut down',
 } as const;
 
-function isAbortLikeError(error: unknown): boolean {
-  if (error instanceof RequestAbortedError) {
-    return true;
-  }
-  if (error instanceof Error && error.name === 'AbortError') {
-    return true;
-  }
-  return false;
-}
-
-function extractSafeFailure(error: unknown): {
-  errorCode: string;
-  errorMessage: string;
-} {
-  if (error instanceof HttpException) {
-    const response = error.getResponse();
-    if (response && typeof response === 'object') {
-      const record = response as Record<string, unknown>;
-      const code =
-        typeof record.code === 'string' && record.code.length > 0
-          ? record.code
-          : `HTTP_${error.getStatus()}`;
-      const rawMessage =
-        typeof record.message === 'string'
-          ? record.message
-          : Array.isArray(record.message)
-            ? record.message.join('; ')
-            : error.message;
-      return {
-        errorCode: code,
-        errorMessage: redactSecrets(rawMessage),
-      };
-    }
-    return {
-      errorCode: `HTTP_${error.getStatus()}`,
-      errorMessage: redactSecrets(error.message),
-    };
-  }
-
-  if (error instanceof ModelAdapterError) {
-    return {
-      errorCode: error.code,
-      errorMessage: redactSecrets(error.message),
-    };
-  }
-
-  return {
-    errorCode: 'RUN_EXECUTION_FAILED',
-    errorMessage: 'Run execution failed unexpectedly',
-  };
-}
-
 /**
  * Owns the `runs` table, status-machine enforcement, and background execution
  * lifecycle.
@@ -148,9 +87,9 @@ function extractSafeFailure(error: unknown): {
  *   (queued ──► failed on process interruption before start)
  * ```
  *
- * Every status mutation goes through {@link transitionStatus}, which enforces
- * {@link assertValidRunTransition} and performs an atomic conditional update so
- * callers cannot bypass the state machine.
+ * Every status mutation goes through {@link transitionStatus}, which delegates
+ * to {@link RunLifecycleService} to enforce the status machine with an atomic
+ * conditional update so callers cannot bypass it.
  *
  * ## Execution & Concurrency Model
  * SQLite (`better-sqlite3`) is synchronous in this process, so "async" here
@@ -174,12 +113,16 @@ function extractSafeFailure(error: unknown): {
 export class RunsService implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(RunsService.name);
   private readonly activeRuns = new Map<string, ActiveRunHandle>();
+  private readonly lifecycle: RunLifecycleService;
   private isShuttingDown = false;
 
   constructor(
     private readonly db: DatabaseService,
     @Inject(RUN_EXECUTOR) private readonly executor: RunExecutor,
-  ) {}
+    @Optional() runLifecycle?: RunLifecycleService,
+  ) {
+    this.lifecycle = runLifecycle ?? new RunLifecycleService(db);
+  }
 
   /**
    * Recovers any runs left in a non-terminal state by an earlier process exit.
@@ -283,37 +226,24 @@ export class RunsService implements OnApplicationBootstrap, OnModuleDestroy {
 
     this.validateReferences(dto);
 
-    const id = newId();
-    const now = nowIso();
-    const projectId = dto.projectId ?? null;
-    const chatId = dto.chatId ?? null;
-    const serializedInput = serializeJsonColumn({
-      instruction: dto.input.instruction,
+    const created = this.lifecycle.createQueued({
+      target: {
+        type: dto.target.type,
+        id: dto.target.id,
+      },
+      projectId: dto.projectId ?? null,
+      chatId: dto.chatId ?? null,
+      input: {
+        instruction: dto.input.instruction,
+        ...(dto.input.operation !== undefined
+          ? { operation: dto.input.operation }
+          : {}),
+      },
     });
 
-    this.db.run(
-      `INSERT INTO runs (
-         id, target_type, target_id, project_id, chat_id,
-         status, input, started_at, ended_at, error_code, error_message,
-         created_at, updated_at
-       )
-       VALUES (?, ?, ?, ?, ?, 'queued', ?, NULL, NULL, NULL, NULL, ?, ?)`,
-      [
-        id,
-        dto.target.type,
-        dto.target.id,
-        projectId,
-        chatId,
-        serializedInput,
-        now,
-        now,
-      ],
-    );
+    this.scheduleExecution(created.id);
 
-    const created = this.getRowOrThrow(id);
-    this.scheduleExecution(id);
-
-    return mapRunRowToResponse(created);
+    return created;
   }
 
   /**
@@ -467,67 +397,11 @@ export class RunsService implements OnApplicationBootstrap, OnModuleDestroy {
     to: RunStatus,
     patch: RunTransitionPatch = {},
   ): RunResponseDto {
-    const updatedRow = this.db.transaction(() => {
-      const current = this.getRowOrThrow(runId);
-      assertValidRunTransition(runId, current.status, to);
-
-      const now = nowIso();
-      const startedAt =
-        patch.startedAt !== undefined ? patch.startedAt : current.started_at;
-      const endedAt =
-        patch.endedAt !== undefined ? patch.endedAt : current.ended_at;
-      const errorCode =
-        patch.errorCode !== undefined ? patch.errorCode : current.error_code;
-      const errorMessage =
-        patch.errorMessage !== undefined
-          ? patch.errorMessage
-          : current.error_message;
-      const chatId =
-        patch.chatId !== undefined ? patch.chatId : current.chat_id;
-
-      const result = this.db.run(
-        `UPDATE runs
-         SET status = ?,
-             started_at = ?,
-             ended_at = ?,
-             error_code = ?,
-             error_message = ?,
-             chat_id = ?,
-             updated_at = ?
-         WHERE id = ? AND status = ?`,
-        [
-          to,
-          startedAt,
-          endedAt,
-          errorCode,
-          errorMessage,
-          chatId,
-          now,
-          runId,
-          current.status,
-        ],
-      );
-
-      if (result.changes !== 1) {
-        const latest = this.getRowOrThrow(runId);
-        assertValidRunTransition(runId, latest.status, to);
-      }
-
-      return this.getRowOrThrow(runId);
-    });
-
-    return mapRunRowToResponse(updatedRow);
+    return this.lifecycle.transitionStatus(runId, to, patch);
   }
 
   private getRowOrThrow(runId: string): RunRow {
-    const row = this.db.get<RunRow>('SELECT * FROM runs WHERE id = ?', [runId]);
-    if (!row) {
-      throw new NotFoundException({
-        code: 'RUN_NOT_FOUND',
-        message: `Run with ID "${runId}" not found`,
-      });
-    }
-    return row;
+    return this.lifecycle.getRowOrThrow(runId);
   }
 
   private validateReferences(dto: CreateRunDto): void {
@@ -692,7 +566,7 @@ export class RunsService implements OnApplicationBootstrap, OnModuleDestroy {
       if (
         latest.status === 'cancelling' ||
         controller.signal.aborted ||
-        isAbortLikeError(error)
+        isAbortLikeRunError(error)
       ) {
         if (latest.status === 'running') {
           this.safeFinalize(runId, 'cancelling');
@@ -705,7 +579,7 @@ export class RunsService implements OnApplicationBootstrap, OnModuleDestroy {
         return;
       }
 
-      const { errorCode, errorMessage } = extractSafeFailure(error);
+      const { errorCode, errorMessage } = extractSafeRunFailure(error);
       this.logger.warn(
         `Run ${runId} failed (${errorCode}): ${error instanceof Error ? redactSecrets(error.message) : String(error)}`,
       );

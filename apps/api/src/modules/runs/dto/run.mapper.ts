@@ -10,10 +10,15 @@ import type { RunResponseDto } from './run-response.dto.js';
  */
 export function mapRunRowToResponse(row: RunRow): RunResponseDto & RunRecord {
   const parsedInput = parseJsonColumn<RunInput>(row.input, { instruction: '' });
-  const input: RunInput =
-    typeof parsedInput.instruction === 'string'
-      ? { instruction: parsedInput.instruction }
-      : { instruction: '' };
+  const input: RunInput = {
+    instruction:
+      typeof parsedInput.instruction === 'string'
+        ? parsedInput.instruction
+        : '',
+    ...(parsedInput.operation !== undefined
+      ? { operation: parsedInput.operation }
+      : {}),
+  };
 
   return {
     id: row.id,
