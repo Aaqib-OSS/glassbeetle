@@ -272,10 +272,10 @@ flowchart TD
 ```
 
 ### Phase 1: The Small Shippable Increment (Deliverable Now)
-1. **Token-Budgeted Injection Service:**
-   - Reads agent and shared memories up to a configurable token limit (default: 2,048 tokens).
+1. **Token-Budgeted Injection Service** *(Shipped — `MemoryInjectionService` in `apps/api/src/modules/inference/memory-injection.service.ts`)*:
+   - Reads agent and shared memories up to a configurable token limit (default: 2,048 tokens, `GLASSBEETLE_MEMORY_TOKEN_BUDGET`, capped at 15% of the model context window).
    - Formats memories into the canonical `<memories>` XML prompt block.
-   - Enforces Agent > Shared precedence.
+   - Enforces Agent > Shared precedence (60/40 reserved split with spillover, `<agent_memories>` before `<shared_memories>`, and explicit conflict guidance).
 2. **SQLite FTS5 Keyword Search:**
    - Create FTS5 virtual tables for `agent_memories` and `shared_memories`.
    - Add query parameter `?search=` or `?q=` to memory list endpoints with BM25 ranking.

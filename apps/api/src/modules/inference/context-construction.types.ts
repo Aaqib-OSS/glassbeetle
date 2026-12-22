@@ -53,16 +53,28 @@ export interface ContextInputMessage {
 export type ContextFittingStrategy = 'refuse' | 'truncate_oldest';
 
 /**
+ * Parameters passed to {@link MemoryInjectionSeam.retrieveMemories} when
+ * assembling a prompt's `<memories>` layer.
+ */
+export interface MemoryRetrievalParams {
+  /** Agent whose private memories should be included (the active speaker in team chats). */
+  readonly agentId?: string | null;
+  /** Chat identifier for future topical/project-scoped retrieval. */
+  readonly chatId?: string;
+  /** Model context window in tokens, used to enforce the 15% memory budget cap. */
+  readonly contextWindow?: number | null;
+  /** Optional explicit token budget override for this retrieval call. */
+  readonly maxTokens?: number;
+}
+
+/**
  * Extension seam for Semantic Memory Injection (see docs/rfc-semantic-memory.md).
  *
- * Future semantic memory resolution will hook into this seam to inject
- * agent-private and shared memories into the system context.
+ * Synchronous by design because `better-sqlite3` reads are synchronous and
+ * `buildContextPure` / `buildForChat` assemble prompts synchronously.
  */
 export interface MemoryInjectionSeam {
-  retrieveMemories?(params: {
-    agentId?: string | null;
-    chatId?: string;
-  }): Promise<string[]> | string[];
+  retrieveMemories?(params: MemoryRetrievalParams): string[];
 }
 
 /**
@@ -99,6 +111,8 @@ export interface BuildContextInput {
   readonly fittingStrategy?: ContextFittingStrategy;
   readonly compactedBeforeSequence?: number | null;
   readonly memorySeam?: MemoryInjectionSeam;
+  /** Optional chat identifier forwarded to memory injection */
+  readonly chatId?: string;
   /** In team chats, indicates that peer turns should be framed with participant banners */
   readonly isTeamChat?: boolean;
   /** ID of the speaking agent (turns from this agent are self assistant turns, others are peer turns) */

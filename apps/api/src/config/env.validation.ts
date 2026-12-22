@@ -142,6 +142,18 @@ export class EnvironmentVariables {
   GLASSBEETLE_MAX_PICTURE_SIZE_BYTES?: number;
 
   /**
+   * Maximum estimated tokens reserved for injecting persistent memories into a
+   * system prompt. Non-negative integer (0 disables memory injection);
+   * defaults to 2048.
+   */
+  @IsOptional()
+  @IsInt({ message: 'GLASSBEETLE_MEMORY_TOKEN_BUDGET must be an integer' })
+  @Min(0, {
+    message: 'GLASSBEETLE_MEMORY_TOKEN_BUDGET must be 0 or greater',
+  })
+  GLASSBEETLE_MEMORY_TOKEN_BUDGET?: number;
+
+  /**
    * Name the single user profile is seeded with on first read.
    *
    * At most 120 characters. Unset, the operating system account name is used.
