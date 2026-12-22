@@ -2575,7 +2575,9 @@ When the task is complete and no further response is needed, end with:
   }
 
   /**
-   * Atomically persists the assistant reply, updates chat.updated_at, and writes usage_events.
+   * Atomically persists the assistant reply and updates `chats.updated_at`,
+   * then records the `usage_events` entry outside the transaction as non-fatal
+   * bookkeeping.
    *
    * Handles the provider-success-but-persistence-failure case deliberately:
    * Retries on sequence collisions up to 3 times. On unrecoverable failure,
