@@ -8,6 +8,7 @@ import {
   InternalServerErrorException,
   Logger,
   NotFoundException,
+  OnApplicationBootstrap,
   Optional,
   UnprocessableEntityException,
 } from '@nestjs/common';
@@ -127,7 +128,7 @@ export const DEFAULT_APP_VERSION = '0.1.0';
  * the operation succeeds and removes the lingering database row.
  */
 @Injectable()
-export class BackupsService {
+export class BackupsService implements OnApplicationBootstrap {
   private readonly logger = new Logger(BackupsService.name);
   private isBackupInProgress = false;
   private isRestoreInProgress = false;
@@ -145,6 +146,80 @@ export class BackupsService {
     @Optional() private readonly appConfigService?: AppConfigService,
     @Optional() private readonly encryptionService?: EncryptionService,
   ) {}
+
+  /**
+   * Sweeps stale partial backup archives (`backup-*.tar.gz.tmp`) left behind if
+   * a previous process was killed mid-backup before its `finally` cleanup ran.
+   */
+  onApplicationBootstrap(): void {
+    this.sweepStaleTempFiles();
+  }
+
+  /**
+   * Removes orphaned `backup-*.tar.gz.tmp` files from the configured and
+   * default backup directories without creating missing directories or failing
+   * startup if a directory is unreadable.
+   */
+  public sweepStaleTempFiles(): number {
+    const candidateDirs = new Set<string>();
+
+    try {
+      const policy = this.databaseService.get<{
+        target_directory: string | null;
+      }>('SELECT target_directory FROM backup_policy WHERE id = 1');
+      const configured = policy?.target_directory?.trim();
+      if (configured && !configured.includes('\0')) {
+        candidateDirs.add(path.resolve(configured));
+      }
+    } catch {
+      // backup_policy may be unavailable in isolated test setups
+    }
+
+    if (this.appConfigService?.dataDir) {
+      candidateDirs.add(path.resolve(this.appConfigService.dataDir, 'backups'));
+    }
+
+    let removed = 0;
+    for (const dir of candidateDirs) {
+      if (!existsSync(dir)) {
+        continue;
+      }
+
+      let entries: fs.Dirent[];
+      try {
+        entries = fs.readdirSync(dir, { withFileTypes: true });
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        this.logger.warn(
+          `Could not inspect backup directory for stale temp files: ${detail}`,
+        );
+        continue;
+      }
+
+      for (const entry of entries) {
+        if (!entry.isFile() || !/^backup-.+\.tar\.gz\.tmp$/.test(entry.name)) {
+          continue;
+        }
+        try {
+          fs.rmSync(path.join(dir, entry.name), { force: true });
+          removed++;
+        } catch (error) {
+          const detail = error instanceof Error ? error.message : String(error);
+          this.logger.warn(
+            `Could not remove stale backup temp file "${entry.name}": ${detail}`,
+          );
+        }
+      }
+    }
+
+    if (removed > 0) {
+      this.logger.warn(
+        `Swept ${removed} stale temporary backup file(s) from previous interrupted run(s).`,
+      );
+    }
+
+    return removed;
+  }
 
   /**
    * Creates a self-contained backup archive and records its metadata.
