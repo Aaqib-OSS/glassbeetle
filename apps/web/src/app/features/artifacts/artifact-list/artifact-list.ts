@@ -1,10 +1,11 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { ARTIFACT_TYPES, artifactIcon, type Artifact } from '../../../core/api/artifacts.models';
 import { ArtifactsService } from '../../../core/api/artifacts.service';
@@ -15,13 +16,14 @@ import { ListState } from '../../../shared/list-state/list-state';
 import { RelativeTimePipe } from '../../../shared/relative-time/relative-time.pipe';
 import { Panel } from '../../../shared/ui/panel';
 import { Skeleton } from '../../../shared/ui/skeleton';
+import { ArtifactCreateDialog } from '../artifact-create/artifact-create-dialog';
 
 /**
- * `/artifacts` — what agents produced, across every conversation.
+ * `/artifacts` — documents, code, structured data and files stored in the workspace.
  *
- * Read-only on purpose: an artifact is written by an agent in a chat, so the
- * way to make one is to ask for it there. This page is where the results are
- * found again once the conversation has moved on.
+ * Artifacts can be created directly here or collected from conversations, and
+ * each opens to its detail screen for content inspection, editing, file upload,
+ * and version history.
  */
 @Component({
   selector: 'app-artifact-list',
@@ -41,8 +43,13 @@ import { Skeleton } from '../../../shared/ui/skeleton';
 })
 export class ArtifactList {
   private readonly artifacts = inject(ArtifactsService);
+  private readonly dialog = inject(MatDialog);
+  private readonly router = inject(Router);
   private readonly roster = inject(AgentRosterService);
   private readonly conversations = inject(ConversationsService);
+
+  /** Bound from `?new=1`, the same way the other create flows are reached. */
+  readonly new = input<string>();
 
   protected readonly pageSizeOptions = PAGE_SIZE_OPTIONS;
   protected readonly types = ARTIFACT_TYPES;
@@ -72,6 +79,33 @@ export class ArtifactList {
   });
 
   protected readonly filtered = computed(() => this.typeFilter() !== '' || !!this.list.search());
+
+  constructor() {
+    effect(() => {
+      if (this.new()) {
+        this.clearNewFlag();
+        this.create();
+      }
+    });
+  }
+
+  private clearNewFlag(): void {
+    void this.router.navigate([], {
+      queryParams: { new: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  protected create(): void {
+    const ref = this.dialog.open<ArtifactCreateDialog, undefined, Artifact>(ArtifactCreateDialog);
+
+    ref.afterClosed().subscribe((artifact) => {
+      if (artifact) {
+        void this.router.navigate(['/artifacts', artifact.id]);
+      }
+    });
+  }
 
   protected setType(type: string): void {
     this.typeFilter.set(type);

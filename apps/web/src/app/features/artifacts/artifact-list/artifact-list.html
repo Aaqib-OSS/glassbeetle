@@ -3,9 +3,14 @@
     <div>
       <h1 class="view__title" i18n>Artifacts</h1>
       <p class="view__subtitle" i18n>
-        Documents, code and files agents produced. Each stays here after its conversation moves on.
+        Documents, code, structured data and files stored in the workspace.
       </p>
     </div>
+
+    <button matButton="filled" (click)="create()" i18n>
+      <mat-icon>add</mat-icon>
+      New artifact
+    </button>
   </header>
 
   <gb-panel flush>
@@ -85,13 +90,13 @@
           <mat-icon class="blank__icon">inventory_2</mat-icon>
           <p class="blank__title" i18n>No artifacts yet</p>
           <p class="blank__text" i18n>
-            An artifact is something an agent produced that is worth keeping beyond the message it
-            arrived in. They are created from conversations and collect here.
+            An artifact is a versioned document, code file, structured payload or uploaded binary
+            worth keeping across conversations.
           </p>
-          <a matButton="filled" routerLink="/chats/new" i18n>
-            <mat-icon>edit_square</mat-icon>
-            New chat
-          </a>
+          <button matButton="filled" (click)="create()" i18n>
+            <mat-icon>add</mat-icon>
+            New artifact
+          </button>
         </div>
       }
     } @else {

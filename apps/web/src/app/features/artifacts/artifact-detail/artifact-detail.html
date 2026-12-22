@@ -106,11 +106,32 @@
       </li>
     </ul>
 
+    <!-- ── Content ──────────────────────────────────────────────────── -->
     <gb-panel [icon]="icon()" title="Content" i18n-title flush>
       <ng-container panel-actions>
-        @if (current.content) {
+        <input
+          #fileInput
+          type="file"
+          hidden
+          [disabled]="busy()"
+          (change)="onFileSelected($event)"
+        />
+        <button
+          matIconButton
+          type="button"
+          matTooltip="Upload file (replaces content and bumps version)"
+          i18n-matTooltip
+          aria-label="Upload file"
+          i18n-aria-label
+          [disabled]="busy()"
+          (click)="fileInput.click()"
+        >
+          <mat-icon>upload_file</mat-icon>
+        </button>
+        @if (displayedText()) {
           <button
             matIconButton
+            type="button"
             matTooltip="Copy"
             i18n-matTooltip
             aria-label="Copy the content"
@@ -136,24 +157,227 @@
         }
       </ng-container>
 
-      @if (current.content) {
-        <pre class="content" [class.content--prose]="current.type === 'document'">{{
-          current.content
-        }}</pre>
-      } @else if (fileUrl()) {
+      @if (uploading()) {
+        <mat-progress-bar mode="indeterminate" />
+      }
+
+      @if (displayedText(); as text) {
+        <pre class="content" [class.content--prose]="current.type === 'document'">{{ text }}</pre>
+      } @else if (isImageFile() && imagePreviewUrl()) {
+        <div class="content-media">
+          <img class="content-media__img" [src]="imagePreviewUrl()" [alt]="current.title" />
+        </div>
+      } @else if (fileUrl(); as url) {
         <div class="blank blank--compact">
           <mat-icon class="blank__icon">draft</mat-icon>
           <p class="blank__title" i18n>Stored as a file</p>
           <p class="blank__text" i18n>
-            This artifact is kept as a file rather than as text, so it is opened rather than shown
-            here.
+            This artifact is kept as a file rather than as inline text, and is served as a download
+            instead of rendered here.
           </p>
+          <a matButton="outlined" [href]="url" target="_blank" rel="noopener" i18n>
+            <mat-icon>download</mat-icon>
+            Download file
+          </a>
         </div>
       } @else {
         <div class="blank blank--compact">
           <p class="blank__title" i18n>No content</p>
           <p class="blank__text" i18n>Nothing has been stored for this artifact yet.</p>
         </div>
+      }
+    </gb-panel>
+
+    <!-- ── Edit details ─────────────────────────────────────────────── -->
+    <form class="config" [formGroup]="form" (ngSubmit)="save()">
+      <gb-panel
+        icon="tune"
+        title="Details"
+        i18n-title
+        subtitle="Editing saves a snapshot of the current version and bumps the version number"
+        i18n-subtitle
+      >
+        <div class="fields">
+          <mat-form-field>
+            <mat-label i18n>Title</mat-label>
+            <input matInput formControlName="title" [attr.maxlength]="maxTitleLength" />
+            @if (form.controls.title.hasError('required')) {
+              <mat-error i18n>A title is required.</mat-error>
+            }
+            @if (form.controls.title.hasError('maxlength')) {
+              <mat-error i18n>A title may be at most {{ maxTitleLength }} characters.</mat-error>
+            }
+          </mat-form-field>
+
+          <div class="fields__row">
+            <mat-form-field>
+              <mat-label i18n>Type</mat-label>
+              <mat-select formControlName="type">
+                @for (type of types; track type) {
+                  <mat-option [value]="type">{{ type }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label i18n>MIME type</mat-label>
+              <input
+                matInput
+                formControlName="mimeType"
+                [attr.maxlength]="maxMimeTypeLength"
+                placeholder="text/markdown"
+                i18n-placeholder
+              />
+              <mat-hint i18n>Empty to unset.</mat-hint>
+              @if (form.controls.mimeType.hasError('maxlength')) {
+                <mat-error i18n>
+                  A MIME type may be at most {{ maxMimeTypeLength }} characters.
+                </mat-error>
+              }
+            </mat-form-field>
+          </div>
+
+          <mat-form-field>
+            <mat-label i18n>Project</mat-label>
+            <mat-select formControlName="projectId">
+              <mat-option value="" i18n>Unfiled</mat-option>
+              @for (project of conversations.projects(); track project.id) {
+                <mat-option [value]="project.id">{{ project.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          @if (!current.hasFile) {
+            <mat-form-field>
+              <mat-label i18n>Inline content</mat-label>
+              <textarea
+                matInput
+                formControlName="content"
+                rows="8"
+                [attr.maxlength]="maxContentLength"
+              ></textarea>
+              @if (form.controls.content.hasError('maxlength')) {
+                <mat-error i18n>
+                  Content may be at most {{ maxContentLength }} characters.
+                </mat-error>
+              }
+            </mat-form-field>
+          } @else {
+            <p class="fields__note" i18n>
+              This artifact is backed by a stored file. Use the upload control in the Content panel
+              above to replace its file.
+            </p>
+          }
+        </div>
+      </gb-panel>
+
+      <div class="actions">
+        <span class="actions__state">
+          @if (form.dirty) {
+            <ng-container i18n>Unsaved changes</ng-container>
+          }
+        </span>
+
+        <button
+          matButton
+          type="button"
+          [disabled]="busy() || form.pristine"
+          (click)="resetForm()"
+          i18n
+        >
+          Discard
+        </button>
+        <button matButton="filled" type="submit" [disabled]="busy() || form.invalid">
+          @if (saving()) {
+            <mat-icon class="spin">progress_activity</mat-icon>
+          } @else {
+            <mat-icon>check</mat-icon>
+          }
+          <ng-container i18n>Save changes</ng-container>
+        </button>
+      </div>
+    </form>
+
+    <!-- ── Version history ──────────────────────────────────────────── -->
+    <gb-panel
+      icon="history"
+      title="Version history"
+      i18n-title
+      subtitle="Previous snapshots (up to 20 retained). Restoring copies an older version forward as a new version."
+      i18n-subtitle
+      flush
+    >
+      @if (versionsError(); as vError) {
+        <div class="blank blank--compact">
+          <mat-icon class="blank__icon">cloud_off</mat-icon>
+          <p class="blank__title" i18n>Could not load version history</p>
+          <p class="blank__text">{{ describe(vError) }}</p>
+        </div>
+      } @else if (!versions().length) {
+        <div class="blank blank--compact">
+          <p class="blank__title" i18n>No previous versions yet</p>
+          <p class="blank__text" i18n>
+            Editing this artifact or uploading a file records the prior state here (up to
+            {{ retainedVersionLimit }} snapshots are kept).
+          </p>
+        </div>
+      } @else {
+        <ul class="versions">
+          @for (entry of versions(); track entry.id) {
+            <li class="version-row">
+              <span class="pill pill--idle mono version-row__num">v{{ entry.version }}</span>
+
+              <span class="version-row__main">
+                <span class="version-row__title">{{ entry.title }}</span>
+                <span class="version-row__meta">
+                  <span>{{ entry.type }}</span>
+                  @if (entry.mimeType) {
+                    <span class="dot" aria-hidden="true">·</span>
+                    <span class="mono">{{ entry.mimeType }}</span>
+                  }
+                  <span class="dot" aria-hidden="true">·</span>
+                  @if (entry.hasFile) {
+                    <span i18n>Stored file</span>
+                  } @else {
+                    <span i18n>Inline text</span>
+                  }
+                  <span class="dot" aria-hidden="true">·</span>
+                  <time [attr.datetime]="entry.createdAt" [title]="entry.createdAt">
+                    {{ entry.createdAt | relativeTime }}
+                  </time>
+                </span>
+              </span>
+
+              <span class="version-row__actions">
+                <a
+                  matIconButton
+                  matTooltip="Open version content"
+                  i18n-matTooltip
+                  [attr.aria-label]="openVersionAriaLabel(entry.version)"
+                  [href]="versionContentUrl(entry.version)"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  <mat-icon>open_in_new</mat-icon>
+                </a>
+                <button
+                  matButton="outlined"
+                  type="button"
+                  [attr.aria-label]="restoreVersionAriaLabel(entry.version)"
+                  [disabled]="busy()"
+                  (click)="restore(entry)"
+                >
+                  @if (restoringVersion() === entry.version) {
+                    <mat-icon class="spin">progress_activity</mat-icon>
+                  } @else {
+                    <mat-icon>restore</mat-icon>
+                  }
+                  <ng-container i18n>Restore</ng-container>
+                </button>
+              </span>
+            </li>
+          }
+        </ul>
       }
     </gb-panel>
   }
