@@ -1794,4 +1794,44 @@ describe('BackupsService', () => {
       expect(await backupsService.findById(b2.id)).not.toBeNull();
     });
   });
+
+  describe('sweepStaleTempFiles (startup sweep)', () => {
+    it('removes stale backup-*.tar.gz.tmp files from default and configured backup dirs while preserving real archives', () => {
+      const defaultDir = path.join(testDataDir, 'backups');
+      fs.mkdirSync(defaultDir, { recursive: true });
+
+      dbService.run(
+        'UPDATE backup_policy SET target_directory = ? WHERE id = 1',
+        [testBackupTargetDir],
+      );
+
+      const staleDefault = path.join(defaultDir, 'backup-01a.tar.gz.tmp');
+      const staleConfigured = path.join(
+        testBackupTargetDir,
+        'backup-01b.tar.gz.tmp',
+      );
+      const validArchive = path.join(testBackupTargetDir, 'backup-01c.tar.gz');
+      const unrelatedTmp = path.join(testBackupTargetDir, 'notes.tmp');
+
+      fs.writeFileSync(staleDefault, 'partial-1');
+      fs.writeFileSync(staleConfigured, 'partial-2');
+      fs.writeFileSync(validArchive, 'complete');
+      fs.writeFileSync(unrelatedTmp, 'keep-me');
+
+      backupsService.onApplicationBootstrap();
+
+      expect(fs.existsSync(staleDefault)).toBe(false);
+      expect(fs.existsSync(staleConfigured)).toBe(false);
+      expect(fs.existsSync(validArchive)).toBe(true);
+      expect(fs.existsSync(unrelatedTmp)).toBe(true);
+    });
+
+    it('handles missing backup directories cleanly without creating them', () => {
+      const defaultDir = path.join(testDataDir, 'backups');
+      expect(fs.existsSync(defaultDir)).toBe(false);
+
+      expect(backupsService.sweepStaleTempFiles()).toBe(0);
+      expect(fs.existsSync(defaultDir)).toBe(false);
+    });
+  });
 });
