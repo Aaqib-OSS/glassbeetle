@@ -17,6 +17,7 @@ import { TeamsModule } from './modules/teams/teams.module.js';
 import { ProjectsModule } from './modules/projects/projects.module.js';
 import { ChatsModule } from './modules/chats/chats.module.js';
 import { InferenceModule } from './modules/inference/inference.module.js';
+import { RunsModule } from './modules/runs/runs.module.js';
 import { ArtifactsModule } from './modules/artifacts/artifacts.module.js';
 import { ProvidersModule } from './modules/providers/providers.module.js';
 import { SystemPromptsModule } from './modules/system-prompts/system-prompts.module.js';
@@ -48,6 +49,7 @@ import { ApplicationModule } from './modules/application/application.module.js';
     ProjectsModule,
     ChatsModule,
     InferenceModule,
+    RunsModule,
     ArtifactsModule,
     ProvidersModule,
     SystemPromptsModule,

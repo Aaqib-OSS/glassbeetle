@@ -40,6 +40,7 @@ const API_TAGS: ReadonlyArray<{ name: string; description: string }> = [
   { name: 'memory', description: 'Agent-private and shared memory' },
   { name: 'teams', description: 'Teams and team membership' },
   { name: 'chats', description: 'Chats, messages and completions' },
+  { name: 'runs', description: 'Persisted background agent and team runs' },
   { name: 'providers', description: 'AI providers and credentials' },
   { name: 'models', description: 'Models and model discovery' },
   { name: 'system-prompts', description: 'Reusable system prompt templates' },
