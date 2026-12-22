@@ -69,6 +69,9 @@ export interface BaseUsageEventParams {
   /** Optional chat identifier associated with the event. */
   readonly chatId?: string | null;
 
+  /** Optional run identifier associated with the event. */
+  readonly runId?: string | null;
+
   /**
    * Optional number of input/prompt tokens (null if unknown or unmeasured).
    */
@@ -160,6 +163,7 @@ export interface UsageEventRow {
   readonly provider_id: string | null;
   readonly model_id: string | null;
   readonly chat_id: string | null;
+  readonly run_id: string | null;
   readonly input_tokens: number | null;
   readonly output_tokens: number | null;
   readonly cost_usd: number | null;
