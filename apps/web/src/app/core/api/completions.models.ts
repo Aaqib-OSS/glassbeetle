@@ -49,7 +49,10 @@ export type CompletionEvent =
         readonly retryable?: boolean;
       };
     }
-  | { readonly type: 'done'; readonly data: string };
+  | {
+      readonly type: 'done';
+      readonly data: string | { readonly runId?: string };
+    };
 
 /** The layers of the system prompt `GET /chats/:chatId/context` reports. */
 export interface ContextSystemDetails {

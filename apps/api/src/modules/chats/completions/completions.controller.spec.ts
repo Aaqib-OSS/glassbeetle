@@ -168,7 +168,7 @@ describe('CompletionsController', () => {
         },
         {
           type: 'done' as const,
-          data: '[DONE]' as const,
+          data: { runId: 'run-001' },
         },
       ];
 
@@ -219,7 +219,9 @@ describe('CompletionsController', () => {
       expect(writtenChunks[1]).toBe(
         'event: token\ndata: {"messageId":"msg-001","text":"Hello "}\n\n',
       );
-      expect(writtenChunks[4]).toBe('event: done\ndata: [DONE]\n\n');
+      expect(writtenChunks[4]).toBe(
+        'event: done\ndata: {"runId":"run-001"}\n\n',
+      );
       expect((res as any).end).toHaveBeenCalled();
     });
 

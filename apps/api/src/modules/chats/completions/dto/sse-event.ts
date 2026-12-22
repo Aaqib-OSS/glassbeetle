@@ -49,6 +49,14 @@ export interface MessageCompletePayload {
 }
 
 /**
+ * Terminal payload emitted on the `done` SSE event so streaming clients can
+ * inspect the persisted run afterwards via `GET /api/v1/runs/:runId`.
+ */
+export interface DonePayload {
+  readonly runId: string;
+}
+
+/**
  * Discriminated union of Server-Sent Events emitted by chat completions streaming.
  *
  * Aligns strictly with the realtime transport specification (`docs/realtime-transport.md`).
@@ -80,7 +88,7 @@ export type SseCompletionEvent =
     }
   | {
       readonly type: 'done';
-      readonly data: '[DONE]';
+      readonly data: DonePayload;
     };
 
 /**

@@ -52,7 +52,10 @@ export class InferenceRunExecutor implements RunExecutor {
 
     this.appendUserInstruction(chatId, run.input.instruction);
 
-    await this.inferenceService.completeChat(chatId, undefined, { signal });
+    await this.inferenceService.completeChat(chatId, undefined, {
+      signal,
+      runId: run.id,
+    });
 
     return { chatId };
   }

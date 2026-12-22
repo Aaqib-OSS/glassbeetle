@@ -133,6 +133,7 @@ describe('Chat Completions: Non-streaming execution (POST /api/v1/chats/:chatId/
 
       expect(res.body).toEqual({
         id: expect.any(String),
+        runId: expect.any(String),
         chatId: env.chat.id,
         sequence: 2,
         role: 'assistant',

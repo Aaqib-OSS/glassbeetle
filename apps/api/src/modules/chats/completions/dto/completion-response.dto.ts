@@ -49,6 +49,13 @@ export class CompletionResponseDto {
   readonly id!: string;
 
   @ApiProperty({
+    description:
+      'Identifier of the persisted run that executed this completion (UUIDv7)',
+    example: '018f3a9e-0000-7000-8000-000000000010',
+  })
+  readonly runId!: string;
+
+  @ApiProperty({
     description: 'Identifier of the chat this message belongs to',
     example: '018f3a9e-0000-7000-8000-000000000002',
   })
