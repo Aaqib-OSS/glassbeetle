@@ -61,7 +61,10 @@ export class TeamsService extends ApiClient {
     return this.http.post<TeamMember>(this.url(`/teams/${teamId}/members`), input);
   }
 
-  /** Changes an agent's role. An explicit `null` clears the label. */
+  /**
+   * Changes an agent's role or coordinator appointment. An explicit `null`
+   * clears the role; appointing a coordinator stands the previous one down.
+   */
   updateMember(
     teamId: string,
     agentId: string,

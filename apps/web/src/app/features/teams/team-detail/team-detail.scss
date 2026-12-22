@@ -1,6 +1,7 @@
 @use '../../../shared/styles/view';
 
 @include view.view;
+@include view.pill;
 
 .loading {
   display: flex;
@@ -58,8 +59,15 @@
   text-align: right;
 }
 
-.member__name {
+.member__identity {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.member__name {
   min-width: 0;
   font-size: 0.8125rem;
   overflow: hidden;
@@ -76,6 +84,10 @@
   }
 }
 
+.member__coordinator-badge {
+  flex: none;
+}
+
 .member__unknown {
   color: var(--mat-sys-on-surface-variant);
   font-size: 0.75rem;
@@ -83,6 +95,15 @@
 
 .member__role {
   flex: 0 1 12rem;
+}
+
+.member__coordinator {
+  flex: none;
+  color: var(--mat-sys-on-surface-variant);
+
+  &--active {
+    color: var(--gb-ready);
+  }
 }
 
 .member__order {
@@ -119,6 +140,16 @@
 
   mat-form-field {
     width: 100%;
+  }
+}
+
+.fields__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+
+  @media (max-width: 40rem) {
+    grid-template-columns: 1fr;
   }
 }
 

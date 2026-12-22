@@ -18,6 +18,7 @@ import { RelativeTimePipe } from '../../../shared/relative-time/relative-time.pi
 import { Panel } from '../../../shared/ui/panel';
 import { Skeleton } from '../../../shared/ui/skeleton';
 import { TeamCreateDialog } from '../team-create/team-create-dialog';
+import { teamStrategyLabel } from '../team-strategy';
 
 /**
  * `/teams` — the rosters agents can be grouped into.
@@ -47,6 +48,7 @@ export class TeamList {
   readonly new = input<string>();
 
   protected readonly pageSizeOptions = PAGE_SIZE_OPTIONS;
+  protected readonly strategyLabel = teamStrategyLabel;
 
   protected readonly list = new ListState<Team>({
     load: (query) => this.teams.list(query),

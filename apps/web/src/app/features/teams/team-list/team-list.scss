@@ -2,6 +2,7 @@
 
 @include view.view;
 @include view.blank-state;
+@include view.pill;
 @include view.toolbar;
 @include view.rows;
 
@@ -15,4 +16,8 @@
 .row__desc--empty {
   font-style: italic;
   opacity: 0.7;
+}
+
+.row__strategy {
+  flex: none;
 }

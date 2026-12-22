@@ -13,11 +13,16 @@ import { firstValueFrom, forkJoin } from 'rxjs';
 
 import { toApiError, type ApiError } from '../../../core/api/api-error';
 import {
+  DEFAULT_TEAM_MAX_TURNS,
   MAX_MEMBER_ROLE_LENGTH,
   MAX_TEAM_DESCRIPTION_LENGTH,
+  MAX_TEAM_MAX_TURNS,
   MAX_TEAM_NAME_LENGTH,
+  MIN_TEAM_MAX_TURNS,
+  TEAM_STRATEGIES,
   type Team,
   type TeamMember,
+  type TeamStrategy,
   type UpdateTeamInput,
 } from '../../../core/api/teams.models';
 import { TeamsService } from '../../../core/api/teams.service';
@@ -28,13 +33,19 @@ import { RelativeTimePipe } from '../../../shared/relative-time/relative-time.pi
 import { Panel } from '../../../shared/ui/panel';
 import { Skeleton } from '../../../shared/ui/skeleton';
 import { AgentAvatar } from '../../agents/agent-avatar/agent-avatar';
+import {
+  teamRosterSubtitle,
+  teamStrategyDescription,
+  teamStrategyLabel,
+  wholeNumberValidator,
+} from '../team-strategy';
 
 /**
- * One team: what it is for, and who is on it in which order.
+ * One team: how it orchestrates turns, and who is on it.
  *
- * The roster is the substance of the screen. Order matters — it is the turn
- * order a team chat would run — so the list is explicitly ranked and moved
- * with controls rather than sorted by anything incidental.
+ * The roster is the substance of the screen. Order matters on sequential
+ * teams and as a fallback elsewhere, while coordinator and autonomous teams
+ * open with the appointed coordinator (`isCoordinator`).
  *
  * Agent names come from the roster the shell already holds. The API returns
  * ids only, deliberately: one source for an agent's name means the rail and
@@ -83,10 +94,26 @@ export class TeamDetail {
   protected readonly maxNameLength = MAX_TEAM_NAME_LENGTH;
   protected readonly maxDescriptionLength = MAX_TEAM_DESCRIPTION_LENGTH;
   protected readonly maxRoleLength = MAX_MEMBER_ROLE_LENGTH;
+  protected readonly strategies = TEAM_STRATEGIES;
+  protected readonly minMaxTurns = MIN_TEAM_MAX_TURNS;
+  protected readonly maxMaxTurns = MAX_TEAM_MAX_TURNS;
+  protected readonly defaultMaxTurns = DEFAULT_TEAM_MAX_TURNS;
+  protected readonly strategyLabel = teamStrategyLabel;
+  protected readonly strategyDescription = teamStrategyDescription;
 
   protected readonly form = this.formBuilder.nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(MAX_TEAM_NAME_LENGTH)]],
     description: ['', [Validators.maxLength(MAX_TEAM_DESCRIPTION_LENGTH)]],
+    strategy: ['sequential' as TeamStrategy, [Validators.required]],
+    maxTurnsPerInteraction: [
+      DEFAULT_TEAM_MAX_TURNS,
+      [
+        Validators.required,
+        Validators.min(MIN_TEAM_MAX_TURNS),
+        Validators.max(MAX_TEAM_MAX_TURNS),
+        wholeNumberValidator,
+      ],
+    ],
   });
 
   /**
@@ -104,6 +131,21 @@ export class TeamDetail {
       agent: agents.find((agent) => agent.id === member.agentId) ?? null,
       name: agents.find((agent) => agent.id === member.agentId)?.name ?? member.agentId,
     }));
+  });
+
+  /** The currently appointed coordinator, if any member holds the flag. */
+  protected readonly coordinatorEntry = computed(
+    () => this.entries().find((entry) => entry.member.isCoordinator) ?? null,
+  );
+
+  /** Strategy-aware explanation shown under the Roster panel title. */
+  protected readonly rosterSubtitle = computed(() => {
+    const current = this.team();
+    if (!current) {
+      return '';
+    }
+
+    return teamRosterSubtitle(current.strategy, this.coordinatorEntry()?.name ?? null);
   });
 
   /** Agents not yet on this team, which is what the add control offers. */
@@ -145,7 +187,12 @@ export class TeamDetail {
       return;
     }
 
-    this.form.reset({ name: team.name, description: team.description ?? '' });
+    this.form.reset({
+      name: team.name,
+      description: team.description ?? '',
+      strategy: team.strategy,
+      maxTurnsPerInteraction: team.maxTurnsPerInteraction ?? DEFAULT_TEAM_MAX_TURNS,
+    });
   }
 
   protected moveEarlierAriaLabel(name: string): string {
@@ -158,6 +205,18 @@ export class TeamDetail {
 
   protected takeOffTeamAriaLabel(name: string): string {
     return $localize`:Aria label for removing agent from team:Take ${name} off the team`;
+  }
+
+  protected coordinatorAriaLabel(name: string, isCoordinator: boolean): string {
+    return isCoordinator
+      ? $localize`:Aria label for standing down coordinator:Stand ${name} down as coordinator`
+      : $localize`:Aria label for appointing coordinator:Appoint ${name} as coordinator`;
+  }
+
+  protected coordinatorTooltip(isCoordinator: boolean): string {
+    return isCoordinator
+      ? $localize`:Tooltip for standing down coordinator:Stand down as coordinator`
+      : $localize`:Tooltip for appointing coordinator:Appoint as coordinator`;
   }
 
   protected save(): void {
@@ -195,6 +254,10 @@ export class TeamDetail {
    *
    * Only what changed, and an emptied description as `null` rather than `''` —
    * the API would store the empty string and report the field as set.
+   *
+   * A stored `null` turn cap behaves identically to `DEFAULT_TEAM_MAX_TURNS` (5)
+   * in the inference engine, so comparing against that effective default avoids
+   * sending spurious patches when the user only edits another field.
    */
   private buildPatch(): UpdateTeamInput {
     const value = this.form.getRawValue();
@@ -213,6 +276,16 @@ export class TeamDetail {
     const description = value.description.trim() || null;
     if (description !== team.description) {
       patch.description = description;
+    }
+
+    if (value.strategy !== team.strategy) {
+      patch.strategy = value.strategy;
+    }
+
+    const maxTurns = Number(value.maxTurnsPerInteraction);
+    const currentMaxTurns = team.maxTurnsPerInteraction ?? DEFAULT_TEAM_MAX_TURNS;
+    if (Number.isInteger(maxTurns) && maxTurns !== currentMaxTurns) {
+      patch.maxTurnsPerInteraction = maxTurns;
     }
 
     return patch;
@@ -246,6 +319,27 @@ export class TeamDetail {
     await this.rosterWrite(
       () => firstValueFrom(this.teams.updateMember(this.teamId(), agentId, { role })),
       $localize`:Error message:Could not change the role.`,
+    );
+  }
+
+  /**
+   * Appoints or stands down an agent as the team's coordinator.
+   *
+   * Appointing one member automatically stands down any previous coordinator on
+   * the server, so `rosterWrite` re-reads the full roster afterwards.
+   */
+  protected async toggleCoordinator(agentId: string, isCoordinator: boolean): Promise<void> {
+    const current = this.members().find((member) => member.agentId === agentId);
+
+    if (!current || current.isCoordinator === isCoordinator || this.busy()) {
+      return;
+    }
+
+    await this.rosterWrite(
+      () => firstValueFrom(this.teams.updateMember(this.teamId(), agentId, { isCoordinator })),
+      isCoordinator
+        ? $localize`:Error message:Could not appoint the coordinator.`
+        : $localize`:Error message:Could not stand down the coordinator.`,
     );
   }
 
@@ -293,9 +387,8 @@ export class TeamDetail {
    * Runs a roster write and re-reads the roster afterwards.
    *
    * Re-read rather than patched in place: positions are renumbered server-side
-   * on every add, remove and reorder, so the authoritative order is the one
-   * that comes back. Guessing it here would be a second implementation of the
-   * same rule.
+   * on every add, remove and reorder, and appointing a coordinator stands the
+   * previous one down, so the authoritative state is the one that comes back.
    */
   private async rosterWrite(write: () => Promise<unknown>, failure: string): Promise<void> {
     this.busy.set(true);
