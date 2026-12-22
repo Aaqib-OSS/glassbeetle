@@ -23,7 +23,7 @@
         <h1 class="view__title">{{ current.name }}</h1>
         <p class="view__subtitle" i18n>
           {current.memberCount, plural, =1 {1 agent} other {{{current.memberCount}} agents}} ·
-          updated
+          {{ strategyLabel(current.strategy) }} · updated
           {{ current.updatedAt | relativeTime }}
         </p>
       </div>
@@ -54,13 +54,7 @@
     </header>
 
     <!-- ── Roster ───────────────────────────────────────────────────── -->
-    <gb-panel
-      icon="groups"
-      i18n-title
-      title="Roster"
-      i18n-subtitle
-      subtitle="The order agents take their turn in. A team chat on the sequential strategy, the default, runs them in this order."
-    >
+    <gb-panel icon="groups" i18n-title title="Roster" [subtitle]="rosterSubtitle()">
       <!-- Not gated on the agent roster having loaded: the membership is
            already in hand, and a name is an enhancement on top of it. If the
            rail's request failed, the rows still show which agents are on the
@@ -78,17 +72,23 @@
 
               <app-agent-avatar [name]="entry.name" [agent]="entry.agent" size="small" />
 
-              <span class="member__name">
-                @if (entry.agent) {
-                  <a [routerLink]="['/agents', entry.member.agentId]">{{ entry.name }}</a>
-                } @else {
-                  <span
-                    class="mono member__unknown"
-                    matTooltip="This agent is not in the roster the rail loaded"
-                    i18n-matTooltip
-                  >
-                    {{ entry.name }}
-                  </span>
+              <span class="member__identity">
+                <span class="member__name">
+                  @if (entry.agent) {
+                    <a [routerLink]="['/agents', entry.member.agentId]">{{ entry.name }}</a>
+                  } @else {
+                    <span
+                      class="mono member__unknown"
+                      matTooltip="This agent is not in the roster the rail loaded"
+                      i18n-matTooltip
+                    >
+                      {{ entry.name }}
+                    </span>
+                  }
+                </span>
+
+                @if (entry.member.isCoordinator) {
+                  <span class="pill pill--ok member__coordinator-badge" i18n>Coordinator</span>
                 }
               </span>
 
@@ -104,6 +104,20 @@
                   (change)="setRole(entry.member.agentId, $any($event.target).value)"
                 />
               </mat-form-field>
+
+              <button
+                matIconButton
+                type="button"
+                class="member__coordinator"
+                [class.member__coordinator--active]="entry.member.isCoordinator"
+                [matTooltip]="coordinatorTooltip(entry.member.isCoordinator)"
+                [attr.aria-label]="coordinatorAriaLabel(entry.name, entry.member.isCoordinator)"
+                [attr.aria-pressed]="entry.member.isCoordinator"
+                [disabled]="busy()"
+                (click)="toggleCoordinator(entry.member.agentId, !entry.member.isCoordinator)"
+              >
+                <mat-icon>{{ entry.member.isCoordinator ? 'star' : 'star_outline' }}</mat-icon>
+              </button>
 
               <span class="member__order">
                 <button
@@ -179,7 +193,7 @@
         i18n-title
         title="Settings"
         i18n-subtitle
-        subtitle="What this team is called and what it is for"
+        subtitle="Name, description, and how this team orchestrates turns"
       >
         <div class="fields">
           <mat-form-field>
@@ -209,6 +223,50 @@
               </mat-error>
             }
           </mat-form-field>
+
+          <div class="fields__row">
+            <mat-form-field>
+              <mat-label i18n>Orchestration strategy</mat-label>
+              <mat-select formControlName="strategy">
+                @for (option of strategies; track option) {
+                  <mat-option [value]="option">{{ strategyLabel(option) }}</mat-option>
+                }
+              </mat-select>
+              <mat-hint>{{ strategyDescription(form.controls.strategy.value) }}</mat-hint>
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label i18n>Max turns per interaction</mat-label>
+              <input
+                matInput
+                type="number"
+                formControlName="maxTurnsPerInteraction"
+                [min]="minMaxTurns"
+                [max]="maxMaxTurns"
+                step="1"
+              />
+              <mat-hint i18n>
+                Maximum agent turns per exchange ({{ minMaxTurns }}–{{ maxMaxTurns }}). Defaults to
+                {{ defaultMaxTurns }}.
+              </mat-hint>
+              @if (form.controls.maxTurnsPerInteraction.hasError('required')) {
+                <mat-error i18n
+                  >Enter a turn cap between {{ minMaxTurns }} and {{ maxMaxTurns }}.</mat-error
+                >
+              }
+              @if (
+                form.controls.maxTurnsPerInteraction.hasError('min') ||
+                form.controls.maxTurnsPerInteraction.hasError('max')
+              ) {
+                <mat-error i18n>
+                  Must be between {{ minMaxTurns }} and {{ maxMaxTurns }}.
+                </mat-error>
+              }
+              @if (form.controls.maxTurnsPerInteraction.hasError('integer')) {
+                <mat-error i18n>Must be a whole number.</mat-error>
+              }
+            </mat-form-field>
+          </div>
         </div>
       </gb-panel>
 

@@ -3,8 +3,8 @@
     <div>
       <h1 class="view__title" i18n>Teams</h1>
       <p class="view__subtitle" i18n>
-        A team is an ordered roster of agents. The order is the order they would take their turn in
-        a shared chat.
+        A team groups agents under an orchestration strategy so they can collaborate in a shared
+        chat.
       </p>
     </div>
 
@@ -80,8 +80,8 @@
           <mat-icon class="blank__icon">groups</mat-icon>
           <p class="blank__title" i18n>No teams yet</p>
           <p class="blank__text" i18n>
-            A team puts several agents in a fixed order, so a conversation can hand off from one to
-            the next.
+            A team groups several agents under an orchestration strategy so they can work together
+            in a shared chat.
           </p>
           <button matButton="filled" (click)="create()" i18n>
             <mat-icon>add</mat-icon>
@@ -104,6 +104,8 @@
                   <span class="row__desc row__desc--empty" i18n>No description</span>
                 }
               </span>
+
+              <span class="pill pill--idle row__strategy">{{ strategyLabel(team.strategy) }}</span>
 
               <span class="row__size mono" i18n>
                 {team.memberCount, plural, =1 {1 agent} other {{{team.memberCount}} agents}}
