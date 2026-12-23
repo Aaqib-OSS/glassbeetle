@@ -53,14 +53,17 @@ describe('runMigrations', () => {
     expect(appliedMigrations()).toEqual(first);
   });
 
-  it.each(['user_profile', 'spend_budget', 'artifact_versions', 'runs'])(
-    'creates %s on a fresh database',
-    (table) => {
-      runMigrations(db);
+  it.each([
+    'user_profile',
+    'spend_budget',
+    'artifact_versions',
+    'runs',
+    'run_events',
+  ])('creates %s on a fresh database', (table) => {
+    runMigrations(db);
 
-      expect(tableExists(table)).toBe(true);
-    },
-  );
+    expect(tableExists(table)).toBe(true);
+  });
 
   it('upgrades a database that already recorded only the bootstrap', () => {
     // What every installation that exists today looks like: the bootstrap ran
