@@ -3,6 +3,7 @@ import { InferenceModule } from '../inference/inference.module.js';
 import { EventsController } from './events.controller.js';
 import { InferenceRunExecutor } from './inference-run.executor.js';
 import { RUN_EXECUTOR } from './run-executor.interface.js';
+import { RunInspectionService } from './run-inspection.service.js';
 import { RunPersistenceModule } from './run-persistence.module.js';
 import { RunsController } from './runs.controller.js';
 import { RunsService } from './runs.service.js';
@@ -36,8 +37,9 @@ import { RunsService } from './runs.service.js';
       provide: RUN_EXECUTOR,
       useExisting: InferenceRunExecutor,
     },
+    RunInspectionService,
     RunsService,
   ],
-  exports: [RunsService, RUN_EXECUTOR],
+  exports: [RunsService, RunInspectionService, RUN_EXECUTOR],
 })
 export class RunsModule {}
