@@ -18,6 +18,7 @@ import { ProjectsModule } from './modules/projects/projects.module.js';
 import { ChatsModule } from './modules/chats/chats.module.js';
 import { InferenceModule } from './modules/inference/inference.module.js';
 import { RunsModule } from './modules/runs/runs.module.js';
+import { TasksModule } from './modules/tasks/tasks.module.js';
 import { ArtifactsModule } from './modules/artifacts/artifacts.module.js';
 import { ProvidersModule } from './modules/providers/providers.module.js';
 import { SystemPromptsModule } from './modules/system-prompts/system-prompts.module.js';
@@ -50,6 +51,7 @@ import { ApplicationModule } from './modules/application/application.module.js';
     ChatsModule,
     InferenceModule,
     RunsModule,
+    TasksModule,
     ArtifactsModule,
     ProvidersModule,
     SystemPromptsModule,
