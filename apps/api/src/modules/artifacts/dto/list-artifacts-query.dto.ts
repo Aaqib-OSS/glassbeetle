@@ -49,6 +49,15 @@ export class ListArtifactsQueryDto extends PaginationQueryDto {
 
   @ApiPropertyOptional({
     description:
+      'Filter by producing run ID. Pass "null" to filter for artifacts without an associated run.',
+    example: '018f3a9e-0000-7000-8000-000000000005',
+  })
+  @IsOptional()
+  @IsUuidV7OrNullLiteral()
+  runId?: string;
+
+  @ApiPropertyOptional({
+    description:
       "Filter by artifact classification type ('document', 'code', 'file', 'structured')",
     example: 'document',
   })

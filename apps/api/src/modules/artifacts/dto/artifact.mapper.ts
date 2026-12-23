@@ -29,6 +29,7 @@ export interface ArtifactRow {
   readonly project_id: string | null;
   readonly chat_id: string | null;
   readonly agent_id: string | null;
+  readonly run_id: string | null;
   readonly title: string;
   readonly type: string;
   readonly mime_type: string | null;
@@ -63,6 +64,7 @@ export function mapArtifactRowToResponse(
     projectId: row.project_id ?? null,
     chatId: row.chat_id ?? null,
     agentId: row.agent_id ?? null,
+    runId: row.run_id ?? null,
     title: row.title,
     type: row.type,
     mimeType: row.mime_type ?? null,
@@ -108,6 +110,7 @@ export function mapCreateArtifactDtoToRow(
     project_id: dto.projectId ?? null,
     chat_id: dto.chatId ?? null,
     agent_id: dto.agentId ?? null,
+    run_id: dto.runId ?? null,
     title: dto.title,
     type: dto.type,
     mime_type: dto.mimeType ?? null,
@@ -199,6 +202,13 @@ export function applyArtifactUpdates(
     const nextAgent = dto.agentId ?? null;
     if (nextAgent !== existingRow.agent_id) {
       recordChange('agent_id', nextAgent);
+    }
+  }
+
+  if (dto.runId !== undefined) {
+    const nextRun = dto.runId ?? null;
+    if (nextRun !== existingRow.run_id) {
+      recordChange('run_id', nextRun);
     }
   }
 

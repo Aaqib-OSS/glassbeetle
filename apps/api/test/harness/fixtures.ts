@@ -484,6 +484,7 @@ export class TestFixtures {
       project_id: null,
       chat_id: null,
       agent_id: null,
+      run_id: null,
       title: 'Test Artifact',
       type: 'code',
       mime_type: 'text/markdown',
@@ -496,13 +497,14 @@ export class TestFixtures {
     };
 
     this.dbService.run(
-      `INSERT INTO artifacts (id, project_id, chat_id, agent_id, title, type, mime_type, content, file_path, version, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO artifacts (id, project_id, chat_id, agent_id, run_id, title, type, mime_type, content, file_path, version, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         row.id,
         row.project_id,
         row.chat_id,
         row.agent_id,
+        row.run_id,
         row.title,
         row.type,
         row.mime_type,

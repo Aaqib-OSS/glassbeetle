@@ -23,6 +23,7 @@ describe('ArtifactsController', () => {
     projectId: '018f3a9e-0000-7000-8000-000000000002',
     chatId: '018f3a9e-0000-7000-8000-000000000003',
     agentId: '018f3a9e-0000-7000-8000-000000000004',
+    runId: null,
     title: 'Test Artifact',
     type: 'document',
     mimeType: 'text/markdown',

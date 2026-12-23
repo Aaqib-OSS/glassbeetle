@@ -222,6 +222,15 @@ export class ArtifactsService {
       }
     }
 
+    if (query.runId !== undefined) {
+      if (query.runId === 'null' || query.runId === '') {
+        conditions.push('a.run_id IS NULL');
+      } else {
+        conditions.push('a.run_id = ?');
+        filterParams.push(query.runId);
+      }
+    }
+
     if (query.type !== undefined && query.type.trim() !== '') {
       conditions.push('a.type = ?');
       filterParams.push(query.type.trim());
@@ -251,7 +260,7 @@ export class ArtifactsService {
     });
 
     const rows = this.db.all<ArtifactRow>(
-      `SELECT a.id, a.project_id, a.chat_id, a.agent_id, a.title, a.type, a.mime_type, NULL as content, a.file_path, a.version, a.created_at, a.updated_at
+      `SELECT a.id, a.project_id, a.chat_id, a.agent_id, a.run_id, a.title, a.type, a.mime_type, NULL as content, a.file_path, a.version, a.created_at, a.updated_at
        FROM artifacts a ${whereClause} ${sqlFragment.clauseSql}`,
       [...filterParams, ...sqlFragment.params],
     );
@@ -274,7 +283,7 @@ export class ArtifactsService {
    */
   async findOne(id: string): Promise<ArtifactResponseDto> {
     const row = this.db.get<ArtifactRow>(
-      `SELECT a.id, a.project_id, a.chat_id, a.agent_id, a.title, a.type, a.mime_type, a.content, a.file_path, a.version, a.created_at, a.updated_at
+      `SELECT a.id, a.project_id, a.chat_id, a.agent_id, a.run_id, a.title, a.type, a.mime_type, a.content, a.file_path, a.version, a.created_at, a.updated_at
        FROM artifacts a WHERE a.id = ?`,
       [id],
     );
@@ -308,7 +317,7 @@ export class ArtifactsService {
    */
   async openContent(id: string): Promise<ArtifactContent> {
     const row = this.db.get<ArtifactRow>(
-      `SELECT a.id, a.project_id, a.chat_id, a.agent_id, a.title, a.type, a.mime_type, a.content, a.file_path, a.version, a.created_at, a.updated_at
+      `SELECT a.id, a.project_id, a.chat_id, a.agent_id, a.run_id, a.title, a.type, a.mime_type, a.content, a.file_path, a.version, a.created_at, a.updated_at
        FROM artifacts a WHERE a.id = ?`,
       [id],
     );
@@ -437,16 +446,30 @@ export class ArtifactsService {
         }
       }
 
+      if (dto.runId) {
+        const run = this.db.get<{ id: string }>(
+          'SELECT id FROM runs WHERE id = ?',
+          [dto.runId],
+        );
+        if (!run) {
+          throw new UnprocessableEntityException({
+            code: 'RUN_NOT_FOUND',
+            message: `Referenced runId "${dto.runId}" does not exist`,
+          });
+        }
+      }
+
       const row = mapCreateArtifactDtoToRow(dto);
 
       this.db.run(
-        `INSERT INTO artifacts (id, project_id, chat_id, agent_id, title, type, mime_type, content, file_path, version, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO artifacts (id, project_id, chat_id, agent_id, run_id, title, type, mime_type, content, file_path, version, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           row.id,
           row.project_id,
           row.chat_id,
           row.agent_id,
+          row.run_id,
           row.title,
           row.type,
           row.mime_type,
@@ -533,6 +556,19 @@ export class ArtifactsService {
         throw new UnprocessableEntityException({
           code: 'AGENT_NOT_FOUND',
           message: `Referenced agentId "${dto.agentId}" does not exist`,
+        });
+      }
+    }
+
+    if (dto.runId !== undefined && dto.runId !== null) {
+      const run = this.db.get<{ id: string }>(
+        'SELECT id FROM runs WHERE id = ?',
+        [dto.runId],
+      );
+      if (!run) {
+        throw new UnprocessableEntityException({
+          code: 'RUN_NOT_FOUND',
+          message: `Referenced runId "${dto.runId}" does not exist`,
         });
       }
     }

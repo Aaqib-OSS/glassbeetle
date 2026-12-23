@@ -35,6 +35,11 @@ import {
 } from '../runs/run-lifecycle.service.js';
 import { RunEventsService } from '../runs/run-events.service.js';
 import type { RunEventType } from '../runs/run-events.types.js';
+import { RunStepsService } from '../runs/run-steps.service.js';
+import type {
+  CompleteRunStepParams,
+  RunStepType,
+} from '../runs/run-steps.types.js';
 import type { RunInput, RunTarget } from '../runs/runs.types.js';
 import type {
   ProviderKind,
@@ -132,6 +137,7 @@ export class InferenceService {
   private readonly analytics: AnalyticsService;
   private readonly runLifecycle: RunLifecycleService;
   private readonly runEvents: RunEventsService;
+  private readonly runSteps: RunStepsService;
 
   constructor(
     private readonly db: DatabaseService,
@@ -143,11 +149,68 @@ export class InferenceService {
     @Optional() private readonly analyticsService?: AnalyticsService,
     @Optional() private readonly runLifecycleService?: RunLifecycleService,
     @Optional() private readonly runEventsService?: RunEventsService,
+    @Optional() private readonly runStepsService?: RunStepsService,
   ) {
     this.analytics = analyticsService ?? new AnalyticsService(db);
     this.runEvents = runEventsService ?? new RunEventsService(db);
+    this.runSteps = runStepsService ?? new RunStepsService(db);
     this.runLifecycle =
       runLifecycleService ?? new RunLifecycleService(db, this.runEvents);
+  }
+
+  /**
+   * Non-fatal wrapper for opening a structured run step outside any outer
+   * transaction (#486).
+   */
+  private startRunStep(
+    runId: string | undefined,
+    params: {
+      readonly type: RunStepType;
+      readonly parentStepId?: string | null;
+      readonly agentId?: string | null;
+      readonly modelId?: string | null;
+      readonly summary?: Record<string, unknown> | null;
+    },
+  ): string | null {
+    if (!runId) {
+      return null;
+    }
+    try {
+      return (
+        this.runSteps.startStep({
+          runId,
+          type: params.type,
+          parentStepId: params.parentStepId,
+          agentId: params.agentId,
+          modelId: params.modelId,
+          summary: params.summary,
+        })?.id ?? null
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Non-fatal failure starting run step for run ${runId}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return null;
+    }
+  }
+
+  /**
+   * Non-fatal wrapper for completing a structured run step (#486).
+   */
+  private finishRunStep(
+    stepId: string | null | undefined,
+    params: CompleteRunStepParams,
+  ): void {
+    if (!stepId) {
+      return;
+    }
+    try {
+      this.runSteps.completeStep(stepId, params);
+    } catch (error) {
+      this.logger.warn(
+        `Non-fatal failure completing run step ${stepId}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
   }
 
   /**
@@ -424,6 +487,18 @@ export class InferenceService {
       },
       options,
       async (runId) => {
+        const stepId = this.startRunStep(runId, {
+          type: 'completion',
+          agentId: agent.id,
+          modelId: model.id,
+          summary: {
+            chatId: chat.id,
+            providerId: provider.id,
+            modelIdentifier: model.model_identifier,
+            operation: 'completion',
+          },
+        });
+
         this.emitRunEvent(runId, 'agent.started', {
           agentId: agent.id,
           agentName: agent.name,
@@ -461,9 +536,30 @@ export class InferenceService {
             });
           }
 
-          if (!options?.signal?.aborted && !isAbortLikeRunError(normalized)) {
+          if (options?.signal?.aborted || isAbortLikeRunError(normalized)) {
+            this.finishRunStep(stepId, {
+              status: 'cancelled',
+              summary: {
+                chatId: chat.id,
+                providerId: provider.id,
+                modelIdentifier: model.model_identifier,
+                operation: 'completion',
+              },
+            });
+          } else {
             const { errorCode, errorMessage } =
               extractSafeRunFailure(normalized);
+            this.finishRunStep(stepId, {
+              status: 'failed',
+              summary: {
+                chatId: chat.id,
+                providerId: provider.id,
+                modelIdentifier: model.model_identifier,
+                operation: 'completion',
+                errorCode,
+                errorMessage,
+              },
+            });
             this.emitRunEvent(runId, 'error', {
               code: errorCode,
               message: errorMessage,
@@ -486,6 +582,22 @@ export class InferenceService {
           completionResponse,
           runId,
         );
+
+        this.finishRunStep(stepId, {
+          status: 'succeeded',
+          inputTokens: completionResponse.usage?.inputTokens ?? null,
+          outputTokens: completionResponse.usage?.outputTokens ?? null,
+          costUsd: null,
+          summary: {
+            chatId: chat.id,
+            messageId: reply.id,
+            sequence: reply.sequence,
+            providerId: provider.id,
+            modelIdentifier: model.model_identifier,
+            finishReason: completionResponse.finishReason ?? null,
+            operation: 'completion',
+          },
+        });
 
         this.emitRunEvent(runId, 'agent.completed', {
           agentId: agent.id,
@@ -715,6 +827,20 @@ export class InferenceService {
     // -----------------------------------------------------------------------
     // 7. Execute streaming generator
     // -----------------------------------------------------------------------
+    const stepId = this.startRunStep(runId, {
+      type: 'completion',
+      agentId: agent.id,
+      modelId: model.id,
+      summary: {
+        chatId: chat.id,
+        messageId: pendingRow.id,
+        sequence: pendingRow.sequence,
+        providerId: provider.id,
+        modelIdentifier: model.model_identifier,
+        operation: 'completion',
+      },
+    });
+
     this.emitRunEvent(runId, 'agent.started', {
       agentId: agent.id,
       agentName: agent.name,
@@ -795,6 +921,20 @@ export class InferenceService {
           accumulatedContent = 'Generation interrupted';
           flushPartial('error', null);
         }
+        this.finishRunStep(stepId, {
+          status: 'cancelled',
+          inputTokens: reportedUsage?.inputTokens ?? null,
+          outputTokens: reportedUsage?.outputTokens ?? null,
+          costUsd: null,
+          summary: {
+            chatId: chat.id,
+            messageId: pendingRow.id,
+            sequence: pendingRow.sequence,
+            providerId: provider.id,
+            modelIdentifier: model.model_identifier,
+            operation: 'completion',
+          },
+        });
         // Record usage for the aborted generation (#302)
         this.recordIncompleteChatCompletion({
           occurredAt: pendingRow!.created_at,
@@ -812,6 +952,21 @@ export class InferenceService {
 
       // Normal completion
       flushPartial('complete', reportedUsage?.outputTokens ?? null);
+
+      this.finishRunStep(stepId, {
+        status: 'succeeded',
+        inputTokens: reportedUsage?.inputTokens ?? null,
+        outputTokens: reportedUsage?.outputTokens ?? null,
+        costUsd: null,
+        summary: {
+          chatId: chat.id,
+          messageId: pendingRow.id,
+          sequence: pendingRow.sequence,
+          providerId: provider.id,
+          modelIdentifier: model.model_identifier,
+          operation: 'completion',
+        },
+      });
 
       this.emitRunEvent(runId, 'message.created', {
         messageId: pendingRow.id,
@@ -907,6 +1062,20 @@ export class InferenceService {
           accumulatedContent = 'Generation interrupted';
           flushPartial('error', null);
         }
+        this.finishRunStep(stepId, {
+          status: 'cancelled',
+          inputTokens: reportedUsage?.inputTokens ?? null,
+          outputTokens: reportedUsage?.outputTokens ?? null,
+          costUsd: null,
+          summary: {
+            chatId: chat.id,
+            messageId: pendingRow.id,
+            sequence: pendingRow.sequence,
+            providerId: provider.id,
+            modelIdentifier: model.model_identifier,
+            operation: 'completion',
+          },
+        });
         // Record usage for the aborted generation (#302)
         this.recordIncompleteChatCompletion({
           occurredAt: pendingRow!.created_at,
@@ -966,6 +1135,22 @@ export class InferenceService {
       });
 
       const streamErrorPayload = toStreamErrorPayload(normalizedError);
+      this.finishRunStep(stepId, {
+        status: 'failed',
+        inputTokens: reportedUsage?.inputTokens ?? null,
+        outputTokens: reportedUsage?.outputTokens ?? null,
+        costUsd: null,
+        summary: {
+          chatId: chat.id,
+          messageId: pendingRow.id,
+          sequence: pendingRow.sequence,
+          providerId: provider.id,
+          modelIdentifier: model.model_identifier,
+          operation: 'completion',
+          errorCode: streamErrorPayload.code,
+          errorMessage: streamErrorPayload.message,
+        },
+      });
       this.emitRunEvent(runId, 'error', {
         code: streamErrorPayload.code,
         message: streamErrorPayload.message,
@@ -1399,6 +1584,20 @@ export class InferenceService {
       modelIdentifier: model.model_identifier,
     });
 
+    const stepId = this.startRunStep(options?.runId, {
+      type: 'completion',
+      agentId: agent.id,
+      modelId: model.id,
+      summary: {
+        chatId: chat.id,
+        providerId: provider.id,
+        modelIdentifier: model.model_identifier,
+        role: member.role ?? null,
+        position: member.position ?? null,
+        operation: 'completion',
+      },
+    });
+
     this.emitRunEvent(options?.runId, 'agent.started', {
       agentId: agent.id,
       agentName: agent.name,
@@ -1434,8 +1633,33 @@ export class InferenceService {
         });
       }
 
-      if (!options?.signal?.aborted && !isAbortLikeRunError(normalized)) {
+      if (options?.signal?.aborted || isAbortLikeRunError(normalized)) {
+        this.finishRunStep(stepId, {
+          status: 'cancelled',
+          summary: {
+            chatId: chat.id,
+            providerId: provider.id,
+            modelIdentifier: model.model_identifier,
+            role: member.role ?? null,
+            position: member.position ?? null,
+            operation: 'completion',
+          },
+        });
+      } else {
         const { errorCode, errorMessage } = extractSafeRunFailure(normalized);
+        this.finishRunStep(stepId, {
+          status: 'failed',
+          summary: {
+            chatId: chat.id,
+            providerId: provider.id,
+            modelIdentifier: model.model_identifier,
+            role: member.role ?? null,
+            position: member.position ?? null,
+            operation: 'completion',
+            errorCode,
+            errorMessage,
+          },
+        });
         this.emitRunEvent(options?.runId, 'error', {
           code: errorCode,
           message: errorMessage,
@@ -1458,6 +1682,24 @@ export class InferenceService {
       },
       options?.runId,
     );
+
+    this.finishRunStep(stepId, {
+      status: 'succeeded',
+      inputTokens: completionResponse.usage?.inputTokens ?? null,
+      outputTokens: completionResponse.usage?.outputTokens ?? null,
+      costUsd: null,
+      summary: {
+        chatId: chat.id,
+        messageId: reply.id,
+        sequence: reply.sequence,
+        providerId: provider.id,
+        modelIdentifier: model.model_identifier,
+        role: member.role ?? null,
+        position: member.position ?? null,
+        finishReason: completionResponse.finishReason ?? null,
+        operation: 'completion',
+      },
+    });
 
     this.emitRunEvent(options?.runId, 'agent.completed', {
       agentId: agent.id,
@@ -2121,6 +2363,22 @@ When the task is complete and no further response is needed, end with:
       modelIdentifier: model.model_identifier,
     });
 
+    const stepId = this.startRunStep(options?.runId, {
+      type: 'completion',
+      agentId: agent.id,
+      modelId: model.id,
+      summary: {
+        chatId: chat.id,
+        messageId: pendingRow.id,
+        sequence: pendingRow.sequence,
+        providerId: provider.id,
+        modelIdentifier: model.model_identifier,
+        role: member.role ?? null,
+        position: member.position ?? null,
+        operation: 'completion',
+      },
+    });
+
     this.emitRunEvent(options?.runId, 'agent.started', {
       agentId: agent.id,
       agentName: agent.name,
@@ -2203,6 +2461,22 @@ When the task is complete and no further response is needed, end with:
         accumulatedContent = 'Generation interrupted';
         flushPartial('error', null);
       }
+      this.finishRunStep(stepId, {
+        status: 'cancelled',
+        inputTokens: reportedUsage?.inputTokens ?? null,
+        outputTokens: reportedUsage?.outputTokens ?? null,
+        costUsd: null,
+        summary: {
+          chatId: chat.id,
+          messageId: pendingRow.id,
+          sequence: pendingRow.sequence,
+          providerId: provider.id,
+          modelIdentifier: model.model_identifier,
+          role: member.role ?? null,
+          position: member.position ?? null,
+          operation: 'completion',
+        },
+      });
       // Record usage for the aborted generation (#302)
       this.recordIncompleteChatCompletion({
         occurredAt: pendingRow.created_at,
@@ -2268,6 +2542,24 @@ When the task is complete and no further response is needed, end with:
       });
 
       const streamErrorPayload = toStreamErrorPayload(normalizedError);
+      this.finishRunStep(stepId, {
+        status: 'failed',
+        inputTokens: reportedUsage?.inputTokens ?? null,
+        outputTokens: reportedUsage?.outputTokens ?? null,
+        costUsd: null,
+        summary: {
+          chatId: chat.id,
+          messageId: pendingRow.id,
+          sequence: pendingRow.sequence,
+          providerId: provider.id,
+          modelIdentifier: model.model_identifier,
+          role: member.role ?? null,
+          position: member.position ?? null,
+          operation: 'completion',
+          errorCode: streamErrorPayload.code,
+          errorMessage: streamErrorPayload.message,
+        },
+      });
       this.emitRunEvent(options?.runId, 'error', {
         code: streamErrorPayload.code,
         message: streamErrorPayload.message,
@@ -2294,6 +2586,23 @@ When the task is complete and no further response is needed, end with:
     }
 
     flushPartial('complete', reportedUsage?.outputTokens ?? null);
+
+    this.finishRunStep(stepId, {
+      status: 'succeeded',
+      inputTokens: reportedUsage?.inputTokens ?? null,
+      outputTokens: reportedUsage?.outputTokens ?? null,
+      costUsd: null,
+      summary: {
+        chatId: chat.id,
+        messageId: pendingRow.id,
+        sequence: pendingRow.sequence,
+        providerId: provider.id,
+        modelIdentifier: model.model_identifier,
+        role: member.role ?? null,
+        position: member.position ?? null,
+        operation: 'completion',
+      },
+    });
 
     this.emitRunEvent(options?.runId, 'message.created', {
       messageId: pendingRow.id,
@@ -2931,6 +3240,18 @@ When the task is complete and no further response is needed, end with:
       },
       options,
       async (runId) => {
+        const stepId = this.startRunStep(runId, {
+          type: 'completion',
+          agentId: agent.id,
+          modelId: model.id,
+          summary: {
+            chatId: chat.id,
+            providerId: provider.id,
+            modelIdentifier: model.model_identifier,
+            operation: 'compaction',
+          },
+        });
+
         this.emitRunEvent(runId, 'agent.started', {
           agentId: agent.id,
           agentName: agent.name,
@@ -2967,9 +3288,30 @@ When the task is complete and no further response is needed, end with:
             });
           }
 
-          if (!options?.signal?.aborted && !isAbortLikeRunError(normalized)) {
+          if (options?.signal?.aborted || isAbortLikeRunError(normalized)) {
+            this.finishRunStep(stepId, {
+              status: 'cancelled',
+              summary: {
+                chatId: chat.id,
+                providerId: provider.id,
+                modelIdentifier: model.model_identifier,
+                operation: 'compaction',
+              },
+            });
+          } else {
             const { errorCode, errorMessage } =
               extractSafeRunFailure(normalized);
+            this.finishRunStep(stepId, {
+              status: 'failed',
+              summary: {
+                chatId: chat.id,
+                providerId: provider.id,
+                modelIdentifier: model.model_identifier,
+                operation: 'compaction',
+                errorCode,
+                errorMessage,
+              },
+            });
             this.emitRunEvent(runId, 'error', {
               code: errorCode,
               message: errorMessage,
@@ -2995,6 +3337,20 @@ When the task is complete and no further response is needed, end with:
              WHERE id = ?`,
             [newSummary, newCompactedBeforeSequence, now, chat.id],
           );
+        });
+
+        this.finishRunStep(stepId, {
+          status: 'succeeded',
+          inputTokens: completionResponse.usage?.inputTokens ?? null,
+          outputTokens: completionResponse.usage?.outputTokens ?? null,
+          costUsd: null,
+          summary: {
+            chatId: chat.id,
+            providerId: provider.id,
+            modelIdentifier: model.model_identifier,
+            operation: 'compaction',
+            compactedBeforeSequence: newCompactedBeforeSequence,
+          },
         });
 
         this.emitRunEvent(runId, 'agent.completed', {
