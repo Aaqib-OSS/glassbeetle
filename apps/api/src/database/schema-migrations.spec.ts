@@ -58,6 +58,7 @@ describe('runMigrations', () => {
     'spend_budget',
     'artifact_versions',
     'runs',
+    'run_steps',
     'run_events',
   ])('creates %s on a fresh database', (table) => {
     runMigrations(db);

@@ -43,10 +43,11 @@ export const MIGRATION_FILE_SEQUENCE = [
   'chats/chats.sql',
   'chats/messages.sql',
   'memory/shared_memories.sql',
+  'runs/runs.sql',
+  'runs/run_steps.sql',
+  'runs/run_events.sql',
   'artifacts/artifacts.sql',
   'artifacts/artifact_versions.sql',
-  'runs/runs.sql',
-  'runs/run_events.sql',
   'analytics/usage_events.sql',
   'backups/backups.sql',
   'backups/backup_policy.sql',
@@ -209,6 +210,7 @@ const FALLBACK_SQL: Record<string, string> = {
     project_id   TEXT REFERENCES projects(id) ON DELETE SET NULL,
     chat_id      TEXT REFERENCES chats(id) ON DELETE SET NULL,
     agent_id     TEXT REFERENCES agents(id) ON DELETE SET NULL,
+    run_id       TEXT REFERENCES runs(id) ON DELETE SET NULL,
     title        TEXT NOT NULL,
     type         TEXT NOT NULL,
     mime_type    TEXT,
@@ -247,6 +249,25 @@ const FALLBACK_SQL: Record<string, string> = {
     error_message TEXT,
     created_at    TEXT NOT NULL,
     updated_at    TEXT NOT NULL
+);`,
+  'runs/run_steps.sql': `CREATE TABLE run_steps (
+    id             TEXT PRIMARY KEY,
+    run_id         TEXT NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
+    sequence       INTEGER NOT NULL,
+    parent_step_id TEXT REFERENCES run_steps(id) ON DELETE SET NULL,
+    agent_id       TEXT REFERENCES agents(id) ON DELETE SET NULL,
+    model_id       TEXT REFERENCES models(id) ON DELETE SET NULL,
+    type           TEXT NOT NULL CHECK (type IN ('completion', 'delegation', 'tool_call')),
+    status         TEXT NOT NULL CHECK (status IN ('running', 'succeeded', 'failed', 'cancelled')),
+    started_at     TEXT NOT NULL,
+    ended_at       TEXT,
+    input_tokens   INTEGER,
+    output_tokens  INTEGER,
+    cost_usd       REAL,
+    summary        TEXT,
+    created_at     TEXT NOT NULL,
+    updated_at     TEXT NOT NULL,
+    UNIQUE (run_id, sequence)
 );`,
   'runs/run_events.sql': `CREATE TABLE run_events (
     id          TEXT PRIMARY KEY,
@@ -326,11 +347,15 @@ CREATE INDEX idx_messages_chat_id_sequence ON messages(chat_id, sequence);`,
   'artifacts/index.sql': `CREATE INDEX idx_artifacts_project_id ON artifacts(project_id);
 CREATE INDEX idx_artifacts_chat_id ON artifacts(chat_id);
 CREATE INDEX idx_artifacts_agent_id ON artifacts(agent_id);
+CREATE INDEX idx_artifacts_run_id ON artifacts(run_id);
 CREATE INDEX idx_artifact_versions_artifact_id ON artifact_versions(artifact_id, version DESC);`,
   'runs/index.sql': `CREATE INDEX idx_runs_status ON runs(status);
 CREATE INDEX idx_runs_target ON runs(target_type, target_id);
 CREATE INDEX idx_runs_project_id ON runs(project_id);
 CREATE INDEX idx_runs_chat_id ON runs(chat_id);
+CREATE INDEX idx_run_steps_run_id_sequence ON run_steps(run_id, sequence);
+CREATE INDEX idx_run_steps_parent_step_id ON run_steps(parent_step_id);
+CREATE INDEX idx_run_steps_agent_id ON run_steps(agent_id);
 CREATE INDEX idx_run_events_run_id_sequence ON run_events(run_id, sequence);
 CREATE INDEX idx_run_events_type ON run_events(type);
 CREATE INDEX idx_run_events_occurred_at ON run_events(occurred_at);`,
@@ -568,6 +593,33 @@ CREATE INDEX IF NOT EXISTS idx_usage_events_run_id ON usage_events(run_id);`,
 CREATE INDEX IF NOT EXISTS idx_run_events_run_id_sequence ON run_events(run_id, sequence);
 CREATE INDEX IF NOT EXISTS idx_run_events_type ON run_events(type);
 CREATE INDEX IF NOT EXISTS idx_run_events_occurred_at ON run_events(occurred_at);`,
+  },
+  {
+    name: '010_run_steps_and_artifact_run_id',
+    sql: `CREATE TABLE IF NOT EXISTS run_steps (
+    id             TEXT PRIMARY KEY,
+    run_id         TEXT NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
+    sequence       INTEGER NOT NULL,
+    parent_step_id TEXT REFERENCES run_steps(id) ON DELETE SET NULL,
+    agent_id       TEXT REFERENCES agents(id) ON DELETE SET NULL,
+    model_id       TEXT REFERENCES models(id) ON DELETE SET NULL,
+    type           TEXT NOT NULL CHECK (type IN ('completion', 'delegation', 'tool_call')),
+    status         TEXT NOT NULL CHECK (status IN ('running', 'succeeded', 'failed', 'cancelled')),
+    started_at     TEXT NOT NULL,
+    ended_at       TEXT,
+    input_tokens   INTEGER,
+    output_tokens  INTEGER,
+    cost_usd       REAL,
+    summary        TEXT,
+    created_at     TEXT NOT NULL,
+    updated_at     TEXT NOT NULL,
+    UNIQUE (run_id, sequence)
+);
+CREATE INDEX IF NOT EXISTS idx_run_steps_run_id_sequence ON run_steps(run_id, sequence);
+CREATE INDEX IF NOT EXISTS idx_run_steps_parent_step_id ON run_steps(parent_step_id);
+CREATE INDEX IF NOT EXISTS idx_run_steps_agent_id ON run_steps(agent_id);
+ALTER TABLE artifacts ADD COLUMN run_id TEXT REFERENCES runs(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS idx_artifacts_run_id ON artifacts(run_id);`,
   },
 ];
 

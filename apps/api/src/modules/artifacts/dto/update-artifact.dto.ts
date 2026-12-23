@@ -147,4 +147,18 @@ export class UpdateArtifactDto extends PartialType(CreateArtifactDto) {
   @IsUUID('7', { message: 'agentId must be a UUIDv7' })
   @IsOptional()
   override agentId?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    description: 'Run ID assignment (explicit null unassigns the run)',
+    example: '018f3a9e-0000-7000-8000-000000000005',
+    nullable: true,
+  })
+  @ValidateIf((_o, v) => v !== undefined && v !== null)
+  @Transform(trimString)
+  @IsString({ message: 'runId must be a string' })
+  @IsNotEmpty({ message: 'runId must not be empty' })
+  @IsUUID('7', { message: 'runId must be a UUIDv7' })
+  @IsOptional()
+  override runId?: string | null;
 }

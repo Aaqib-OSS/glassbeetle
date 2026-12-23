@@ -147,6 +147,21 @@ export class CreateArtifactDto {
   @IsUUID('7', { message: 'agentId must be a UUIDv7' })
   agentId?: string | null;
 
+  @ApiPropertyOptional({
+    type: String,
+    description:
+      'Identifier of the run that produced this artifact (or null if unassigned)',
+    example: '018f3a9e-0000-7000-8000-000000000005',
+    nullable: true,
+  })
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== undefined && v !== null)
+  @Transform(trimString)
+  @IsString({ message: 'runId must be a string' })
+  @IsNotEmpty({ message: 'runId must not be empty' })
+  @IsUUID('7', { message: 'runId must be a UUIDv7' })
+  runId?: string | null;
+
   @ContentOrFilePathXor()
   protected readonly _contentXorFilePathRule?: unknown;
 

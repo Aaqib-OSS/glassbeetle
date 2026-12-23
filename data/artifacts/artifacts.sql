@@ -3,6 +3,7 @@ CREATE TABLE artifacts (
     project_id   TEXT REFERENCES projects(id) ON DELETE SET NULL,
     chat_id      TEXT REFERENCES chats(id) ON DELETE SET NULL,
     agent_id     TEXT REFERENCES agents(id) ON DELETE SET NULL,
+    run_id       TEXT REFERENCES runs(id) ON DELETE SET NULL,
     title        TEXT NOT NULL,
     type         TEXT NOT NULL,                  -- e. g. 'document', 'code', 'file', 'structured'
     mime_type    TEXT,

@@ -49,6 +49,15 @@ export class ArtifactResponseDto {
   readonly agentId!: string | null;
 
   @ApiProperty({
+    type: String,
+    description:
+      'Identifier of the run that produced the artifact (null if unassigned or after the run is deleted)',
+    example: '018f3a9e-0000-7000-8000-000000000005',
+    nullable: true,
+  })
+  readonly runId!: string | null;
+
+  @ApiProperty({
     description: 'Display title of the artifact',
     example: 'Architecture Diagram & Specification',
   })
