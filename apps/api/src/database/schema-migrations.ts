@@ -46,6 +46,8 @@ export const MIGRATION_FILE_SEQUENCE = [
   'runs/runs.sql',
   'runs/run_steps.sql',
   'runs/run_events.sql',
+  'tasks/tasks.sql',
+  'tasks/task_dependencies.sql',
   'artifacts/artifacts.sql',
   'artifacts/artifact_versions.sql',
   'analytics/usage_events.sql',
@@ -60,6 +62,7 @@ export const MIGRATION_FILE_SEQUENCE = [
   'chats/index.sql',
   'artifacts/index.sql',
   'runs/index.sql',
+  'tasks/index.sql',
   'analytics/index.sql',
 ];
 
@@ -281,6 +284,30 @@ const FALLBACK_SQL: Record<string, string> = {
     payload     TEXT NOT NULL,
     UNIQUE (run_id, sequence)
 );`,
+  'tasks/tasks.sql': `CREATE TABLE tasks (
+    id                  TEXT PRIMARY KEY,
+    run_id              TEXT REFERENCES runs(id) ON DELETE SET NULL,
+    parent_task_id      TEXT REFERENCES tasks(id) ON DELETE CASCADE,
+    title               TEXT NOT NULL,
+    description         TEXT,
+    status              TEXT NOT NULL DEFAULT 'pending' CHECK (status IN (
+                            'pending', 'claimed', 'in_progress', 'blocked',
+                            'completed', 'failed', 'cancelled'
+                        )),
+    assigned_agent_id   TEXT REFERENCES agents(id) ON DELETE SET NULL,
+    created_by_agent_id TEXT REFERENCES agents(id) ON DELETE SET NULL,
+    result              TEXT,
+    error_message       TEXT,
+    created_at          TEXT NOT NULL,
+    updated_at          TEXT NOT NULL
+);`,
+  'tasks/task_dependencies.sql': `CREATE TABLE task_dependencies (
+    task_id            TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    depends_on_task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    created_at         TEXT NOT NULL,
+    PRIMARY KEY (task_id, depends_on_task_id),
+    CHECK (task_id != depends_on_task_id)
+);`,
   'analytics/usage_events.sql': `CREATE TABLE usage_events (
     id            TEXT PRIMARY KEY,
     occurred_at   TEXT NOT NULL,
@@ -359,6 +386,11 @@ CREATE INDEX idx_run_steps_agent_id ON run_steps(agent_id);
 CREATE INDEX idx_run_events_run_id_sequence ON run_events(run_id, sequence);
 CREATE INDEX idx_run_events_type ON run_events(type);
 CREATE INDEX idx_run_events_occurred_at ON run_events(occurred_at);`,
+  'tasks/index.sql': `CREATE INDEX idx_tasks_run_id ON tasks(run_id);
+CREATE INDEX idx_tasks_parent_task_id ON tasks(parent_task_id);
+CREATE INDEX idx_tasks_status ON tasks(status);
+CREATE INDEX idx_tasks_assigned_agent_id ON tasks(assigned_agent_id);
+CREATE INDEX idx_task_dependencies_depends_on ON task_dependencies(depends_on_task_id);`,
   'analytics/index.sql': `CREATE INDEX idx_usage_events_occurred_at ON usage_events(occurred_at);
 CREATE INDEX idx_usage_events_agent_id ON usage_events(agent_id);
 CREATE INDEX idx_usage_events_provider_id ON usage_events(provider_id);
@@ -620,6 +652,38 @@ CREATE INDEX IF NOT EXISTS idx_run_steps_parent_step_id ON run_steps(parent_step
 CREATE INDEX IF NOT EXISTS idx_run_steps_agent_id ON run_steps(agent_id);
 ALTER TABLE artifacts ADD COLUMN run_id TEXT REFERENCES runs(id) ON DELETE SET NULL;
 CREATE INDEX IF NOT EXISTS idx_artifacts_run_id ON artifacts(run_id);`,
+  },
+  {
+    name: '011_tasks',
+    sql: `CREATE TABLE IF NOT EXISTS tasks (
+    id                  TEXT PRIMARY KEY,
+    run_id              TEXT REFERENCES runs(id) ON DELETE SET NULL,
+    parent_task_id      TEXT REFERENCES tasks(id) ON DELETE CASCADE,
+    title               TEXT NOT NULL,
+    description         TEXT,
+    status              TEXT NOT NULL DEFAULT 'pending' CHECK (status IN (
+                            'pending', 'claimed', 'in_progress', 'blocked',
+                            'completed', 'failed', 'cancelled'
+                        )),
+    assigned_agent_id   TEXT REFERENCES agents(id) ON DELETE SET NULL,
+    created_by_agent_id TEXT REFERENCES agents(id) ON DELETE SET NULL,
+    result              TEXT,
+    error_message       TEXT,
+    created_at          TEXT NOT NULL,
+    updated_at          TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS task_dependencies (
+    task_id            TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    depends_on_task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    created_at         TEXT NOT NULL,
+    PRIMARY KEY (task_id, depends_on_task_id),
+    CHECK (task_id != depends_on_task_id)
+);
+CREATE INDEX IF NOT EXISTS idx_tasks_run_id ON tasks(run_id);
+CREATE INDEX IF NOT EXISTS idx_tasks_parent_task_id ON tasks(parent_task_id);
+CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);
+CREATE INDEX IF NOT EXISTS idx_tasks_assigned_agent_id ON tasks(assigned_agent_id);
+CREATE INDEX IF NOT EXISTS idx_task_dependencies_depends_on ON task_dependencies(depends_on_task_id);`,
   },
 ];
 

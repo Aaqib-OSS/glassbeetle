@@ -59,6 +59,8 @@ describe('DatabaseService', () => {
         'runs',
         'run_steps',
         'run_events',
+        'tasks',
+        'task_dependencies',
         'usage_events',
         'backups',
         'backup_policy',
@@ -104,6 +106,11 @@ describe('DatabaseService', () => {
         'idx_run_events_run_id_sequence',
         'idx_run_events_type',
         'idx_run_events_occurred_at',
+        'idx_tasks_run_id',
+        'idx_tasks_parent_task_id',
+        'idx_tasks_status',
+        'idx_tasks_assigned_agent_id',
+        'idx_task_dependencies_depends_on',
       ]),
     );
   });
