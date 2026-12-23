@@ -3,6 +3,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { newId } from '../../common/persistence/identifiers.js';
 import { serializeJsonColumn } from '../../common/persistence/row-mapping.js';
@@ -14,6 +15,8 @@ import {
   redactSecrets,
 } from '../../model-adapters/errors/index.js';
 import { type RunResponseDto, mapRunRowToResponse } from './dto/index.js';
+import { RunEventsService } from './run-events.service.js';
+import type { RunEventType } from './run-events.types.js';
 import {
   type RunInput,
   type RunRow,
@@ -112,8 +115,14 @@ export function extractSafeRunFailure(error: unknown): {
 @Injectable()
 export class RunLifecycleService {
   private readonly logger = new Logger(RunLifecycleService.name);
+  private readonly events: RunEventsService;
 
-  constructor(private readonly db: DatabaseService) {}
+  constructor(
+    private readonly db: DatabaseService,
+    @Optional() runEvents?: RunEventsService,
+  ) {
+    this.events = runEvents ?? new RunEventsService(db);
+  }
 
   /**
    * Inserts a new run row in `queued` state.
@@ -155,19 +164,29 @@ export class RunLifecycleService {
   /**
    * Opens a new run for immediate in-process execution (`queued -> running`),
    * obeying the status machine while setting `startedAt` atomically.
+   *
+   * The `run.started` event is appended *after* the transaction commits so an
+   * event-log write failure can never roll back the run creation (#249, #485).
    */
   openRunning(params: CreateRunRowParams): RunResponseDto {
-    return this.db.transaction(() => {
+    const running = this.db.transaction(() => {
       const queued = this.createQueued(params);
-      return this.transitionStatus(queued.id, 'running', {
+      return this.performTransition(queued.id, 'running', {
         startedAt: queued.createdAt,
       });
     });
+
+    this.emitLifecycleEvent(running);
+    return running;
   }
 
   /**
    * Transitions a run to a new status after validating the transition against
    * the run status machine.
+   *
+   * Emits the corresponding lifecycle event (`run.started`, `run.completed`,
+   * `run.failed`, or `run.cancelled`) *after* the transaction commits so an
+   * event write failure can never roll back the status transition.
    *
    * @throws NotFoundException (`RUN_NOT_FOUND`) when the run does not exist.
    * @throws ConflictException (`INVALID_RUN_TRANSITION`) when the transition is disallowed.
@@ -177,56 +196,119 @@ export class RunLifecycleService {
     to: RunStatus,
     patch: RunTransitionPatch = {},
   ): RunResponseDto {
-    const updatedRow = this.db.transaction(() => {
-      const current = this.getRowOrThrow(runId);
-      assertValidRunTransition(runId, current.status, to);
+    const updated = this.db.transaction(() =>
+      this.performTransition(runId, to, patch),
+    );
+    this.emitLifecycleEvent(updated);
+    return updated;
+  }
 
-      const now = nowIso();
-      const startedAt =
-        patch.startedAt !== undefined ? patch.startedAt : current.started_at;
-      const endedAt =
-        patch.endedAt !== undefined ? patch.endedAt : current.ended_at;
-      const errorCode =
-        patch.errorCode !== undefined ? patch.errorCode : current.error_code;
-      const errorMessage =
-        patch.errorMessage !== undefined
-          ? patch.errorMessage
-          : current.error_message;
-      const chatId =
-        patch.chatId !== undefined ? patch.chatId : current.chat_id;
+  private performTransition(
+    runId: string,
+    to: RunStatus,
+    patch: RunTransitionPatch = {},
+  ): RunResponseDto {
+    const current = this.getRowOrThrow(runId);
+    assertValidRunTransition(runId, current.status, to);
 
-      const result = this.db.run(
-        `UPDATE runs
-         SET status = ?,
-             started_at = ?,
-             ended_at = ?,
-             error_code = ?,
-             error_message = ?,
-             chat_id = ?,
-             updated_at = ?
-         WHERE id = ? AND status = ?`,
-        [
-          to,
-          startedAt,
-          endedAt,
-          errorCode,
-          errorMessage,
-          chatId,
-          now,
-          runId,
-          current.status,
-        ],
+    const now = nowIso();
+    const startedAt =
+      patch.startedAt !== undefined ? patch.startedAt : current.started_at;
+    const endedAt =
+      patch.endedAt !== undefined ? patch.endedAt : current.ended_at;
+    const errorCode =
+      patch.errorCode !== undefined ? patch.errorCode : current.error_code;
+    const errorMessage =
+      patch.errorMessage !== undefined
+        ? patch.errorMessage
+        : current.error_message;
+    const chatId = patch.chatId !== undefined ? patch.chatId : current.chat_id;
+
+    const result = this.db.run(
+      `UPDATE runs
+       SET status = ?,
+           started_at = ?,
+           ended_at = ?,
+           error_code = ?,
+           error_message = ?,
+           chat_id = ?,
+           updated_at = ?
+       WHERE id = ? AND status = ?`,
+      [
+        to,
+        startedAt,
+        endedAt,
+        errorCode,
+        errorMessage,
+        chatId,
+        now,
+        runId,
+        current.status,
+      ],
+    );
+
+    if (result.changes !== 1) {
+      const latest = this.getRowOrThrow(runId);
+      assertValidRunTransition(runId, latest.status, to);
+    }
+
+    return mapRunRowToResponse(this.getRowOrThrow(runId));
+  }
+
+  private emitLifecycleEvent(run: RunResponseDto): void {
+    let type: RunEventType | null = null;
+    let payload: Record<string, unknown> = {};
+
+    switch (run.status) {
+      case 'running':
+        type = 'run.started';
+        payload = {
+          targetType: run.target.type,
+          targetId: run.target.id,
+          chatId: run.chatId,
+          projectId: run.projectId,
+          ...(run.input.operation !== undefined
+            ? { operation: run.input.operation }
+            : {}),
+        };
+        break;
+      case 'succeeded':
+        type = 'run.completed';
+        payload = {
+          chatId: run.chatId,
+          startedAt: run.startedAt,
+          endedAt: run.endedAt,
+        };
+        break;
+      case 'failed':
+        type = 'run.failed';
+        payload = {
+          chatId: run.chatId,
+          errorCode: run.errorCode,
+          errorMessage: run.errorMessage,
+          startedAt: run.startedAt,
+          endedAt: run.endedAt,
+        };
+        break;
+      case 'cancelled':
+        type = 'run.cancelled';
+        payload = {
+          chatId: run.chatId,
+          startedAt: run.startedAt,
+          endedAt: run.endedAt,
+        };
+        break;
+      default:
+        return;
+    }
+
+    try {
+      this.events.append(run.id, type, payload);
+    } catch (error) {
+      this.logger.warn(
+        `Non-fatal failure emitting lifecycle event "${type}" for run ${run.id}: ${error instanceof Error ? error.message : String(error)}`,
       );
-
-      if (result.changes !== 1) {
-        const latest = this.getRowOrThrow(runId);
-        assertValidRunTransition(runId, latest.status, to);
-      }
-
-      return this.getRowOrThrow(runId);
-    });
-
-    return mapRunRowToResponse(updatedRow);
+    }
   }
 
   /**

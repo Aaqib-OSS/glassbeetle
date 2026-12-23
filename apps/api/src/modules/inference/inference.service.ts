@@ -30,8 +30,11 @@ import { AnalyticsService } from '../analytics/analytics.service.js';
 import { CredentialsService } from '../providers/credentials/credentials.service.js';
 import {
   RunLifecycleService,
+  extractSafeRunFailure,
   isAbortLikeRunError,
 } from '../runs/run-lifecycle.service.js';
+import { RunEventsService } from '../runs/run-events.service.js';
+import type { RunEventType } from '../runs/run-events.types.js';
 import type { RunInput, RunTarget } from '../runs/runs.types.js';
 import type {
   ProviderKind,
@@ -128,6 +131,7 @@ export class InferenceService {
   private readonly logger = new Logger(InferenceService.name);
   private readonly analytics: AnalyticsService;
   private readonly runLifecycle: RunLifecycleService;
+  private readonly runEvents: RunEventsService;
 
   constructor(
     private readonly db: DatabaseService,
@@ -138,9 +142,33 @@ export class InferenceService {
     ),
     @Optional() private readonly analyticsService?: AnalyticsService,
     @Optional() private readonly runLifecycleService?: RunLifecycleService,
+    @Optional() private readonly runEventsService?: RunEventsService,
   ) {
     this.analytics = analyticsService ?? new AnalyticsService(db);
-    this.runLifecycle = runLifecycleService ?? new RunLifecycleService(db);
+    this.runEvents = runEventsService ?? new RunEventsService(db);
+    this.runLifecycle =
+      runLifecycleService ?? new RunLifecycleService(db, this.runEvents);
+  }
+
+  /**
+   * Non-fatal wrapper for appending a run event outside any outer transaction.
+   * Ensures a failing event write can never fail or roll back the run (#249, #485).
+   */
+  private emitRunEvent(
+    runId: string | undefined,
+    type: RunEventType,
+    payload: Record<string, unknown>,
+  ): void {
+    if (!runId) {
+      return;
+    }
+    try {
+      this.runEvents.append(runId, type, payload);
+    } catch (error) {
+      this.logger.warn(
+        `Non-fatal failure emitting run event "${type}" for run ${runId}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
   }
 
   private resolveChatRunTarget(chat: ChatRow): RunTarget {
@@ -396,6 +424,14 @@ export class InferenceService {
       },
       options,
       async (runId) => {
+        this.emitRunEvent(runId, 'agent.started', {
+          agentId: agent.id,
+          agentName: agent.name,
+          modelId: model.id,
+          providerId: provider.id,
+          chatId: chat.id,
+        });
+
         let completionResponse: CompletionResponse;
         try {
           completionResponse = await adapter.complete(completionRequest, {
@@ -403,6 +439,7 @@ export class InferenceService {
           });
         } catch (error: unknown) {
           // Re-throw ModelAdapterError directly, ensuring any decrypted API key is redacted
+          let normalized: unknown;
           if (error instanceof ModelAdapterError) {
             if (apiKey) {
               error.message = redactSecrets(error.message, [apiKey]);
@@ -413,22 +450,35 @@ export class InferenceService {
                 );
               }
             }
-            throw error;
+            normalized = error;
+          } else {
+            // Normalise unexpected errors, redacting any API key present in cause/message
+            normalized = normalizeProviderError({
+              providerKind: provider.kind,
+              model: model.model_identifier,
+              cause: error,
+              knownSecrets: apiKey ? [apiKey] : undefined,
+            });
           }
 
-          // Normalise unexpected errors, redacting any API key present in cause/message
-          throw normalizeProviderError({
-            providerKind: provider.kind,
-            model: model.model_identifier,
-            cause: error,
-            knownSecrets: apiKey ? [apiKey] : undefined,
-          });
+          if (!options?.signal?.aborted && !isAbortLikeRunError(normalized)) {
+            const { errorCode, errorMessage } =
+              extractSafeRunFailure(normalized);
+            this.emitRunEvent(runId, 'error', {
+              code: errorCode,
+              message: errorMessage,
+              agentId: agent.id,
+              chatId: chat.id,
+            });
+          }
+
+          throw normalized;
         }
 
         // -----------------------------------------------------------------------
         // 5. Persist assistant reply with atomic sequence assignment
         // -----------------------------------------------------------------------
-        return this.persistAssistantReply(
+        const reply = this.persistAssistantReply(
           chat,
           agent,
           provider,
@@ -436,6 +486,18 @@ export class InferenceService {
           completionResponse,
           runId,
         );
+
+        this.emitRunEvent(runId, 'agent.completed', {
+          agentId: agent.id,
+          agentName: agent.name,
+          modelId: model.id,
+          providerId: provider.id,
+          chatId: chat.id,
+          messageId: reply.id,
+          usage: reply.usage ?? null,
+        });
+
+        return reply;
       },
     );
   }
@@ -653,6 +715,14 @@ export class InferenceService {
     // -----------------------------------------------------------------------
     // 7. Execute streaming generator
     // -----------------------------------------------------------------------
+    this.emitRunEvent(runId, 'agent.started', {
+      agentId: agent.id,
+      agentName: agent.name,
+      modelId: model.id,
+      providerId: provider.id,
+      chatId: chat.id,
+    });
+
     try {
       const stream = adapter.stream(completionRequest, {
         signal: options?.signal,
@@ -742,6 +812,24 @@ export class InferenceService {
 
       // Normal completion
       flushPartial('complete', reportedUsage?.outputTokens ?? null);
+
+      this.emitRunEvent(runId, 'message.created', {
+        messageId: pendingRow.id,
+        chatId: chat.id,
+        sequence: pendingRow.sequence,
+        role: 'assistant',
+        agentId: agent.id,
+      });
+
+      this.emitRunEvent(runId, 'agent.completed', {
+        agentId: agent.id,
+        agentName: agent.name,
+        modelId: model.id,
+        providerId: provider.id,
+        chatId: chat.id,
+        messageId: pendingRow.id,
+        usage: reportedUsage ?? null,
+      });
 
       // Record usage event
       const finalInputTokens = reportedUsage?.inputTokens ?? null;
@@ -877,9 +965,17 @@ export class InferenceService {
         logLabel: 'streaming error',
       });
 
+      const streamErrorPayload = toStreamErrorPayload(normalizedError);
+      this.emitRunEvent(runId, 'error', {
+        code: streamErrorPayload.code,
+        message: streamErrorPayload.message,
+        agentId: agent.id,
+        chatId: chat.id,
+      });
+
       yield {
         type: 'error',
-        data: toStreamErrorPayload(normalizedError),
+        data: streamErrorPayload,
       };
 
       yield {
@@ -1303,12 +1399,21 @@ export class InferenceService {
       modelIdentifier: model.model_identifier,
     });
 
+    this.emitRunEvent(options?.runId, 'agent.started', {
+      agentId: agent.id,
+      agentName: agent.name,
+      modelId: model.id,
+      providerId: provider.id,
+      chatId: chat.id,
+    });
+
     let completionResponse: CompletionResponse;
     try {
       completionResponse = await adapter.complete(completionRequest, {
         signal: options?.signal,
       });
     } catch (error: unknown) {
+      let normalized: unknown;
       if (error instanceof ModelAdapterError) {
         if (apiKey) {
           error.message = redactSecrets(error.message, [apiKey]);
@@ -1319,30 +1424,54 @@ export class InferenceService {
             );
           }
         }
-        throw error;
+        normalized = error;
+      } else {
+        normalized = normalizeProviderError({
+          providerKind: provider.kind,
+          model: model.model_identifier,
+          cause: error,
+          knownSecrets: apiKey ? [apiKey] : undefined,
+        });
       }
 
-      throw normalizeProviderError({
-        providerKind: provider.kind,
-        model: model.model_identifier,
-        cause: error,
-        knownSecrets: apiKey ? [apiKey] : undefined,
-      });
+      if (!options?.signal?.aborted && !isAbortLikeRunError(normalized)) {
+        const { errorCode, errorMessage } = extractSafeRunFailure(normalized);
+        this.emitRunEvent(options?.runId, 'error', {
+          code: errorCode,
+          message: errorMessage,
+          agentId: agent.id,
+          chatId: chat.id,
+        });
+      }
+
+      throw normalized;
     }
+
+    const reply = this.persistAssistantReply(
+      chat,
+      agent,
+      provider,
+      model,
+      {
+        ...completionResponse,
+        content: stripTeamControlMarkers(completionResponse.content),
+      },
+      options?.runId,
+    );
+
+    this.emitRunEvent(options?.runId, 'agent.completed', {
+      agentId: agent.id,
+      agentName: agent.name,
+      modelId: model.id,
+      providerId: provider.id,
+      chatId: chat.id,
+      messageId: reply.id,
+      usage: reply.usage ?? null,
+    });
 
     return {
       rawContent: completionResponse.content,
-      reply: this.persistAssistantReply(
-        chat,
-        agent,
-        provider,
-        model,
-        {
-          ...completionResponse,
-          content: stripTeamControlMarkers(completionResponse.content),
-        },
-        options?.runId,
-      ),
+      reply,
     };
   }
 
@@ -1992,6 +2121,14 @@ When the task is complete and no further response is needed, end with:
       modelIdentifier: model.model_identifier,
     });
 
+    this.emitRunEvent(options?.runId, 'agent.started', {
+      agentId: agent.id,
+      agentName: agent.name,
+      modelId: model.id,
+      providerId: provider.id,
+      chatId: chat.id,
+    });
+
     let turnError: unknown;
     try {
       const stream = adapter.stream(completionRequest, {
@@ -2130,9 +2267,17 @@ When the task is complete and no further response is needed, end with:
         logLabel: 'team turn error',
       });
 
+      const streamErrorPayload = toStreamErrorPayload(normalizedError);
+      this.emitRunEvent(options?.runId, 'error', {
+        code: streamErrorPayload.code,
+        message: streamErrorPayload.message,
+        agentId: agent.id,
+        chatId: chat.id,
+      });
+
       yield {
         type: 'error',
-        data: toStreamErrorPayload(normalizedError),
+        data: streamErrorPayload,
       };
 
       yield {
@@ -2149,6 +2294,24 @@ When the task is complete and no further response is needed, end with:
     }
 
     flushPartial('complete', reportedUsage?.outputTokens ?? null);
+
+    this.emitRunEvent(options?.runId, 'message.created', {
+      messageId: pendingRow.id,
+      chatId: chat.id,
+      sequence: pendingRow.sequence,
+      role: 'assistant',
+      agentId: agent.id,
+    });
+
+    this.emitRunEvent(options?.runId, 'agent.completed', {
+      agentId: agent.id,
+      agentName: agent.name,
+      modelId: model.id,
+      providerId: provider.id,
+      chatId: chat.id,
+      messageId: pendingRow.id,
+      usage: reportedUsage ?? null,
+    });
 
     const finalInputTokens = reportedUsage?.inputTokens ?? null;
     const finalOutputTokens = reportedUsage?.outputTokens ?? null;
@@ -2768,12 +2931,22 @@ When the task is complete and no further response is needed, end with:
       },
       options,
       async (runId) => {
+        this.emitRunEvent(runId, 'agent.started', {
+          agentId: agent.id,
+          agentName: agent.name,
+          modelId: model.id,
+          providerId: provider.id,
+          chatId: chat.id,
+          operation: 'compaction',
+        });
+
         let completionResponse: CompletionResponse;
         try {
           completionResponse = await adapter.complete(completionRequest, {
             signal: options?.signal,
           });
         } catch (error: unknown) {
+          let normalized: unknown;
           if (error instanceof ModelAdapterError) {
             if (apiKey) {
               error.message = redactSecrets(error.message, [apiKey]);
@@ -2784,15 +2957,29 @@ When the task is complete and no further response is needed, end with:
                 );
               }
             }
-            throw error;
+            normalized = error;
+          } else {
+            normalized = normalizeProviderError({
+              providerKind: provider.kind,
+              model: model.model_identifier,
+              cause: error,
+              knownSecrets: apiKey ? [apiKey] : undefined,
+            });
           }
 
-          throw normalizeProviderError({
-            providerKind: provider.kind,
-            model: model.model_identifier,
-            cause: error,
-            knownSecrets: apiKey ? [apiKey] : undefined,
-          });
+          if (!options?.signal?.aborted && !isAbortLikeRunError(normalized)) {
+            const { errorCode, errorMessage } =
+              extractSafeRunFailure(normalized);
+            this.emitRunEvent(runId, 'error', {
+              code: errorCode,
+              message: errorMessage,
+              agentId: agent.id,
+              chatId: chat.id,
+              operation: 'compaction',
+            });
+          }
+
+          throw normalized;
         }
 
         const newSummary = completionResponse.content.trim();
@@ -2808,6 +2995,17 @@ When the task is complete and no further response is needed, end with:
              WHERE id = ?`,
             [newSummary, newCompactedBeforeSequence, now, chat.id],
           );
+        });
+
+        this.emitRunEvent(runId, 'agent.completed', {
+          agentId: agent.id,
+          agentName: agent.name,
+          modelId: model.id,
+          providerId: provider.id,
+          chatId: chat.id,
+          operation: 'compaction',
+          compactedBeforeSequence: newCompactedBeforeSequence,
+          usage: completionResponse.usage ?? null,
         });
 
         // Record compaction usage event (#74) outside transaction
@@ -2988,6 +3186,14 @@ When the task is complete and no further response is needed, end with:
         `Failed to record completion usage event: ${analyticsError instanceof Error ? analyticsError.message : String(analyticsError)}`,
       );
     }
+
+    this.emitRunEvent(runId, 'message.created', {
+      messageId: persistedRow.id,
+      chatId: persistedRow.chat_id,
+      sequence: persistedRow.sequence,
+      role: persistedRow.role,
+      agentId: persistedRow.agent_id,
+    });
 
     return {
       id: persistedRow.id,
