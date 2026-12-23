@@ -57,6 +57,7 @@ describe('DatabaseService', () => {
         'shared_memories',
         'artifacts',
         'runs',
+        'run_events',
         'usage_events',
         'backups',
         'backup_policy',
@@ -95,6 +96,9 @@ describe('DatabaseService', () => {
         'idx_runs_target',
         'idx_runs_project_id',
         'idx_runs_chat_id',
+        'idx_run_events_run_id_sequence',
+        'idx_run_events_type',
+        'idx_run_events_occurred_at',
       ]),
     );
   });

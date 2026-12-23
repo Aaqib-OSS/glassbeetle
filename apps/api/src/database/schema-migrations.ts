@@ -46,6 +46,7 @@ export const MIGRATION_FILE_SEQUENCE = [
   'artifacts/artifacts.sql',
   'artifacts/artifact_versions.sql',
   'runs/runs.sql',
+  'runs/run_events.sql',
   'analytics/usage_events.sql',
   'backups/backups.sql',
   'backups/backup_policy.sql',
@@ -247,6 +248,18 @@ const FALLBACK_SQL: Record<string, string> = {
     created_at    TEXT NOT NULL,
     updated_at    TEXT NOT NULL
 );`,
+  'runs/run_events.sql': `CREATE TABLE run_events (
+    id          TEXT PRIMARY KEY,
+    run_id      TEXT NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
+    sequence    INTEGER NOT NULL,
+    occurred_at TEXT NOT NULL,
+    type        TEXT NOT NULL CHECK (type IN (
+                    'run.started', 'run.completed', 'run.failed', 'run.cancelled',
+                    'agent.started', 'agent.completed', 'message.created', 'error'
+                )),
+    payload     TEXT NOT NULL,
+    UNIQUE (run_id, sequence)
+);`,
   'analytics/usage_events.sql': `CREATE TABLE usage_events (
     id            TEXT PRIMARY KEY,
     occurred_at   TEXT NOT NULL,
@@ -317,7 +330,10 @@ CREATE INDEX idx_artifact_versions_artifact_id ON artifact_versions(artifact_id,
   'runs/index.sql': `CREATE INDEX idx_runs_status ON runs(status);
 CREATE INDEX idx_runs_target ON runs(target_type, target_id);
 CREATE INDEX idx_runs_project_id ON runs(project_id);
-CREATE INDEX idx_runs_chat_id ON runs(chat_id);`,
+CREATE INDEX idx_runs_chat_id ON runs(chat_id);
+CREATE INDEX idx_run_events_run_id_sequence ON run_events(run_id, sequence);
+CREATE INDEX idx_run_events_type ON run_events(type);
+CREATE INDEX idx_run_events_occurred_at ON run_events(occurred_at);`,
   'analytics/index.sql': `CREATE INDEX idx_usage_events_occurred_at ON usage_events(occurred_at);
 CREATE INDEX idx_usage_events_agent_id ON usage_events(agent_id);
 CREATE INDEX idx_usage_events_provider_id ON usage_events(provider_id);
@@ -534,6 +550,24 @@ CREATE INDEX IF NOT EXISTS idx_runs_project_id ON runs(project_id);
 CREATE INDEX IF NOT EXISTS idx_runs_chat_id ON runs(chat_id);
 ALTER TABLE usage_events ADD COLUMN run_id TEXT REFERENCES runs(id) ON DELETE SET NULL;
 CREATE INDEX IF NOT EXISTS idx_usage_events_run_id ON usage_events(run_id);`,
+  },
+  {
+    name: '009_run_events',
+    sql: `CREATE TABLE IF NOT EXISTS run_events (
+    id          TEXT PRIMARY KEY,
+    run_id      TEXT NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
+    sequence    INTEGER NOT NULL,
+    occurred_at TEXT NOT NULL,
+    type        TEXT NOT NULL CHECK (type IN (
+                    'run.started', 'run.completed', 'run.failed', 'run.cancelled',
+                    'agent.started', 'agent.completed', 'message.created', 'error'
+                )),
+    payload     TEXT NOT NULL,
+    UNIQUE (run_id, sequence)
+);
+CREATE INDEX IF NOT EXISTS idx_run_events_run_id_sequence ON run_events(run_id, sequence);
+CREATE INDEX IF NOT EXISTS idx_run_events_type ON run_events(type);
+CREATE INDEX IF NOT EXISTS idx_run_events_occurred_at ON run_events(occurred_at);`,
   },
 ];
 
