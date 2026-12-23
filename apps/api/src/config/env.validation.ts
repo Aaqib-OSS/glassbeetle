@@ -154,6 +154,28 @@ export class EnvironmentVariables {
   GLASSBEETLE_MEMORY_TOKEN_BUDGET?: number;
 
   /**
+   * Maximum subtask nesting depth below a root task (root = depth 0).
+   * Positive integer; defaults to 5.
+   */
+  @IsOptional()
+  @IsInt({ message: 'GLASSBEETLE_MAX_TASK_DEPTH must be an integer' })
+  @Min(1, {
+    message: 'GLASSBEETLE_MAX_TASK_DEPTH must be at least 1',
+  })
+  GLASSBEETLE_MAX_TASK_DEPTH?: number;
+
+  /**
+   * Maximum direct child subtasks permitted under a single parent task.
+   * Positive integer; defaults to 25.
+   */
+  @IsOptional()
+  @IsInt({ message: 'GLASSBEETLE_MAX_TASK_CHILDREN must be an integer' })
+  @Min(1, {
+    message: 'GLASSBEETLE_MAX_TASK_CHILDREN must be at least 1',
+  })
+  GLASSBEETLE_MAX_TASK_CHILDREN?: number;
+
+  /**
    * Name the single user profile is seeded with on first read.
    *
    * At most 120 characters. Unset, the operating system account name is used.

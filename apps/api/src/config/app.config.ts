@@ -51,6 +51,10 @@ export interface AppConfig {
   readonly maxPictureSizeBytes: number;
   /** Default token budget for semantic memory injection into system prompts. */
   readonly memoryTokenBudget: number;
+  /** Maximum permitted subtask nesting depth below a root task (root = depth 0). */
+  readonly maxTaskDepth: number;
+  /** Maximum permitted direct child subtasks under a single parent task. */
+  readonly maxTaskChildren: number;
   /**
    * Name the user profile is seeded with on first read.
    *
@@ -77,6 +81,18 @@ export const DEFAULT_MAX_PICTURE_SIZE_BYTES = 5 * 1024 * 1024;
  * (docs/rfc-semantic-memory.md §5.3).
  */
 export const DEFAULT_MEMORY_TOKEN_BUDGET = 2_048;
+
+/**
+ * Default maximum subtask nesting depth beneath a root task (root = depth 0).
+ * Prevents unbounded recursive task decomposition by autonomous agents (#487).
+ */
+export const DEFAULT_MAX_TASK_DEPTH = 5;
+
+/**
+ * Default maximum number of direct child subtasks under any single parent task.
+ * Prevents unbounded fan-out by autonomous agents (#487).
+ */
+export const DEFAULT_MAX_TASK_CHILDREN = 25;
 
 /**
  * Origins the desktop application legitimately reaches the API from.
@@ -137,6 +153,18 @@ export default registerAs(APP_CONFIG_NAMESPACE, (): AppConfig => {
       ? Number(env.GLASSBEETLE_MEMORY_TOKEN_BUDGET)
       : DEFAULT_MEMORY_TOKEN_BUDGET;
 
+  const maxTaskDepth =
+    env.GLASSBEETLE_MAX_TASK_DEPTH !== undefined &&
+    env.GLASSBEETLE_MAX_TASK_DEPTH.trim() !== ''
+      ? Number(env.GLASSBEETLE_MAX_TASK_DEPTH)
+      : DEFAULT_MAX_TASK_DEPTH;
+
+  const maxTaskChildren =
+    env.GLASSBEETLE_MAX_TASK_CHILDREN !== undefined &&
+    env.GLASSBEETLE_MAX_TASK_CHILDREN.trim() !== ''
+      ? Number(env.GLASSBEETLE_MAX_TASK_CHILDREN)
+      : DEFAULT_MAX_TASK_CHILDREN;
+
   const defaultUserName = env.GLASSBEETLE_USER_NAME?.trim()
     ? env.GLASSBEETLE_USER_NAME.trim()
     : null;
@@ -152,6 +180,8 @@ export default registerAs(APP_CONFIG_NAMESPACE, (): AppConfig => {
     logBody,
     maxPictureSizeBytes,
     memoryTokenBudget,
+    maxTaskDepth,
+    maxTaskChildren,
     defaultUserName,
   };
 });

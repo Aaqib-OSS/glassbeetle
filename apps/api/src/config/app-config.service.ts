@@ -90,6 +90,16 @@ export class AppConfigService {
     return this.config.memoryTokenBudget;
   }
 
+  /** Maximum permitted subtask nesting depth below a root task (root = 0). */
+  get maxTaskDepth(): number {
+    return this.config.maxTaskDepth;
+  }
+
+  /** Maximum permitted direct child subtasks under a single parent task. */
+  get maxTaskChildren(): number {
+    return this.config.maxTaskChildren;
+  }
+
   /** Name the user profile is seeded with, or null to use the OS username. */
   get defaultUserName(): string | null {
     return this.config.defaultUserName;

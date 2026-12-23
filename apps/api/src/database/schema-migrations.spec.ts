@@ -60,6 +60,8 @@ describe('runMigrations', () => {
     'runs',
     'run_steps',
     'run_events',
+    'tasks',
+    'task_dependencies',
   ])('creates %s on a fresh database', (table) => {
     runMigrations(db);
 
